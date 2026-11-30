@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Dørkart Markus 30.11.26</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://electi1.github.io/dorkart/leaflet-rotate.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap">
+<style>
+:root{
+--hp:#2f9e57; --hc:#2f6fe0; --vula:#e07d2f; --mobil:#6b7683;
+--electi:#000089; --electi-dark:#000063; --electi-tint:#ecedf7;
+--bg:#ffffff; --ink:#12181f; --muted:#5c6773; --line:#e4e8ee;
+--shadow:0 6px 24px rgba(10,20,40,.18);
+--font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+--font-display: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0; height:100%; font-family:var(--font); color:var(--ink); background:var(--bg);}
+#map{position:absolute; inset:0; z-index:0;}
+.topbar{ position:absolute; top:0; left:0; right:0; z-index:1000; }
+.brandbar{
+background:var(--electi); color:#fff;
+padding:calc(env(safe-area-inset-top,0) + 9px) 13px 9px;
+display:flex; align-items:center; justify-content:space-between; gap:10px;
+box-shadow:0 2px 12px rgba(0,0,90,.30);
+}
+.controls{
+background:rgba(255,255,255,.96); backdrop-filter:saturate(1.4) blur(6px);
+border-bottom:1px solid var(--line);
+padding:8px 12px;
+}
+.brand{display:flex; align-items:center; gap:11px; min-width:0;}
+.brand .logo{height:38px; width:auto; flex:none; display:block;}
+.brand .vr{width:1px; align-self:stretch; background:rgba(255,255,255,.28); margin:4px 0;}
+.brandtext{min-width:0; display:flex; flex-direction:column; justify-content:center;}
+.title{font-family:var(--font-display); font-weight:700; font-size:15.5px; letter-spacing:.2px; color:#fff; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.brandtext .date{font-size:11.5px; color:rgba(255,255,255,.72); font-weight:600; letter-spacing:.4px;}
+.remaining{font-family:var(--font-display); font-size:12px; font-weight:700; color:var(--electi); background:#fff; white-space:nowrap; padding:6px 12px; border-radius:999px; letter-spacing:.2px; box-shadow:0 1px 6px rgba(0,0,50,.30);}
+.remaining b{font-size:14px; font-weight:800; margin-right:1px;}
+.areatabs{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;}
+.areatabs button{
+flex:1 1 auto; min-width:70px; padding:8px 8px; font-size:13px; font-weight:600; font-family:inherit;
+border:1px solid var(--line); background:#f3f5f8; color:var(--muted);
+border-radius:9px; cursor:pointer;
+}
+.areatabs button.on{background:var(--electi); color:#fff; border-color:var(--electi);}
+.chips{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;}
+.chip{
+display:inline-flex; align-items:center; gap:6px;
+padding:6px 10px; border-radius:999px; font-size:12.5px; font-weight:600;
+border:1.5px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; user-select:none;
+}
+.chip .dot{width:11px; height:11px; border-radius:50%; flex:none;}
+.chip .n{color:var(--muted); font-weight:600;}
+.chip.off{opacity:.4; text-decoration:line-through;}
+.showdone{margin-top:8px; display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--muted);}
+.showdone input{width:17px; height:17px;}
+.searchwrap{position:relative; margin-top:8px;}
+.searchwrap input{width:100%; font:inherit; font-size:15px; padding:11px 36px 11px 12px; border:1.5px solid var(--line); border-radius:10px; background:#fff; color:var(--ink);}
+.searchwrap input::placeholder{color:var(--muted);}
+.searchwrap input:focus{outline:none; border-color:var(--electi);}
+.search-clear{position:absolute; top:9px; right:6px; border:none; background:none; font-size:19px; color:var(--muted); cursor:pointer; line-height:1; padding:6px 8px;}
+.searchresults{position:absolute; top:calc(100% + 5px); left:0; right:0; background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); z-index:1400; max-height:min(52vh,340px); overflow-y:auto; -webkit-overflow-scrolling:touch;}
+.search-item{display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:#fff; border:none; border-bottom:1px solid var(--line); padding:11px 12px; cursor:pointer; font:inherit;}
+.search-item:last-child{border-bottom:none;}
+.search-item:active{background:#f5f7fb;}
+.search-main{display:flex; flex-direction:column; min-width:0;}
+.search-addr{font-weight:700; font-size:14.5px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.search-sub{font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.search-empty{padding:12px; color:var(--muted); font-size:13.5px;}
+.sheet{
+position:absolute; left:0; right:0; bottom:0; z-index:1200;
+background:#fff; border-radius:18px 18px 0 0; box-shadow:var(--shadow);
+padding:16px 16px calc(env(safe-area-inset-bottom,0) + 16px);
+transform:translateY(120%); transition:transform .22s ease; max-width:640px; margin:0 auto;
+}
+.sheet.open{transform:translateY(0);}
+.sheet .grab{width:40px; height:4px; border-radius:3px; background:#d7dde5; margin:0 auto 12px;}
+.sheet .addr{font-family:var(--font-display); font-size:19px; font-weight:700; line-height:1.25;}
+.sheet .sub{font-size:13.5px; color:var(--muted); margin-top:3px;}
+.badges{display:flex; gap:7px; flex-wrap:wrap; margin:12px 0 4px;}
+.badge{font-size:12.5px; font-weight:700; color:#fff; padding:4px 10px; border-radius:999px;}
+.badge.status{background:#eef1f5; color:var(--ink);}
+.sheet .meta{font-size:13px; color:var(--muted); margin-top:8px;}
+.actions{display:flex; gap:10px; margin-top:16px;}
+.actions a, .actions button{
+flex:1; text-align:center; padding:14px 8px; border-radius:12px;
+font-size:15px; font-weight:700; font-family:inherit; cursor:pointer; border:none; text-decoration:none;
+}
+.btn-nav{background:var(--electi); color:#fff;}
+.btn-done{background:var(--ink); color:#fff;}
+.btn-undo{background:#f3f5f8; color:var(--ink); border:1px solid var(--line);}
+.sheet .close{position:absolute; top:12px; right:14px; font-size:22px; color:var(--muted); background:none; border:none; cursor:pointer; line-height:1;}
+.scrim{position:absolute; inset:0; background:rgba(10,20,40,.28); z-index:1150; opacity:0; pointer-events:none; transition:opacity .2s;}
+.scrim.open{opacity:1; pointer-events:auto;}
+.leaflet-top.leaflet-right{margin-top:172px;}
+.done-badge{background:#eef1f5; color:var(--muted);}
+.meta a.sflink{color:var(--electi); font-weight:700; text-decoration:none;}
+.meta a.mini{color:var(--electi); font-weight:700; text-decoration:none; white-space:nowrap;}
+.stackbox{margin-top:12px; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:#fff;}
+.stack-head{font-size:12.5px; font-weight:700; color:var(--electi); background:var(--electi-tint); padding:9px 12px;}
+.stack-item{display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:#fff; border:none; border-top:1px solid var(--line); padding:11px 12px; cursor:pointer; font:inherit;}
+.stack-item:active{background:#f5f7fb;}
+.stack-item.cur{background:#f3f5fb; cursor:default;}
+.stack-main{display:flex; flex-direction:column; min-width:0; flex:1;}
+.stack-bol{font-weight:700; font-size:14px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.stack-sub{font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.stack-item .mini{flex:none;}
+.stack-check{color:var(--hp); font-weight:800;}
+.apptbox{margin-top:12px; border:1px solid var(--line); border-radius:12px; padding:11px 12px; background:#f8f9fc;}
+.apptbox.has{background:#fff7e6; border-color:#f0d488;}
+.appt-row{display:flex; align-items:center; gap:8px;}
+.appt-title{font-weight:700; font-size:14px; display:flex; align-items:center; gap:7px;}
+.appt-when{font-family:var(--font-display); font-weight:800; color:#8a6d1a;}
+.appt-form{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
+.appt-form input{font:inherit; padding:10px 11px; border:1px solid var(--line); border-radius:9px; flex:1 1 130px; min-width:120px; background:#fff;}
+.appt-actions{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
+.appt-actions button, .appt-actions a{font:inherit; font-weight:700; font-size:13.5px; padding:10px 13px; border-radius:9px; cursor:pointer; border:none; text-decoration:none; text-align:center;}
+.appt-save{background:var(--electi); color:#fff;}
+.appt-cal{background:#e8a90c; color:#3a2c00;}
+.appt-open{background:#eef1f6; color:var(--electi);}
+.appt-del{background:#eef1f6; color:#b3261e;}
+.apptline{margin-top:9px;}
+.apptline button{font:inherit; font-weight:700; font-size:12.5px; color:#8a6d1a; background:#fff7e6; border:1px solid #f0d488; border-radius:999px; padding:6px 12px; cursor:pointer;}
+.apptsheet{max-height:min(72vh, 540px); display:flex; flex-direction:column;}
+.apptsheet .apptsheet-title{font-family:var(--font-display); font-size:19px; font-weight:800; color:var(--electi);}
+.apptsheet .apptsheet-hint{font-size:12.5px; color:var(--muted); margin:2px 0 10px;}
+.appt-list{flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; margin:0 -2px; padding:2px 2px 0;}
+.appt-item{display:flex; align-items:center; gap:11px; width:100%; text-align:left; background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 13px; margin-bottom:9px; cursor:pointer; font:inherit;}
+.appt-item:active{background:#f5f7fb;}
+.appt-dot{width:13px; height:13px; border-radius:50%; flex:none; box-shadow:0 0 0 2px #fff, 0 0 0 3px rgba(0,0,0,.10);}
+.appt-item-main{display:flex; flex-direction:column; min-width:0; flex:1;}
+.appt-item-addr{font-weight:700; font-size:15px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.appt-item-sub{font-size:12.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.appt-item-when{font-family:var(--font-display); font-weight:800; font-size:13px; color:#8a6d1a; background:#fff7e6; border:1px solid #f0d488; border-radius:999px; padding:5px 10px; flex:none; white-space:nowrap;}
+.appt-item-when.past{color:var(--muted); background:#eef1f5; border-color:var(--line);}
+.appt-empty{color:var(--muted); font-size:14px; padding:10px 2px;}
+.locate{
+position:absolute; right:12px; bottom:calc(env(safe-area-inset-bottom,0) + 40px); z-index:1100;
+width:48px; height:48px; border-radius:50%; border:1px solid var(--line);
+background:#fff; color:var(--electi); box-shadow:var(--shadow); cursor:pointer;
+display:flex; align-items:center; justify-content:center; padding:0;
+}
+.locate.on{background:var(--electi); color:#fff; border-color:var(--electi);}
+.toast{
+position:absolute; left:50%; transform:translateX(-50%);
+bottom:calc(env(safe-area-inset-bottom,0) + 100px); z-index:1300;
+background:rgba(18,24,31,.92); color:#fff; font-size:13px; font-weight:600;
+padding:10px 14px; border-radius:10px; max-width:80%; text-align:center;
+opacity:0; pointer-events:none; transition:opacity .2s;
+}
+.toast.show{opacity:1;}
+.me-icon{background:transparent!important; border:0!important;}
+.me-core{position:absolute; left:50%; top:50%; width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:50%; background:#ff2d78; border:3px solid #fff; box-shadow:0 1px 5px rgba(0,0,0,.5); box-sizing:border-box;}
+.me-pulse{position:absolute; left:50%; top:50%; width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:50%; background:#ff2d78; opacity:.55; animation:mepulse 1.8s ease-out infinite;}
+@keyframes mepulse{0%{transform:scale(1); opacity:.55;} 70%{transform:scale(3.4); opacity:0;} 100%{transform:scale(3.4); opacity:0;}}
+.togglerow{display:flex; gap:18px; flex-wrap:wrap; align-items:center;}
+#roundsToggle[hidden]{display:none!important;}
+.rbadge-icon{background:transparent!important; border:0!important;}
+.rbadge{width:28px; height:28px; border-radius:50%; color:#fff; font-family:var(--font-display); font-weight:800; font-size:13px; line-height:23px; text-align:center; border:2.5px solid #fff; box-shadow:0 1px 6px rgba(0,0,0,.45); box-sizing:border-box; cursor:pointer; transition:transform .15s;}
+.rbadge.focus{transform:scale(1.25); box-shadow:0 0 0 3px rgba(255,255,255,.95), 0 2px 10px rgba(0,0,0,.55);}
+.badge.rnd{background:#fff; border:2px solid currentColor; padding:2px 9px;}
+.compass{position:absolute; left:12px; bottom:calc(env(safe-area-inset-bottom,0) + 40px); z-index:1100; width:48px; height:48px; border-radius:50%; border:1px solid var(--line); background:#fff; color:var(--electi); box-shadow:var(--shadow); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0;}
+.compass[hidden]{display:none!important;}
+.compass svg{display:block; transform-origin:50% 50%;}
+.compass:active{background:var(--electi-tint);}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="topbar">
+<div class="brandbar">
+<div class="brand">
+<img class="logo" src="https://electi1.github.io/dorkart/electi_logo_white.png" alt="Electi Business Partner">
+<div class="vr"></div>
+<div class="brandtext">
+<div class="title">Markus</div>
+<div class="date">30.11.26</div>
+</div>
+</div>
+<div class="remaining"><b id="remN">0</b> igjen<span id="remRound"></span></div>
+</div>
+<div class="controls">
+<div class="areatabs" id="areatabs"></div>
+<div class="chips" id="chips"></div>
+<div class="searchwrap">
+<input id="searchInput" type="text" inputmode="search" autocomplete="off" placeholder="Søk adresse…">
+<button class="search-clear" id="searchClear" hidden aria-label="Tøm søk">×</button>
+<div class="searchresults" id="searchResults" hidden></div>
+</div>
+<div class="togglerow"><label class="showdone"><input type="checkbox" id="showdone"> Vis fullførte dører</label><label class="showdone" id="roundsToggle" hidden><input type="checkbox" id="showrounds" checked> Vis runder</label></div>
+<div class="apptline" id="apptline" hidden></div>
+</div>
+</div>
+<button class="locate" id="locate" title="Min posisjon" aria-label="Min posisjon">
+<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
+</button>
+<button class="compass" id="compass" hidden title="Nord opp" aria-label="Nord opp"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="10.3" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".28"/><path d="M12 2.4 L15.4 12 L8.6 12 Z" fill="#e0352b"/><path d="M12 21.6 L8.6 12 L15.4 12 Z" fill="currentColor" opacity=".55"/></svg></button>
+<div class="toast" id="toast"></div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet">
+<div class="grab"></div>
+<button class="close" id="sheetClose">×</button>
+<div class="addr" id="sAddr"></div>
+<div class="sub" id="sSub"></div>
+<div class="badges" id="sBadges"></div>
+<div class="meta" id="sMeta"></div>
+<div class="stackbox" id="sStack" hidden></div>
+<div class="apptbox" id="sAppt"></div>
+<div class="actions">
+<a class="btn-nav" id="sNav" target="_blank" rel="noopener">Naviger</a>
+<button class="btn-done" id="sDone"></button>
+</div>
+</div>
+<div class="sheet apptsheet" id="apptSheet">
+<div class="grab"></div>
+<button class="close" id="apptClose">×</button>
+<div class="apptsheet-title">📅 Avtaler</div>
+<div class="apptsheet-hint">Sortert etter tid — trykk en avtale for å gå til døra</div>
+<div class="appt-list" id="apptListBody"></div>
+</div>
+<script>
+var DATA = [{"navn": "SÆTRE 36 B", "grp": "Kun mobil", "lat": 62.226806, "lon": 5.638896, "adr": "SÆTRE 36 B, 6082 Gursken", "area": "Gursken", "bnr": "V-10971007", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000Fz77MAC", "r": 1}, {"navn": "HAUGSBYGDA 274", "grp": "Kun mobil", "lat": 62.236934, "lon": 5.574047, "adr": "HAUGSBYGDA 274, 6082 Gursken", "area": "Gursken", "bnr": "V-10971041", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Fz7fMAC", "r": 4}, {"navn": "HAUGSBYGDA 326", "grp": "Kun mobil", "lat": 62.238725, "lon": 5.565445, "adr": "HAUGSBYGDA 326, 6082 Gursken", "area": "Gursken", "bnr": "V-10971913", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FzLjMAK", "r": 5}, {"navn": "SAURE 3", "grp": "Kun mobil", "lat": 62.23945, "lon": 5.56388, "adr": "SAURE 3, 6082 Gursken", "area": "Gursken", "bnr": "V-10971918", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FzLoMAK", "r": 5}, {"navn": "HØGESTIEN 16", "grp": "Kun mobil", "lat": 62.226357, "lon": 5.637863, "adr": "HØGESTIEN 16, 6082 Gursken", "area": "Gursken", "bnr": "V-10972527", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FzVdMAK", "r": 1}, {"navn": "HAUGSBYGDA 27", "grp": "Kun mobil", "lat": 62.231218, "lon": 5.619008, "adr": "HAUGSBYGDA 27, 6082 Gursken", "area": "Gursken", "bnr": "V-10972726", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000FzYqMAK", "r": 2}, {"navn": "BUDAVEGEN 70", "grp": "Kun mobil", "lat": 62.237389, "lon": 5.571029, "adr": "BUDAVEGEN 70, 6082 Gursken", "area": "Gursken", "bnr": "V-10972865", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Fzb5MAC", "r": 4}, {"navn": "HAUGSBYGDA 259", "grp": "Kun mobil", "lat": 62.236676, "lon": 5.576715, "adr": "HAUGSBYGDA 259, 6082 Gursken", "area": "Gursken", "bnr": "V-10973338", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FziiMAC", "r": 4}, {"navn": "HAUGSELVA 11", "grp": "Kun mobil", "lat": 62.236523, "lon": 5.583243, "adr": "HAUGSELVA 11, 6082 Gursken", "area": "Gursken", "bnr": "V-10973659", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FzntMAC", "r": 3}, {"navn": "GURSKEVEGEN 600", "grp": "Kun mobil", "lat": 62.24011, "lon": 5.56078, "adr": "GURSKEVEGEN 600, 6082 Gursken", "area": "Gursken", "bnr": "V-10974179", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FzwHMAS", "r": 5}, {"navn": "HAUGELIA 76", "grp": "Kun mobil", "lat": 62.236954, "lon": 5.587605, "adr": "HAUGELIA 76, 6082 Gursken", "area": "Gursken", "bnr": "V-10974496", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G01OMAS", "r": 3}, {"navn": "HAUGSBYGDA 3", "grp": "Kun mobil", "lat": 62.229205, "lon": 5.621216, "adr": "HAUGSBYGDA 3, 6082 Gursken", "area": "Gursken", "bnr": "V-10975053", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0ANMA0", "r": 2}, {"navn": "HAUGSBYGDA 102", "grp": "Kun mobil", "lat": 62.233497, "lon": 5.605862, "adr": "HAUGSBYGDA 102, 6082 Gursken", "area": "Gursken", "bnr": "V-10975108", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0BGMA0", "r": 2}, {"navn": "HAUGSBYGDA 57", "grp": "Kun mobil", "lat": 62.232972, "lon": 5.615036, "adr": "HAUGSBYGDA 57, 6082 Gursken", "area": "Gursken", "bnr": "V-10975236", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0DKMA0", "r": 2}, {"navn": "HAUGSBYGDA 93", "grp": "Kun mobil", "lat": 62.233768, "lon": 5.608284, "adr": "HAUGSBYGDA 93, 6082 Gursken", "area": "Gursken", "bnr": "V-10975806", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0MWMA0", "r": 2}, {"navn": "RØYSET 15", "grp": "Kun mobil", "lat": 62.245026, "lon": 5.539161, "adr": "RØYSET 15, 6082 Gursken", "area": "Gursken", "bnr": "V-10976369", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0XCMA0", "r": 5}, {"navn": "HAUGSBYGDA 313", "grp": "Kun mobil", "lat": 62.238387, "lon": 5.568489, "adr": "HAUGSBYGDA 313, 6082 Gursken", "area": "Gursken", "bnr": "V-10976400", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0XhMAK", "r": 4}, {"navn": "HAUGSBYGDA 315", "grp": "Kun mobil", "lat": 62.238551, "lon": 5.567141, "adr": "HAUGSBYGDA 315, 6082 Gursken", "area": "Gursken", "bnr": "V-10976498", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0ZHMA0", "r": 5}, {"navn": "SÆTRE 36 A", "grp": "Kun mobil", "lat": 62.226819, "lon": 5.638893, "adr": "SÆTRE 36 A, 6082 Gursken", "area": "Gursken", "bnr": "V-10976894", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0ffMAC", "r": 1}, {"navn": "HAUGSBYGDA 130", "grp": "Kun mobil", "lat": 62.234187, "lon": 5.600783, "adr": "HAUGSBYGDA 130, 6082 Gursken", "area": "Gursken", "bnr": "V-10978884", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1DMMA0", "r": 2}, {"navn": "GURSKEVEGEN 674", "grp": "Kun mobil", "lat": 62.243055, "lon": 5.550234, "adr": "GURSKEVEGEN 674, 6082 Gursken", "area": "Gursken", "bnr": "V-10978907", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000G1DjMAK", "r": 5}, {"navn": "SÆTRE 58", "grp": "Kun mobil", "lat": 62.227292, "lon": 5.642707, "adr": "SÆTRE 58, 6082 Gursken", "area": "Gursken", "bnr": "V-10979255", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1JLMA0", "r": 1}, {"navn": "SKOGSVEGEN 14", "grp": "Kun mobil", "lat": 62.236218, "lon": 5.588728, "adr": "SKOGSVEGEN 14, 6082 Gursken", "area": "Gursken", "bnr": "V-10979801", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1TkMAK", "r": 3}, {"navn": "HAUGSBYGDA 105", "grp": "Kun mobil", "lat": 62.234067, "lon": 5.605457, "adr": "HAUGSBYGDA 105, 6082 Gursken", "area": "Gursken", "bnr": "V-10979869", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1UqMAK", "r": 2}, {"navn": "GURSKEVEGEN 616", "grp": "Kun mobil", "lat": 62.240992, "lon": 5.557963, "adr": "GURSKEVEGEN 616, 6082 Gursken", "area": "Gursken", "bnr": "V-10979892", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1VDMA0", "r": 5}, {"navn": "GURSKEVEGEN 236", "grp": "Kun mobil", "lat": 62.228403, "lon": 5.621982, "adr": "GURSKEVEGEN 236, 6082 Gursken", "area": "Gursken", "bnr": "V-10979987", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1WkMAK", "r": 2}, {"navn": "ARETUA 10 B", "grp": "Kun mobil", "lat": 62.227264, "lon": 5.637965, "adr": "ARETUA 10 B, 6082 Gursken", "area": "Gursken", "bnr": "V-10980041", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1XcMAK", "r": 1}, {"navn": "HAUGSBYGDA 42", "grp": "Kun mobil", "lat": 62.232118, "lon": 5.616846, "adr": "HAUGSBYGDA 42, 6082 Gursken", "area": "Gursken", "bnr": "V-10980087", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1YMMA0", "r": 2}, {"navn": "HAUGELIA 73", "grp": "Kun mobil", "lat": 62.237086, "lon": 5.589343, "adr": "HAUGELIA 73, 6082 Gursken", "area": "Gursken", "bnr": "V-10980365", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1cqMAC", "r": 3}, {"navn": "GURSKEVEGEN 192", "grp": "Kun mobil", "lat": 62.226343, "lon": 5.629511, "adr": "GURSKEVEGEN 192, 6082 Gursken", "area": "Gursken", "bnr": "V-10980486", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1enMAC", "r": 1}, {"navn": "ARETUA 8", "grp": "Kun mobil", "lat": 62.227388, "lon": 5.638499, "adr": "ARETUA 8, 6082 Gursken", "area": "Gursken", "bnr": "V-10980771", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1jOMAS", "r": 1}, {"navn": "SAURE 3", "grp": "Kun mobil", "lat": 62.23945, "lon": 5.56388, "adr": "SAURE 3, 6082 Gursken", "area": "Gursken", "bnr": "V-10981752", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000G1zDMAS", "r": 5}, {"navn": "HAUGSBYGDA 133", "grp": "Kun mobil", "lat": 62.234541, "lon": 5.600185, "adr": "HAUGSBYGDA 133, 6082 Gursken", "area": "Gursken", "bnr": "V-10981806", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G205MAC", "r": 2}, {"navn": "HAUGSBYGDA 147", "grp": "Kun mobil", "lat": 62.234588, "lon": 5.597368, "adr": "HAUGSBYGDA 147, 6082 Gursken", "area": "Gursken", "bnr": "V-10982200", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G26RMAS", "r": 3}, {"navn": "GURSKEVEGEN 632", "grp": "Kun mobil", "lat": 62.241703, "lon": 5.555108, "adr": "GURSKEVEGEN 632, 6082 Gursken", "area": "Gursken", "bnr": "V-10982384", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G29PMAS", "r": 5}, {"navn": "HAUGSBYGDA 325", "grp": "Kun mobil", "lat": 62.23899, "lon": 5.565627, "adr": "HAUGSBYGDA 325, 6082 Gursken", "area": "Gursken", "bnr": "V-10982594", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2CnMAK", "r": 5}, {"navn": "GURSKEVEGEN 602", "grp": "Kun mobil", "lat": 62.240165, "lon": 5.560466, "adr": "GURSKEVEGEN 602, 6082 Gursken", "area": "Gursken", "bnr": "V-10982794", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2G1MAK", "r": 5}, {"navn": "GURSKEVEGEN 519", "grp": "Kun mobil", "lat": 62.236514, "lon": 5.574519, "adr": "GURSKEVEGEN 519, 6082 Gursken", "area": "Gursken", "bnr": "V-10983258", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2NVMA0", "r": 4}, {"navn": "ARETUA 10 A", "grp": "Kun mobil", "lat": 62.227265, "lon": 5.638086, "adr": "ARETUA 10 A, 6082 Gursken", "area": "Gursken", "bnr": "V-10984028", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000G2ZvMAK", "r": 1}, {"navn": "HAUGSBYGDA 318", "grp": "Kun mobil", "lat": 62.238578, "lon": 5.566059, "adr": "HAUGSBYGDA 318, 6082 Gursken", "area": "Gursken", "bnr": "V-10984065", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2aWMAS", "r": 5}, {"navn": "HØGESTIEN 3", "grp": "Kun mobil", "lat": 62.226432, "lon": 5.640203, "adr": "HØGESTIEN 3, 6082 Gursken", "area": "Gursken", "bnr": "V-10985264", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2trMAC", "r": 1}, {"navn": "HØGESTIEN 17", "grp": "Kun mobil", "lat": 62.226644, "lon": 5.638177, "adr": "HØGESTIEN 17, 6082 Gursken", "area": "Gursken", "bnr": "V-10985378", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2vhMAC", "r": 1}, {"navn": "JOSKOGEN 9", "grp": "Kun mobil", "lat": 62.22696, "lon": 5.636775, "adr": "JOSKOGEN 9, 6082 Gursken", "area": "Gursken", "bnr": "V-10985588", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2z5MAC", "r": 1}, {"navn": "HAUGELIA 29", "grp": "Kun mobil", "lat": 62.236437, "lon": 5.585603, "adr": "HAUGELIA 29, 6082 Gursken", "area": "Gursken", "bnr": "V-10985626", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000G2zhMAC", "r": 3}, {"navn": "HAUGSBYGDA 254", "grp": "Kun mobil", "lat": 62.236282, "lon": 5.577126, "adr": "HAUGSBYGDA 254, 6082 Gursken", "area": "Gursken", "bnr": "V-10985717", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G31AMAS", "r": 4}, {"navn": "HAUGSBYGDA 124", "grp": "Kun mobil", "lat": 62.234087, "lon": 5.6022, "adr": "HAUGSBYGDA 124, 6082 Gursken", "area": "Gursken", "bnr": "V-10986592", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3FHMA0", "r": 2}, {"navn": "SÆTRE 11", "grp": "Kun mobil", "lat": 62.226189, "lon": 5.642425, "adr": "SÆTRE 11, 6082 Gursken", "area": "Gursken", "bnr": "V-10986844", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3JLMA0", "r": 1}, {"navn": "HAUGSBYGDA 249", "grp": "Kun mobil", "lat": 62.236312, "lon": 5.578355, "adr": "HAUGSBYGDA 249, 6082 Gursken", "area": "Gursken", "bnr": "V-10987014", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3M5MAK", "r": 4}, {"navn": "GURSKEVEGEN 624", "grp": "Kun mobil", "lat": 62.241344, "lon": 5.556575, "adr": "GURSKEVEGEN 624, 6082 Gursken", "area": "Gursken", "bnr": "V-10987386", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3S5MAK", "r": 5}, {"navn": "HAUGSBYGDA 237", "grp": "Kun mobil", "lat": 62.235815, "lon": 5.580781, "adr": "HAUGSBYGDA 237, 6082 Gursken", "area": "Gursken", "bnr": "V-10987641", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3WCMA0", "r": 4}, {"navn": "HAUGSBYGDA 175", "grp": "Kun mobil", "lat": 62.234826, "lon": 5.592409, "adr": "HAUGSBYGDA 175, 6082 Gursken", "area": "Gursken", "bnr": "V-10987824", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3Z9MAK", "r": 3}, {"navn": "HAUGSBYGDA 128", "grp": "Kun mobil", "lat": 62.234171, "lon": 5.601247, "adr": "HAUGSBYGDA 128, 6082 Gursken", "area": "Gursken", "bnr": "V-10987856", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3ZfMAK", "r": 2}, {"navn": "HAUGSBYGDA 134", "grp": "Kun mobil", "lat": 62.234284, "lon": 5.599983, "adr": "HAUGSBYGDA 134, 6082 Gursken", "area": "Gursken", "bnr": "V-10988497", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3k0MAC", "r": 2}, {"navn": "HAUGSBYGDA 9", "grp": "Kun mobil", "lat": 62.230049, "lon": 5.622662, "adr": "HAUGSBYGDA 9, 6082 Gursken", "area": "Gursken", "bnr": "V-10988926", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3sXMAS", "r": 2}, {"navn": "GUSTAVVEGEN 8 A", "grp": "Kun mobil", "lat": 62.235918, "lon": 5.581818, "adr": "GUSTAVVEGEN 8 A, 6082 Gursken", "area": "Gursken", "bnr": "V-10989333", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3z6MAC", "r": 3}, {"navn": "HØGESTIEN 51", "grp": "Kun mobil", "lat": 62.226709, "lon": 5.631643, "adr": "HØGESTIEN 51, 6082 Gursken", "area": "Gursken", "bnr": "V-10989766", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G47hMAC", "r": 1}, {"navn": "HAUGSBYGDA 253", "grp": "Kun mobil", "lat": 62.236455, "lon": 5.577954, "adr": "HAUGSBYGDA 253, 6082 Gursken", "area": "Gursken", "bnr": "V-10989900", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G49rMAC", "r": 4}, {"navn": "HAUGSBYGDA 308", "grp": "Kun mobil", "lat": 62.238209, "lon": 5.567854, "adr": "HAUGSBYGDA 308, 6082 Gursken", "area": "Gursken", "bnr": "V-10990050", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4CHMA0", "r": 4}, {"navn": "GURSKEVEGEN 640", "grp": "Kun mobil", "lat": 62.241904, "lon": 5.554507, "adr": "GURSKEVEGEN 640, 6082 Gursken", "area": "Gursken", "bnr": "V-10990176", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4EJMA0", "r": 5}, {"navn": "HAUGSBYGDA 202", "grp": "Kun mobil", "lat": 62.234584, "lon": 5.5877, "adr": "HAUGSBYGDA 202, 6082 Gursken", "area": "Gursken", "bnr": "V-10990222", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4F3MAK", "r": 3}, {"navn": "HAUGSBYGDA 208", "grp": "Kun mobil", "lat": 62.234549, "lon": 5.586025, "adr": "HAUGSBYGDA 208, 6082 Gursken", "area": "Gursken", "bnr": "V-10990340", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4GxMAK", "r": 3}, {"navn": "HAUGSBYGDA 211", "grp": "Kun mobil", "lat": 62.235566, "lon": 5.58599, "adr": "HAUGSBYGDA 211, 6082 Gursken", "area": "Gursken", "bnr": "V-10990473", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4J6MAK", "r": 3}, {"navn": "HAUGSBYGDA 36", "grp": "Kun mobil", "lat": 62.231833, "lon": 5.61734, "adr": "HAUGSBYGDA 36, 6082 Gursken", "area": "Gursken", "bnr": "V-10990530", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4K1MAK", "r": 2}, {"navn": "HAUGSBYGDA 294", "grp": "Kun mobil", "lat": 62.237497, "lon": 5.57067, "adr": "HAUGSBYGDA 294, 6082 Gursken", "area": "Gursken", "bnr": "V-10991528", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4a7MAC", "r": 4}, {"navn": "GURSKEVEGEN 614", "grp": "Kun mobil", "lat": 62.24077, "lon": 5.558412, "adr": "GURSKEVEGEN 614, 6082 Gursken", "area": "Gursken", "bnr": "V-10991937", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4giMAC", "r": 5}, {"navn": "HAUGSBYGDA 236", "grp": "Kun mobil", "lat": 62.235577, "lon": 5.58023, "adr": "HAUGSBYGDA 236, 6082 Gursken", "area": "Gursken", "bnr": "V-10992196", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4mUMAS", "r": 4}, {"navn": "GURSKEVEGEN 190", "grp": "Kun mobil", "lat": 62.226273, "lon": 5.629959, "adr": "GURSKEVEGEN 190, 6082 Gursken", "area": "Gursken", "bnr": "V-10992339", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4onMAC", "r": 1}, {"navn": "HAUGSBYGDA 273", "grp": "Kun mobil", "lat": 62.237129, "lon": 5.574661, "adr": "HAUGSBYGDA 273, 6082 Gursken", "area": "Gursken", "bnr": "V-10992373", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4pLMAS", "r": 4}, {"navn": "SÆTRE 36 D", "grp": "Kun mobil", "lat": 62.226774, "lon": 5.638903, "adr": "SÆTRE 36 D, 6082 Gursken", "area": "Gursken", "bnr": "V-10992394", "bol": "U0102", "st": "Ikke besøkt", "sfid": "a4CSg000000G4pgMAC", "r": 1}, {"navn": "HØGESTIEN 2", "grp": "Kun mobil", "lat": 62.226074, "lon": 5.641013, "adr": "HØGESTIEN 2, 6082 Gursken", "area": "Gursken", "bnr": "V-10993084", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G50oMAC", "r": 1}, {"navn": "HAUGSBYGDA 233", "grp": "Kun mobil", "lat": 62.235711, "lon": 5.581659, "adr": "HAUGSBYGDA 233, 6082 Gursken", "area": "Gursken", "bnr": "V-10993517", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G57nMAC", "r": 3}, {"navn": "HØGESTIEN 1", "grp": "Kun mobil", "lat": 62.226392, "lon": 5.640785, "adr": "HØGESTIEN 1, 6082 Gursken", "area": "Gursken", "bnr": "V-10993551", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G58LMAS", "r": 1}, {"navn": "HAUGSELVA 9", "grp": "Kun mobil", "lat": 62.236402, "lon": 5.583815, "adr": "HAUGSELVA 9, 6082 Gursken", "area": "Gursken", "bnr": "V-10993752", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5BaMAK", "r": 3}, {"navn": "GURSKEVEGEN 521", "grp": "Kun mobil", "lat": 62.236372, "lon": 5.574939, "adr": "GURSKEVEGEN 521, 6082 Gursken", "area": "Gursken", "bnr": "V-10993824", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5CkMAK", "r": 4}, {"navn": "HAUGSBYGDA 44", "grp": "Kun mobil", "lat": 62.232095, "lon": 5.616309, "adr": "HAUGSBYGDA 44, 6082 Gursken", "area": "Gursken", "bnr": "V-10994499", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5NdMAK", "r": 2}, {"navn": "SÆTRE 44", "grp": "Kun mobil", "lat": 62.227678, "lon": 5.639718, "adr": "SÆTRE 44, 6082 Gursken", "area": "Gursken", "bnr": "V-10994595", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5PBMA0", "r": 1}, {"navn": "GURSKEVEGEN 238", "grp": "Kun mobil", "lat": 62.228517, "lon": 5.621736, "adr": "GURSKEVEGEN 238, 6082 Gursken", "area": "Gursken", "bnr": "V-10994964", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5V8MAK", "r": 2}, {"navn": "SAURE 7", "grp": "Kun mobil", "lat": 62.239768, "lon": 5.562938, "adr": "SAURE 7, 6082 Gursken", "area": "Gursken", "bnr": "V-10995528", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5eEMAS", "r": 5}, {"navn": "GUSTAVVEGEN 6 C", "grp": "Kun mobil", "lat": 62.235805, "lon": 5.582226, "adr": "GUSTAVVEGEN 6 C, 6082 Gursken", "area": "Gursken", "bnr": "V-10995628", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000G5fqMAC", "r": 3}, {"navn": "HAUGSBYGDA 304", "grp": "Kun mobil", "lat": 62.238106, "lon": 5.568039, "adr": "HAUGSBYGDA 304, 6082 Gursken", "area": "Gursken", "bnr": "V-10995642", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000G5g4MAC", "r": 4}, {"navn": "HAUGSELVA 6 C", "grp": "Kun mobil", "lat": 62.235963, "lon": 5.583277, "adr": "HAUGSELVA 6 C, 6082 Gursken", "area": "Gursken", "bnr": "V-10996390", "bol": "U0102", "st": "Ikke besøkt", "sfid": "a4CSg000000G5s8MAC", "r": 3}, {"navn": "BUDAVEGEN 32", "grp": "Kun mobil", "lat": 62.235592, "lon": 5.572924, "adr": "BUDAVEGEN 32, 6082 Gursken", "area": "Gursken", "bnr": "V-10996445", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5t1MAC", "r": 4}, {"navn": "RØYSET 5", "grp": "Kun mobil", "lat": 62.245604, "lon": 5.537842, "adr": "RØYSET 5, 6082 Gursken", "area": "Gursken", "bnr": "V-10996688", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5wwMAC", "r": 5}, {"navn": "SÆTRE 48", "grp": "Kun mobil", "lat": 62.227656, "lon": 5.640279, "adr": "SÆTRE 48, 6082 Gursken", "area": "Gursken", "bnr": "V-10997047", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G62jMAC", "r": 1}, {"navn": "GURSKEVEGEN 672", "grp": "Kun mobil", "lat": 62.243266, "lon": 5.549304, "adr": "GURSKEVEGEN 672, 6082 Gursken", "area": "Gursken", "bnr": "V-10997324", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G67CMAS", "r": 5}, {"navn": "HAUGSELVA 8", "grp": "Kun mobil", "lat": 62.236181, "lon": 5.582698, "adr": "HAUGSELVA 8, 6082 Gursken", "area": "Gursken", "bnr": "V-10997342", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G67UMAS", "r": 3}, {"navn": "HAUGSBYGDA 39", "grp": "Kun mobil", "lat": 62.232041, "lon": 5.617779, "adr": "HAUGSBYGDA 39, 6082 Gursken", "area": "Gursken", "bnr": "V-10997388", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G68EMAS", "r": 2}, {"navn": "KJELSVIKA 18", "grp": "Kun mobil", "lat": 62.227702, "lon": 5.626641, "adr": "KJELSVIKA 18, 6082 Gursken", "area": "Gursken", "bnr": "V-10997646", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6COMA0", "r": 1}, {"navn": "GURSKEVEGEN 684", "grp": "Kun mobil", "lat": 62.243942, "lon": 5.54468, "adr": "GURSKEVEGEN 684, 6082 Gursken", "area": "Gursken", "bnr": "V-10997969", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6HbMAK", "r": 5}, {"navn": "HAUGELIA 71", "grp": "Kun mobil", "lat": 62.237028, "lon": 5.589908, "adr": "HAUGELIA 71, 6082 Gursken", "area": "Gursken", "bnr": "V-10998024", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6IUMA0", "r": 3}, {"navn": "HAUGSBYGDA 243", "grp": "Kun mobil", "lat": 62.236001, "lon": 5.579931, "adr": "HAUGSBYGDA 243, 6082 Gursken", "area": "Gursken", "bnr": "V-10998166", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6KmMAK", "r": 4}, {"navn": "HAUGSBYGDA 245", "grp": "Kun mobil", "lat": 62.2361, "lon": 5.579574, "adr": "HAUGSBYGDA 245, 6082 Gursken", "area": "Gursken", "bnr": "V-10998808", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6V8MAK", "r": 4}, {"navn": "HAUGSBYGDA 179", "grp": "Kun mobil", "lat": 62.234881, "lon": 5.590995, "adr": "HAUGSBYGDA 179, 6082 Gursken", "area": "Gursken", "bnr": "V-10999073", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6ZPMA0", "r": 3}, {"navn": "HAUGSBYGDA 268", "grp": "Kun mobil", "lat": 62.236768, "lon": 5.574971, "adr": "HAUGSBYGDA 268, 6082 Gursken", "area": "Gursken", "bnr": "V-10999414", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6euMAC", "r": 4}, {"navn": "HAUGELIA 12", "grp": "Kun mobil", "lat": 62.235959, "lon": 5.584058, "adr": "HAUGELIA 12, 6082 Gursken", "area": "Gursken", "bnr": "V-10999675", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6j7MAC", "r": 3}, {"navn": "GUSTAVVEGEN 6 B", "grp": "Kun mobil", "lat": 62.235819, "lon": 5.58222, "adr": "GUSTAVVEGEN 6 B, 6082 Gursken", "area": "Gursken", "bnr": "V-11000494", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000G6wKMAS", "r": 3}, {"navn": "SØRENGARDEN 3", "grp": "Kun mobil", "lat": 62.236942, "lon": 5.576204, "adr": "SØRENGARDEN 3, 6082 Gursken", "area": "Gursken", "bnr": "V-11000699", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6zdMAC", "r": 4}, {"navn": "HAUGSBYGDA 117", "grp": "Kun mobil", "lat": 62.234256, "lon": 5.603626, "adr": "HAUGSBYGDA 117, 6082 Gursken", "area": "Gursken", "bnr": "V-11000707", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6zlMAC", "r": 2}, {"navn": "HAUGSBYGDA 191", "grp": "Kun mobil", "lat": 62.235048, "lon": 5.5894, "adr": "HAUGSBYGDA 191, 6082 Gursken", "area": "Gursken", "bnr": "V-11001161", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G775MAC", "r": 3}, {"navn": "HAUGSBYGDA 246", "grp": "Kun mobil", "lat": 62.235814, "lon": 5.578913, "adr": "HAUGSBYGDA 246, 6082 Gursken", "area": "Gursken", "bnr": "V-11001217", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G77zMAC", "r": 4}, {"navn": "GURSKEVEGEN 626", "grp": "Kun mobil", "lat": 62.241518, "lon": 5.555977, "adr": "GURSKEVEGEN 626, 6082 Gursken", "area": "Gursken", "bnr": "V-11001250", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G78WMAS", "r": 5}, {"navn": "SØRENGARDEN 12", "grp": "Kun mobil", "lat": 62.237502, "lon": 5.575967, "adr": "SØRENGARDEN 12, 6082 Gursken", "area": "Gursken", "bnr": "V-11001360", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7AIMA0", "r": 4}, {"navn": "SKOGSVEGEN 15", "grp": "Kun mobil", "lat": 62.235897, "lon": 5.589593, "adr": "SKOGSVEGEN 15, 6082 Gursken", "area": "Gursken", "bnr": "V-11001756", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7GgMAK", "r": 3}, {"navn": "ARETUA 11", "grp": "Kun mobil", "lat": 62.227416, "lon": 5.637417, "adr": "ARETUA 11, 6082 Gursken", "area": "Gursken", "bnr": "V-11001843", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7I5MAK", "r": 1}, {"navn": "SÆTRE 13", "grp": "Kun mobil", "lat": 62.226305, "lon": 5.641642, "adr": "SÆTRE 13, 6082 Gursken", "area": "Gursken", "bnr": "V-11001955", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7JtMAK", "r": 1}, {"navn": "GUSTAVVEGEN 8 B", "grp": "Kun mobil", "lat": 62.235906, "lon": 5.581821, "adr": "GUSTAVVEGEN 8 B, 6082 Gursken", "area": "Gursken", "bnr": "V-11002407", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000G7RBMA0", "r": 3}, {"navn": "SJØLYST 4", "grp": "Kun mobil", "lat": 62.233746, "lon": 5.589313, "adr": "SJØLYST 4, 6082 Gursken", "area": "Gursken", "bnr": "V-11002416", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7RKMA0", "r": 3}, {"navn": "SÆTRE 25", "grp": "Kun mobil", "lat": 62.226945, "lon": 5.640974, "adr": "SÆTRE 25, 6082 Gursken", "area": "Gursken", "bnr": "V-11002437", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7RfMAK", "r": 1}, {"navn": "HAUGSBYGDA 79", "grp": "Kun mobil", "lat": 62.233518, "lon": 5.609814, "adr": "HAUGSBYGDA 79, 6082 Gursken", "area": "Gursken", "bnr": "V-11002500", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7SgMAK", "r": 2}, {"navn": "HAUGSBYGDA 97", "grp": "Kun mobil", "lat": 62.233906, "lon": 5.607286, "adr": "HAUGSBYGDA 97, 6082 Gursken", "area": "Gursken", "bnr": "V-11002532", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7TCMA0", "r": 2}, {"navn": "HAUGSBYGDA 73", "grp": "Kun mobil", "lat": 62.233286, "lon": 5.612074, "adr": "HAUGSBYGDA 73, 6082 Gursken", "area": "Gursken", "bnr": "V-11002641", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7UxMAK", "r": 2}, {"navn": "SÆTRE 30", "grp": "Kun mobil", "lat": 62.226783, "lon": 5.639837, "adr": "SÆTRE 30, 6082 Gursken", "area": "Gursken", "bnr": "V-11002782", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7XEMA0", "r": 1}, {"navn": "SAURE 1", "grp": "Kun mobil", "lat": 62.239317, "lon": 5.564319, "adr": "SAURE 1, 6082 Gursken", "area": "Gursken", "bnr": "V-11003148", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7d8MAC", "r": 5}, {"navn": "SAURE 5", "grp": "Kun mobil", "lat": 62.239611, "lon": 5.563515, "adr": "SAURE 5, 6082 Gursken", "area": "Gursken", "bnr": "V-11003505", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7itMAC", "r": 5}, {"navn": "SÆTRE 53", "grp": "Kun mobil", "lat": 62.227179, "lon": 5.641352, "adr": "SÆTRE 53, 6082 Gursken", "area": "Gursken", "bnr": "V-11003592", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7kIMAS", "r": 1}, {"navn": "HAUGSBYGDA 99", "grp": "Kun mobil", "lat": 62.233997, "lon": 5.606602, "adr": "HAUGSBYGDA 99, 6082 Gursken", "area": "Gursken", "bnr": "V-11003722", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7mOMAS", "r": 2}, {"navn": "HAUGSBYGDA 132", "grp": "Kun mobil", "lat": 62.234084, "lon": 5.600275, "adr": "HAUGSBYGDA 132, 6082 Gursken", "area": "Gursken", "bnr": "V-11003829", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7o7MAC", "r": 2}, {"navn": "GURSKEVEGEN 193", "grp": "Kun mobil", "lat": 62.22683, "lon": 5.629935, "adr": "GURSKEVEGEN 193, 6082 Gursken", "area": "Gursken", "bnr": "V-11004126", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7suMAC", "r": 1}, {"navn": "HAUGSBYGDA 137", "grp": "Kun mobil", "lat": 62.234565, "lon": 5.599373, "adr": "HAUGSBYGDA 137, 6082 Gursken", "area": "Gursken", "bnr": "V-11004769", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G83HMAS", "r": 2}, {"navn": "ARETUA 2", "grp": "Kun mobil", "lat": 62.227567, "lon": 5.638825, "adr": "ARETUA 2, 6082 Gursken", "area": "Gursken", "bnr": "V-11005150", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G89QMAS", "r": 1}, {"navn": "GUSTAVVEGEN 11", "grp": "Kun mobil", "lat": 62.236516, "lon": 5.581081, "adr": "GUSTAVVEGEN 11, 6082 Gursken", "area": "Gursken", "bnr": "V-11005544", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8FmMAK", "r": 3}, {"navn": "GURSKEVEGEN 593", "grp": "Kun mobil", "lat": 62.239937, "lon": 5.562167, "adr": "GURSKEVEGEN 593, 6082 Gursken", "area": "Gursken", "bnr": "V-11006007", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8NFMA0", "r": 5}, {"navn": "SKOGSVEGEN 20", "grp": "Kun mobil", "lat": 62.236262, "lon": 5.589455, "adr": "SKOGSVEGEN 20, 6082 Gursken", "area": "Gursken", "bnr": "V-11006098", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8OiMAK", "r": 3}, {"navn": "JOSKOGEN 14", "grp": "Kun mobil", "lat": 62.227, "lon": 5.635827, "adr": "JOSKOGEN 14, 6082 Gursken", "area": "Gursken", "bnr": "V-11006665", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8XrMAK", "r": 1}, {"navn": "SÆTRE 59", "grp": "Kun mobil", "lat": 62.226994, "lon": 5.642624, "adr": "SÆTRE 59, 6082 Gursken", "area": "Gursken", "bnr": "V-11006868", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8b8MAC", "r": 1}, {"navn": "SÆTRE 35", "grp": "Kun mobil", "lat": 62.22721, "lon": 5.639327, "adr": "SÆTRE 35, 6082 Gursken", "area": "Gursken", "bnr": "V-11006898", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8bcMAC", "r": 1}, {"navn": "HAUGSELVA 6 D", "grp": "Kun mobil", "lat": 62.235953, "lon": 5.58328, "adr": "HAUGSELVA 6 D, 6082 Gursken", "area": "Gursken", "bnr": "V-11006939", "bol": "U0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8cHMAS", "r": 3}, {"navn": "ARETUA 5", "grp": "Kun mobil", "lat": 62.227904, "lon": 5.638672, "adr": "ARETUA 5, 6082 Gursken", "area": "Gursken", "bnr": "V-11007048", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8e2MAC", "r": 1}, {"navn": "HAUGSBYGDA 206", "grp": "Kun mobil", "lat": 62.234672, "lon": 5.585783, "adr": "HAUGSBYGDA 206, 6082 Gursken", "area": "Gursken", "bnr": "V-11007119", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8fBMAS", "r": 3}, {"navn": "HAUGSBYGDA 266", "grp": "Kun mobil", "lat": 62.236481, "lon": 5.576083, "adr": "HAUGSBYGDA 266, 6082 Gursken", "area": "Gursken", "bnr": "V-11007341", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8ilMAC", "r": 4}, {"navn": "HØGESTIEN 53", "grp": "Kun mobil", "lat": 62.226769, "lon": 5.63075, "adr": "HØGESTIEN 53, 6082 Gursken", "area": "Gursken", "bnr": "V-11007364", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8j8MAC", "r": 1}, {"navn": "ARETUA 7", "grp": "Kun mobil", "lat": 62.227716, "lon": 5.638308, "adr": "ARETUA 7, 6082 Gursken", "area": "Gursken", "bnr": "V-11007499", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8lJMAS", "r": 1}, {"navn": "SKOGSVEGEN 8", "grp": "Kun mobil", "lat": 62.236243, "lon": 5.587204, "adr": "SKOGSVEGEN 8, 6082 Gursken", "area": "Gursken", "bnr": "V-11008180", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8wIMAS", "r": 3}, {"navn": "HAUGSBYGDA 289", "grp": "Kun mobil", "lat": 62.237732, "lon": 5.571087, "adr": "HAUGSBYGDA 289, 6082 Gursken", "area": "Gursken", "bnr": "V-11008261", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8xbMAC", "r": 4}, {"navn": "HAUGSBYGDA 136", "grp": "Kun mobil", "lat": 62.234257, "lon": 5.59962, "adr": "HAUGSBYGDA 136, 6082 Gursken", "area": "Gursken", "bnr": "V-11008518", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G91kMAC", "r": 2}, {"navn": "SÆTRE 36 C", "grp": "Kun mobil", "lat": 62.226789, "lon": 5.638905, "adr": "SÆTRE 36 C, 6082 Gursken", "area": "Gursken", "bnr": "V-11008637", "bol": "U0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G93fMAC", "r": 1}, {"navn": "HAUGSBYGDA 248", "grp": "Kun mobil", "lat": 62.235522, "lon": 5.5791, "adr": "HAUGSBYGDA 248, 6082 Gursken", "area": "Gursken", "bnr": "V-11008837", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G96tMAC", "r": 4}, {"navn": "HAUGSBYGDA 122", "grp": "Kun mobil", "lat": 62.234053, "lon": 5.602686, "adr": "HAUGSBYGDA 122, 6082 Gursken", "area": "Gursken", "bnr": "V-11009183", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9CTMA0", "r": 2}, {"navn": "HAUGSBYGDA 17", "grp": "Kun mobil", "lat": 62.231514, "lon": 5.618994, "adr": "HAUGSBYGDA 17, 6082 Gursken", "area": "Gursken", "bnr": "V-11009576", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9IoMAK", "r": 2}, {"navn": "KJELSVIKA 4", "grp": "Kun mobil", "lat": 62.226455, "lon": 5.628917, "adr": "KJELSVIKA 4, 6082 Gursken", "area": "Gursken", "bnr": "V-11009967", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9P7MAK", "r": 1}, {"navn": "HAUGSELVA 6 A", "grp": "Kun mobil", "lat": 62.235977, "lon": 5.583277, "adr": "HAUGSELVA 6 A, 6082 Gursken", "area": "Gursken", "bnr": "V-11010301", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000G9UVMA0", "r": 3}, {"navn": "GURSKEVEGEN 700", "grp": "Kun mobil", "lat": 62.244275, "lon": 5.543621, "adr": "GURSKEVEGEN 700, 6082 Gursken", "area": "Gursken", "bnr": "V-11010357", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9VPMA0", "r": 5}, {"navn": "HAUGSBYGDA 7", "grp": "Kun mobil", "lat": 62.230137, "lon": 5.621844, "adr": "HAUGSBYGDA 7, 6082 Gursken", "area": "Gursken", "bnr": "V-11010589", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9Z9MAK", "r": 2}, {"navn": "RØYSET 6", "grp": "Kun mobil", "lat": 62.245688, "lon": 5.538355, "adr": "RØYSET 6, 6082 Gursken", "area": "Gursken", "bnr": "V-11010671", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9aTMAS", "r": 5}, {"navn": "HAUGSBYGDA 285", "grp": "Kun mobil", "lat": 62.237577, "lon": 5.572087, "adr": "HAUGSBYGDA 285, 6082 Gursken", "area": "Gursken", "bnr": "V-11010847", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9dJMAS", "r": 4}, {"navn": "GUSTAVVEGEN 6 D", "grp": "Kun mobil", "lat": 62.235788, "lon": 5.582224, "adr": "GUSTAVVEGEN 6 D, 6082 Gursken", "area": "Gursken", "bnr": "V-11010914", "bol": "H0202", "st": "Ikke besøkt", "sfid": "a4CSg000000G9eOMAS", "r": 3}, {"navn": "GUSTAVVEGEN 8 C", "grp": "Kun mobil", "lat": 62.23589, "lon": 5.581819, "adr": "GUSTAVVEGEN 8 C, 6082 Gursken", "area": "Gursken", "bnr": "V-11011230", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000G9jUMAS", "r": 3}, {"navn": "SKOGSVEGEN 11", "grp": "Kun mobil", "lat": 62.23587, "lon": 5.58846, "adr": "SKOGSVEGEN 11, 6082 Gursken", "area": "Gursken", "bnr": "V-11011456", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9ojMAC", "r": 3}, {"navn": "HAUGELIA 75", "grp": "Kun mobil", "lat": 62.237242, "lon": 5.588482, "adr": "HAUGELIA 75, 6082 Gursken", "area": "Gursken", "bnr": "V-11011634", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9rbMAC", "r": 3}, {"navn": "HAUGSBYGDA 310", "grp": "Kun mobil", "lat": 62.238146, "lon": 5.567476, "adr": "HAUGSBYGDA 310, 6082 Gursken", "area": "Gursken", "bnr": "V-11012225", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GA18MAG", "r": 4}, {"navn": "HAUGELIA 23", "grp": "Kun mobil", "lat": 62.236164, "lon": 5.586173, "adr": "HAUGELIA 23, 6082 Gursken", "area": "Gursken", "bnr": "V-11012351", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GA3AMAW", "r": 3}, {"navn": "GURSKEVEGEN 604", "grp": "Kun mobil", "lat": 62.24035, "lon": 5.559963, "adr": "GURSKEVEGEN 604, 6082 Gursken", "area": "Gursken", "bnr": "V-11012425", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GA4MMAW", "r": 5}, {"navn": "GUSTAVVEGEN 6 A", "grp": "Kun mobil", "lat": 62.235834, "lon": 5.582217, "adr": "GUSTAVVEGEN 6 A, 6082 Gursken", "area": "Gursken", "bnr": "V-11012861", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GABOMA4", "r": 3}, {"navn": "HAUGSBYGDA 252", "grp": "Kun mobil", "lat": 62.236179, "lon": 5.577677, "adr": "HAUGSBYGDA 252, 6082 Gursken", "area": "Gursken", "bnr": "V-11013182", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GAGZMA4", "r": 4}, {"navn": "HAUGSBYGDA 40", "grp": "Kun mobil", "lat": 62.231961, "lon": 5.617076, "adr": "HAUGSBYGDA 40, 6082 Gursken", "area": "Gursken", "bnr": "V-11013567", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GAMmMAO", "r": 2}, {"navn": "RØYSET 7", "grp": "Kun mobil", "lat": 62.245402, "lon": 5.53802, "adr": "RØYSET 7, 6082 Gursken", "area": "Gursken", "bnr": "V-11014227", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GAXQMA4", "r": 5}, {"navn": "SØRENGARDEN 13", "grp": "Kun mobil", "lat": 62.237394, "lon": 5.576672, "adr": "SØRENGARDEN 13, 6082 Gursken", "area": "Gursken", "bnr": "V-11015497", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GAtVMAW", "r": 4}, {"navn": "KJELSVIKA 19", "grp": "Kun mobil", "lat": 62.227048, "lon": 5.624866, "adr": "KJELSVIKA 19, 6082 Gursken", "area": "Gursken", "bnr": "V-11015532", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GAu4MAG", "r": 1}, {"navn": "GURSKEVEGEN 612", "grp": "Kun mobil", "lat": 62.240572, "lon": 5.559129, "adr": "GURSKEVEGEN 612, 6082 Gursken", "area": "Gursken", "bnr": "V-11015794", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GAyIMAW", "r": 5}, {"navn": "GURSKEVEGEN 642", "grp": "Kun mobil", "lat": 62.242185, "lon": 5.553512, "adr": "GURSKEVEGEN 642, 6082 Gursken", "area": "Gursken", "bnr": "V-11016027", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GB23MAG", "r": 5}, {"navn": "HAUGSBYGDA 312", "grp": "Kun mobil", "lat": 62.238347, "lon": 5.566895, "adr": "HAUGSBYGDA 312, 6082 Gursken", "area": "Gursken", "bnr": "V-11016547", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBARMA4", "r": 5}, {"navn": "GURSKEVEGEN 730", "grp": "Kun mobil", "lat": 62.245467, "lon": 5.538841, "adr": "GURSKEVEGEN 730, 6082 Gursken", "area": "Gursken", "bnr": "V-11016858", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBFSMA4", "r": 5}, {"navn": "SÆTRE 29", "grp": "Kun mobil", "lat": 62.227095, "lon": 5.639744, "adr": "SÆTRE 29, 6082 Gursken", "area": "Gursken", "bnr": "V-11016984", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBHUMA4", "r": 1}, {"navn": "HAUGSBYGDA 116", "grp": "Kun mobil", "lat": 62.233942, "lon": 5.603642, "adr": "HAUGSBYGDA 116, 6082 Gursken", "area": "Gursken", "bnr": "V-11017339", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBNDMA4", "r": 2}, {"navn": "HAUGSBYGDA 271", "grp": "Kun mobil", "lat": 62.237029, "lon": 5.57498, "adr": "HAUGSBYGDA 271, 6082 Gursken", "area": "Gursken", "bnr": "V-11018153", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBaLMAW", "r": 4}, {"navn": "HAUGSBYGDA 111", "grp": "Kun mobil", "lat": 62.234195, "lon": 5.604441, "adr": "HAUGSBYGDA 111, 6082 Gursken", "area": "Gursken", "bnr": "V-11018671", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBihMAG", "r": 2}, {"navn": "SÆTRE 51", "grp": "Kun mobil", "lat": 62.227267, "lon": 5.640534, "adr": "SÆTRE 51, 6082 Gursken", "area": "Gursken", "bnr": "V-11018712", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBjMMAW", "r": 1}, {"navn": "GUSTAVVEGEN 13", "grp": "Kun mobil", "lat": 62.236605, "lon": 5.580575, "adr": "GUSTAVVEGEN 13, 6082 Gursken", "area": "Gursken", "bnr": "V-11018735", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBjjMAG", "r": 4}, {"navn": "HAUGSBYGDA 157", "grp": "Kun mobil", "lat": 62.234602, "lon": 5.595729, "adr": "HAUGSBYGDA 157, 6082 Gursken", "area": "Gursken", "bnr": "V-11019016", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBoGMAW", "r": 3}, {"navn": "GUSTAVVEGEN 8 D", "grp": "Kun mobil", "lat": 62.235875, "lon": 5.581821, "adr": "GUSTAVVEGEN 8 D, 6082 Gursken", "area": "Gursken", "bnr": "V-11019140", "bol": "H0202", "st": "Ikke besøkt", "sfid": "a4CSg000000GBqGMAW", "r": 3}, {"navn": "GUSTAVVEGEN 14", "grp": "Kun mobil", "lat": 62.236282, "lon": 5.58029, "adr": "GUSTAVVEGEN 14, 6082 Gursken", "area": "Gursken", "bnr": "V-11020200", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GC7MMAW", "r": 4}, {"navn": "HAUGSELVA 10", "grp": "Kun mobil", "lat": 62.236423, "lon": 5.582099, "adr": "HAUGSELVA 10, 6082 Gursken", "area": "Gursken", "bnr": "V-11020642", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCEUMA4", "r": 3}, {"navn": "HAUGSBYGDA 193", "grp": "Kun mobil", "lat": 62.235102, "lon": 5.589047, "adr": "HAUGSBYGDA 193, 6082 Gursken", "area": "Gursken", "bnr": "V-11020876", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCIGMA4", "r": 3}, {"navn": "HAUGELIA 79", "grp": "Kun mobil", "lat": 62.237364, "lon": 5.587179, "adr": "HAUGELIA 79, 6082 Gursken", "area": "Gursken", "bnr": "V-11021662", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCUwMAO", "r": 3}, {"navn": "SÆTRE 27", "grp": "Kun mobil", "lat": 62.22703, "lon": 5.640425, "adr": "SÆTRE 27, 6082 Gursken", "area": "Gursken", "bnr": "V-11022298", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCfCMAW", "r": 1}, {"navn": "HAUGSBYGDA 283", "grp": "Kun mobil", "lat": 62.237533, "lon": 5.572496, "adr": "HAUGSBYGDA 283, 6082 Gursken", "area": "Gursken", "bnr": "V-11022901", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCovMAG", "r": 4}, {"navn": "HAUGSBYGDA 27", "grp": "Kun mobil", "lat": 62.231218, "lon": 5.619008, "adr": "HAUGSBYGDA 27, 6082 Gursken", "area": "Gursken", "bnr": "V-11023595", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GD07MAG", "r": 2}, {"navn": "SÆTRE 21", "grp": "Kun mobil", "lat": 62.22668, "lon": 5.642274, "adr": "SÆTRE 21, 6082 Gursken", "area": "Gursken", "bnr": "V-11024506", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GDEoMAO", "r": 1}, {"navn": "HAUGSBYGDA 149", "grp": "Kun mobil", "lat": 62.23462, "lon": 5.596844, "adr": "HAUGSBYGDA 149, 6082 Gursken", "area": "Gursken", "bnr": "V-11024551", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GDFXMA4", "r": 3}, {"navn": "SÆTRE 23", "grp": "Kun mobil", "lat": 62.226792, "lon": 5.641704, "adr": "SÆTRE 23, 6082 Gursken", "area": "Gursken", "bnr": "V-11025712", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GDYGMA4", "r": 1}, {"navn": "SÆTRE 56", "grp": "Kun mobil", "lat": 62.227384, "lon": 5.642023, "adr": "SÆTRE 56, 6082 Gursken", "area": "Gursken", "bnr": "V-11026228", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GDiBMAW", "r": 1}, {"navn": "ALMESTAD 133", "grp": "Kun mobil", "lat": 62.214435, "lon": 5.675526, "adr": "ALMESTAD 133, 6082 Gursken", "area": "Gursken", "bnr": "V-11026430", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GDlRMAW"}, {"navn": "HAUGSELVA 6 B", "grp": "Kun mobil", "lat": 62.235989, "lon": 5.583276, "adr": "HAUGSELVA 6 B, 6082 Gursken", "area": "Gursken", "bnr": "V-11026623", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GDoYMAW", "r": 3}, {"navn": "SÆTRE 28", "grp": "Kun mobil", "lat": 62.226687, "lon": 5.640348, "adr": "SÆTRE 28, 6082 Gursken", "area": "Gursken", "bnr": "V-11027072", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GDvnMAG", "r": 1}, {"navn": "HAUGSBYGDA 127", "grp": "Kun mobil", "lat": 62.234437, "lon": 5.601487, "adr": "HAUGSBYGDA 127, 6082 Gursken", "area": "Gursken", "bnr": "V-11027153", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GDx6MAG", "r": 2}];
+var AREAS = ["Gursken"];
+var STORE_KEY = "dorkart_Markus_30.11.26";
+var SF_BASE = "https://cview.lightning.force.com";
+var SF_OBJECT = "Visit__c";
+var APPT_KEY = "dorkart_appt_Markus";
+var ICS_ENDPOINT = "https://electi-ics.daniel-kolstad.workers.dev/";
+var GROUPS = {
+"HP": {raw:"#2f9e57", label:"HP"},
+"HC": {raw:"#2f6fe0", label:"HC"},
+"HC Vula": {raw:"#e07d2f", label:"HC Vula"},
+"Kun mobil":{raw:"#6b7683", label:"Kun mobil"}
+};
+function loadDone(){ try{ return new Set(JSON.parse(localStorage.getItem(STORE_KEY)||"[]")); }catch(e){ return new Set(); } }
+function saveDone(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(Array.from(done))); }catch(e){} }
+var done = loadDone();
+function loadAppts(){ try{ return JSON.parse(localStorage.getItem(APPT_KEY)||"{}") || {}; }catch(e){ return {}; } }
+function saveAppts(){ try{ localStorage.setItem(APPT_KEY, JSON.stringify(appts)); }catch(e){} }
+var appts = loadAppts();
+var activeGroups = new Set(Object.keys(GROUPS));
+var area = "alle";
+var showDone = false;
+// Rotasjon (leaflet-rotate): to-finger-rotasjon med dødsone, så en vanlig pinch-zoom ikke vrir kartet ved et uhell.
+var ROT_DEADZONE = 12, ROT_MINDIST = 50, ROT_SNAP = 4;
+function rotNorm(d){ d = d % 360; if(d > 180) d -= 360; if(d <= -180) d += 360; return d; }
+if(L.Map.TouchGestures){
+var __tg = L.Map.TouchGestures.prototype, __tgStart = __tg._onTouchStart, __tgMove = __tg._onTouchMove, __tgEnd = __tg._onTouchEnd;
+L.Map.TouchGestures.include({
+_onTouchStart: function(e){
+this._rotEngaged = false;
+__tgStart.call(this, e);
+if(this._rotating && e.touches && e.touches.length === 2){
+var p1 = this._map.mouseEventToContainerPoint(e.touches[0]), p2 = this._map.mouseEventToContainerPoint(e.touches[1]);
+this._rotStartFlip = (p1.y - p2.y) < 0 ? 180 : 0;
+}
+},
+_onTouchMove: function(e){
+if(this._rotating && !this._rotEngaged && e.touches && e.touches.length === 2){
+var map = this._map, p1 = map.mouseEventToContainerPoint(e.touches[0]), p2 = map.mouseEventToContainerPoint(e.touches[1]), v = p1.subtract(p2);
+var theta = Math.atan(v.x / v.y), d = (theta - this._startTheta) * L.DomUtil.RAD_TO_DEG;
+if(v.y < 0) d += 180;
+d = rotNorm(d - this._rotStartFlip);
+if(Math.abs(d) < ROT_DEADZONE || p1.distanceTo(p2) < ROT_MINDIST){
+this._rotating = false;
+try{ __tgMove.call(this, e); } finally{ this._rotating = true; }
+return;
+}
+// dreiningen starter her, uten hopp: bare vridningen ut over dødsonen følger fingrene
+this._rotEngaged = true;
+this._startTheta = theta - (d - Math.sign(d) * ROT_DEADZONE) * L.DomUtil.DEG_TO_RAD;
+this._startBearing = map.getBearing() + (v.y < 0 ? 180 : 0);
+}
+__tgMove.call(this, e);
+},
+_onTouchEnd: function(e){
+var moved = this._moved, active = this._zooming || this._rotating, map = this._map;
+this._rotEngaged = false;
+if(!moved || !active){
+this._zooming = false; this._rotating = false;
+L.DomEvent.off(document, "touchmove", this._onTouchMove, this).off(document, "touchend touchcancel", this._onTouchEnd, this);
+return;
+}
+__tgEnd.call(this, e);
+if(map._rotate){ var b = rotNorm(map.getBearing()); if(b && Math.abs(b) <= ROT_SNAP) animateBearing(0, 180); }
+}
+});
+}
+var map = L.map("map", {zoomControl:true, tap:true, rotate:true, bearing:0, touchRotate:true, rotateControl:false});
+var compassBtn = document.getElementById("compass"), rotAnim = null, rotGuard = null;
+function animateBearing(target, ms){
+if(!map._rotate) return;
+var b0 = map.getBearing(), d = rotNorm(target - b0), t0 = null;
+if(rotAnim){ cancelAnimationFrame(rotAnim); rotAnim = null; }
+if(rotGuard){ clearTimeout(rotGuard); rotGuard = null; }
+if(!d){ map.setBearing(target); return; }
+function step(ts){
+if(t0 === null) t0 = ts;
+var k = Math.min(1, (ts - t0) / ms), ease = 1 - Math.pow(1 - k, 3);
+map.setBearing(k < 1 ? b0 + d * ease : target);
+rotAnim = k < 1 ? requestAnimationFrame(step) : null;
+}
+rotAnim = requestAnimationFrame(step);
+// vakt: fullfør uansett (requestAnimationFrame står stille i en skjult fane)
+rotGuard = setTimeout(function(){ rotGuard = null; if(rotAnim){ cancelAnimationFrame(rotAnim); rotAnim = null; map.setBearing(target); } }, ms + 250);
+}
+function updateCompass(){
+if(!compassBtn) return;
+var b = map._rotate ? map.getBearing() : 0;
+compassBtn.hidden = Math.abs(rotNorm(b)) <= 0.5;
+var svg = compassBtn.querySelector("svg"); if(svg) svg.style.transform = "rotate(" + b + "deg)";
+}
+if(map._rotate){
+// egne paneler (f.eks. runde-omrissene) skal rotere med kartet
+var __createPane = map.createPane;
+map.createPane = function(name, container){ return __createPane.call(this, name, container || this._rotatePane); };
+// fitBounds-padding (topp-feltet) skal gjelde i skjermretning også når kartet er dreid
+map._getBoundsCenterZoom = function(bounds, options){
+options = options || {};
+bounds = bounds.getBounds ? bounds.getBounds() : L.latLngBounds(bounds);
+var paddingTL = L.point(options.paddingTopLeft || options.padding || [0, 0]), paddingBR = L.point(options.paddingBottomRight || options.padding || [0, 0]);
+var zoom = this.getBoundsZoom(bounds, false, paddingTL.add(paddingBR));
+zoom = (typeof options.maxZoom === "number") ? Math.min(options.maxZoom, zoom) : zoom;
+if(zoom === Infinity) return {center: bounds.getCenter(), zoom: zoom};
+var paddingOffset = paddingBR.subtract(paddingTL).divideBy(2);
+if(this._bearing) paddingOffset = paddingOffset.rotate(-this._bearing);
+var swPoint = this.project(bounds.getSouthWest(), zoom), nePoint = this.project(bounds.getNorthEast(), zoom);
+return {center: this.unproject(swPoint.add(nePoint).divideBy(2).add(paddingOffset), zoom), zoom: zoom};
+};
+map.on("rotate", updateCompass);
+if(compassBtn) compassBtn.addEventListener("click", function(){ animateBearing(0, 260); });
+updateCompass();
+if(L.Browser.touch) setTimeout(function(){
+var seen = false; try{ seen = localStorage.getItem("dorkart_rotatetips") === "1"; localStorage.setItem("dorkart_rotatetips", "1"); }catch(e){}
+if(!seen && typeof toast === "function") toast("Nytt: drei kartet med to fingre. Trykk kompasset nede til venstre for å få nord opp igjen.");
+}, 6500);
+}
+var KV = "https://cache.kartverket.no/v1/wmts/1.0.0/";
+var kvFarge = L.tileLayer(KV+"topo/default/webmercator/{z}/{y}/{x}.png", {maxNativeZoom:18, maxZoom:19, attribution:"© Kartverket"});
+var kvGraa = L.tileLayer(KV+"topograatone/default/webmercator/{z}/{y}/{x}.png", {maxNativeZoom:18, maxZoom:19, attribution:"© Kartverket"});
+kvFarge.addTo(map);
+L.control.layers({"Kartverket farge":kvFarge, "Kartverket gråtone":kvGraa}, null, {position:"topright", collapsed:true}).addTo(map);
+// Grupper dører som deler (nesten) samme koordinat = flere boenheter på samme punkt.
+var __stacks = {};
+DATA.forEach(function(d){
+var key = d.lat.toFixed(5)+","+d.lon.toFixed(5);
+(__stacks[key] = __stacks[key] || []).push(d);
+});
+DATA.forEach(function(d){
+var s = __stacks[d.lat.toFixed(5)+","+d.lon.toFixed(5)];
+d._stack = s; d._stackN = s.length;
+if(s.length > 1){
+var i = s.indexOf(d), ang = (2*Math.PI*i/s.length) - Math.PI/2;
+d._ox = Math.cos(ang); d._oy = Math.sin(ang);
+} else { d._ox = 0; d._oy = 0; }
+});
+var group = L.layerGroup().addTo(map);
+DATA.forEach(function(d){
+var g = GROUPS[d.grp] || GROUPS["Kun mobil"];
+var m = L.circleMarker([d.lat, d.lon], {radius:8, color:"#ffffff", weight:2, fillColor:g.raw, fillOpacity:1});
+m.on("click", function(){ openSheet(d); });
+d._m = m;
+});
+// Vifte ut overlappende markører i pikselrom, så hver boenhet blir en egen prikk på alle zoom-nivåer.
+var STACK_PX = 15;
+function layoutStacks(){
+if(!map._loaded) return;
+DATA.forEach(function(d){
+if(d._stackN > 1){
+try{
+var base = map.latLngToLayerPoint([d.lat, d.lon]);
+d._m.setLatLng(map.layerPointToLatLng(L.point(base.x + d._ox*STACK_PX, base.y + d._oy*STACK_PX)));
+}catch(e){}
+}
+});
+}
+map.on("zoomend", layoutStacks);
+function fitB(b){ var tb=document.querySelector(".topbar"); var th=tb?tb.getBoundingClientRect().height:0; map.fitBounds(b, {paddingTopLeft:[40, th+30+((typeof showRounds!=="undefined" && showRounds && typeof ROUNDS!=="undefined" && ROUNDS.length) ? 36 : 0)], paddingBottomRight:[40,40], maxZoom:16}); }
+function bounds(pred){
+var pts = DATA.filter(pred).map(function(d){ return [d.lat, d.lon]; });
+return pts.length ? L.latLngBounds(pts) : null;
+}
+function visible(d){
+if(!activeGroups.has(d.grp)) return false;
+if(area !== "alle" && d.area !== area) return false;
+if(done.has(d.bnr) && !showDone && !appts[d.bnr]) return false;
+return true;
+}
+function refresh(){
+DATA.forEach(function(d){
+var m = d._m, on = visible(d);
+if(on){
+if(!group.hasLayer(m)) group.addLayer(m);
+if(appts[d.bnr]){ m.setStyle({color:"#e8a90c", weight:3, fillOpacity:1}); m.bringToFront(); }
+else { m.setStyle({color:"#ffffff", fillOpacity: done.has(d.bnr) ? 0.30 : 1, weight: done.has(d.bnr) ? 1 : 2}); }
+} else { if(group.hasLayer(m)) group.removeLayer(m); }
+});
+updateCounts();
+}
+function updateCounts(){
+var rem = 0;
+Object.keys(GROUPS).forEach(function(k){
+var n = DATA.filter(function(d){ return d.grp===k && !done.has(d.bnr) && (area==="alle" || d.area===area); }).length;
+var el = document.getElementById("cnt-"+cssKey(k));
+if(el) el.textContent = n;
+if(activeGroups.has(k)) rem += n;
+});
+document.getElementById("remN").textContent = rem;
+var na = DATA.filter(function(d){ return appts[d.bnr]; }).length;
+var al = document.getElementById("apptline");
+if(na>0){
+al.hidden=false;
+al.innerHTML='<button id="apptZoom">📅 '+na+' avtale'+(na>1?'r':'')+'</button>';
+document.getElementById("apptZoom").onclick=openApptList;
+} else { al.hidden=true; al.innerHTML=""; }
+}
+function cssKey(k){ return k.replace(/[^a-zA-Z]/g,""); }
+// Omraadefaner (bare hvis mer enn ett omraade)
+var tabs = document.getElementById("areatabs");
+function setArea(a, btn){
+area = a;
+tabs.querySelectorAll("button").forEach(function(x){ x.classList.remove("on"); });
+if(btn) btn.classList.add("on");
+var bb = bounds(function(d){ return area==="alle" || d.area===area; });
+if(bb) fitB(bb);
+refresh();
+}
+if(AREAS.length > 1){
+var mk = function(label, val){
+var b=document.createElement("button"); b.textContent=label;
+b.addEventListener("click", function(){ setArea(val, b); });
+tabs.appendChild(b); return b;
+};
+var allBtn = mk("Alle","alle"); allBtn.classList.add("on");
+AREAS.forEach(function(a){ mk(a, a); });
+} else {
+tabs.style.display = "none";
+}
+var chips = document.getElementById("chips");
+Object.keys(GROUPS).forEach(function(k){
+var g = GROUPS[k];
+var c = document.createElement("div"); c.className = "chip";
+c.innerHTML = '<span class="dot" style="background:'+g.raw+'"></span>'+g.label+' <span class="n" id="cnt-'+cssKey(k)+'">0</span>';
+c.addEventListener("click", function(){
+if(activeGroups.has(k)){ activeGroups.delete(k); c.classList.add("off"); }
+else { activeGroups.add(k); c.classList.remove("off"); }
+refresh();
+});
+chips.appendChild(c);
+});
+document.getElementById("showdone").addEventListener("change", function(e){ showDone = e.target.checked; refresh(); });
+var sheet = document.getElementById("sheet"), scrim = document.getElementById("scrim");
+function pad2(n){ return (n<10?"0":"")+n; }
+function fmtWhen(a){ var p=a.date.split("-"); return p[2]+"."+p[1]+"."+p[0].slice(2)+" kl "+a.time; }
+function escH(s){ return (""+s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];}); }
+function apptSorted(){
+var arr=DATA.filter(function(d){ return appts[d.bnr]; }).map(function(d){ return {d:d, a:appts[d.bnr]}; });
+arr.sort(function(x,y){ var kx=x.a.date+"T"+x.a.time, ky=y.a.date+"T"+y.a.time; return kx<ky?-1:(kx>ky?1:0); });
+return arr;
+}
+function openApptList(){
+closeSheet();
+var arr=apptSorted(), body=document.getElementById("apptListBody"), now=Date.now();
+if(!arr.length){ body.innerHTML='<div class="appt-empty">Ingen avtaler ennå.</div>'; }
+else {
+body.innerHTML=arr.map(function(it,i){
+var g=GROUPS[it.d.grp]||GROUPS["Kun mobil"];
+var t=new Date(it.a.date+"T"+it.a.time).getTime();
+var past=(!isNaN(t) && t<now) ? " past" : "";
+return '<button class="appt-item" data-i="'+i+'">'+
+'<span class="appt-dot" style="background:'+g.raw+'"></span>'+
+'<span class="appt-item-main"><span class="appt-item-addr">'+escH(it.d.navn)+'</span>'+
+'<span class="appt-item-sub">'+escH(it.d.adr)+'</span></span>'+
+'<span class="appt-item-when'+past+'">'+fmtWhen(it.a)+'</span></button>';
+}).join("");
+Array.prototype.forEach.call(body.querySelectorAll(".appt-item"), function(btn){
+btn.addEventListener("click", function(){ var it=arr[+btn.getAttribute("data-i")]; goToAppt(it.d); });
+});
+}
+document.getElementById("apptSheet").classList.add("open");
+scrim.classList.add("open");
+}
+function closeApptList(){ document.getElementById("apptSheet").classList.remove("open"); scrim.classList.remove("open"); }
+function goToAppt(d){ closeApptList(); map.setView([d.lat,d.lon], 18, {animate:true}); openSheet(d); }
+// Adressesøk
+function renderSearch(q){
+var box=document.getElementById("searchResults");
+q=(q||"").trim().toLowerCase();
+if(q.length<2){ box.hidden=true; box.innerHTML=""; return; }
+var hits=DATA.filter(function(d){ return (d.navn+" "+d.adr).toLowerCase().indexOf(q)>=0; });
+hits.sort(function(a,b){
+var ai=a.navn.toLowerCase().indexOf(q)===0?0:1, bi=b.navn.toLowerCase().indexOf(q)===0?0:1;
+if(ai!==bi) return ai-bi;
+return a.navn.localeCompare(b.navn,"no");
+});
+hits=hits.slice(0,8);
+if(!hits.length){ box.hidden=false; box.innerHTML='<div class="search-empty">Ingen treff</div>'; return; }
+box.hidden=false;
+box.innerHTML=hits.map(function(d){
+var g=GROUPS[d.grp]||GROUPS["Kun mobil"];
+var ssub = escH(d.adr) + (d._stackN>1 ? ' · Bolig '+escH(d.bol) : '');
+return '<button class="search-item" data-bnr="'+escH(d.bnr)+'"><span class="appt-dot" style="background:'+g.raw+'"></span><span class="search-main"><span class="search-addr">'+escH(d.navn)+'</span><span class="search-sub">'+ssub+'</span></span></button>';
+}).join("");
+Array.prototype.forEach.call(box.querySelectorAll(".search-item"), function(btn){
+btn.addEventListener("click", function(){
+var bnr=btn.getAttribute("data-bnr"), d=null;
+for(var i=0;i<DATA.length;i++){ if(String(DATA[i].bnr)===String(bnr)){ d=DATA[i]; break; } }
+if(d) goToSearchDoor(d);
+});
+});
+}
+function hideSearch(){ var box=document.getElementById("searchResults"); if(box) box.hidden=true; }
+function goToSearchDoor(d){
+hideSearch();
+if(d._m && !group.hasLayer(d._m)) group.addLayer(d._m);
+map.setView([d.lat, d.lon], 18, {animate:true});
+openSheet(d);
+}
+(function(){
+var si=document.getElementById("searchInput"); if(!si) return;
+var sc=document.getElementById("searchClear"), wrap=si.parentNode;
+si.addEventListener("input", function(){ sc.hidden = !si.value; renderSearch(si.value); });
+si.addEventListener("focus", function(){ if(si.value.trim().length>=2) renderSearch(si.value); });
+sc.addEventListener("click", function(){ si.value=""; sc.hidden=true; hideSearch(); si.focus(); });
+document.addEventListener("click", function(e){ if(!wrap.contains(e.target)) hideSearch(); });
+})();
+// Hold Leaflet-kontrollen (lag-velger) under topbaren uansett topbar-høyde
+function fitTopbar(){
+var tb=document.querySelector(".topbar"); if(!tb) return;
+var el=document.querySelector(".leaflet-top.leaflet-right");
+if(el) el.style.marginTop=(tb.getBoundingClientRect().height + 10)+"px";
+}
+window.addEventListener("resize", fitTopbar);
+function icsUri(d,a){
+var dt=a.date.replace(/-/g,""), tm=a.time.replace(":","")+"00", start=dt+"T"+tm;
+var sfurl = d.sfid ? (SF_BASE+"/lightning/r/"+d.sfid+"/view") : "";
+var sum="Besøk: "+d.navn;
+var desc="Electi dørsalg. Besøksnr "+d.bnr+(sfurl?" — "+sfurl:"");
+if(ICS_ENDPOINT){
+return ICS_ENDPOINT+(ICS_ENDPOINT.indexOf("?")>=0?"&":"?")+"start="+start+"&dur=30&uid="+encodeURIComponent(d.bnr+"-"+start)+"&sum="+encodeURIComponent(sum)+"&loc="+encodeURIComponent(d.adr)+"&desc="+encodeURIComponent(desc);
+}
+var hh=parseInt(a.time.slice(0,2),10), mm=parseInt(a.time.slice(3,5),10);
+var em=mm+30, eh=hh+Math.floor(em/60); em=em%60; eh=eh%24;
+var end=dt+"T"+pad2(eh)+pad2(em)+"00";
+var n=new Date(), stamp=n.getUTCFullYear()+pad2(n.getUTCMonth()+1)+pad2(n.getUTCDate())+"T"+pad2(n.getUTCHours())+pad2(n.getUTCMinutes())+pad2(n.getUTCSeconds())+"Z";
+function esc(s){ return (""+s).replace(/([,;\\])/g,"\\$1").replace(/\n/g,"\\n"); }
+var L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Electi//Dorkart//NO","METHOD:PUBLISH","CALSCALE:GREGORIAN","BEGIN:VEVENT",
+"UID:"+d.bnr+"-"+start+"@electi-dorkart","DTSTAMP:"+stamp,"DTSTART:"+start,"DTEND:"+end,
+"SUMMARY:"+esc(sum),"LOCATION:"+esc(d.adr),"DESCRIPTION:"+esc(desc),
+"BEGIN:VALARM","TRIGGER:-PT15M","ACTION:DISPLAY","DESCRIPTION:"+esc("Besøk om 15 min: "+d.navn),"END:VALARM",
+"END:VEVENT","END:VCALENDAR"];
+var ics=L.join("\r\n");
+try{ if(window.__apptBlob) URL.revokeObjectURL(window.__apptBlob); }catch(e){}
+try{ window.__apptBlob = URL.createObjectURL(new Blob([ics], {type:"text/calendar;charset=utf-8"})); return window.__apptBlob; }
+catch(e){ return "data:text/calendar;charset=utf-8,"+encodeURIComponent(ics); }
+}
+function renderAppt(d){
+var box=document.getElementById("sAppt"), a=appts[d.bnr];
+if(a){
+box.className="apptbox has";
+box.innerHTML='<div class="appt-row"><div class="appt-title">📅 Avtale <span class="appt-when">'+fmtWhen(a)+'</span></div></div>'+
+'<div class="appt-actions"><a class="appt-cal" id="aCal" target="_blank" rel="noopener">Legg i kalender</a><button class="appt-open" id="aEdit">Endre</button><button class="appt-del" id="aDel">Fjern avtale</button></div>';
+document.getElementById("aCal").href=icsUri(d,a);
+document.getElementById("aEdit").onclick=function(){ showApptForm(d,a); };
+document.getElementById("aDel").onclick=function(){ delete appts[d.bnr]; saveAppts(); renderAppt(d); refresh(); };
+} else {
+box.className="apptbox";
+box.innerHTML='<div class="appt-row"><div class="appt-title">📅 Avtale</div><button class="appt-open" id="aAdd" style="margin-left:auto">+ Sett tid</button></div>';
+document.getElementById("aAdd").onclick=function(){ showApptForm(d,null); };
+}
+}
+function showApptForm(d,a){
+var box=document.getElementById("sAppt");
+var today=new Date(); var todayStr=today.getFullYear()+"-"+pad2(today.getMonth()+1)+"-"+pad2(today.getDate());
+var dv=a?a.date:todayStr, tv=a?a.time:"17:00";
+box.className="apptbox";
+box.innerHTML='<div class="appt-title">📅 Sett avtale</div>'+
+'<div class="appt-form"><input type="date" id="aDate" value="'+dv+'"><input type="time" id="aTime" value="'+tv+'"></div>'+
+'<div class="appt-actions"><button class="appt-save" id="aSave">Lagre avtale</button><button class="appt-open" id="aCancel">Avbryt</button></div>';
+document.getElementById("aSave").onclick=function(){
+var dd=document.getElementById("aDate").value, tt=document.getElementById("aTime").value;
+if(!dd||!tt) return;
+appts[d.bnr]={date:dd,time:tt}; saveAppts(); renderAppt(d); refresh();
+};
+document.getElementById("aCancel").onclick=function(){ renderAppt(d); };
+}
+var cur = null;
+function openSheet(d){
+cur = d;
+document.getElementById("sAddr").textContent = d.navn;
+document.getElementById("sSub").textContent = d.adr;
+var g = GROUPS[d.grp] || GROUPS["Kun mobil"];
+var badges = '<span class="badge" style="background:'+g.raw+'">'+g.label+'</span>' + '<span class="badge status">'+d.st+'</span>';
+var rr0 = (d.r && typeof roundOf==="function") ? roundOf(d.r) : null;
+if(rr0) badges += '<span class="badge rnd" style="color:'+rr0.c+'">Runde '+d.r+'</span>';
+if(done.has(d.bnr)) badges += '<span class="badge done-badge">Fullført</span>';
+document.getElementById("sBadges").innerHTML = badges;
+if(d.sfid){
+document.getElementById("sMeta").innerHTML = '<a class="sflink" href="' + SF_BASE + '/lightning/r/' + d.sfid + '/view" target="_blank" rel="noopener">Besøksnr ' + d.bnr + ' ↗</a> · Bolig ' + d.bol;
+} else {
+document.getElementById("sMeta").textContent = "Besøksnr " + d.bnr + " · Bolig " + d.bol;
+}
+var stackBox = document.getElementById("sStack");
+if(d._stackN > 1){
+stackBox.hidden = false;
+var sameNavn = d._stack.every(function(s){ return s.navn === d.navn; });
+var sibs = d._stack.slice().sort(function(a,b){ return (""+a.bol).localeCompare(""+b.bol,"no"); });
+stackBox.innerHTML = '<div class="stack-head">🏠 '+d._stackN+' boenheter her</div>' + sibs.map(function(sd){
+var g2 = GROUPS[sd.grp] || GROUPS["Kun mobil"];
+var isCur = String(sd.bnr) === String(d.bnr);
+var chk = done.has(sd.bnr) ? ' <span class="stack-check">✓</span>' : '';
+var primary = (sameNavn ? "" : escH(sd.navn)+" · ") + "Bolig " + escH(sd.bol) + (isCur ? " (denne)" : "") + chk;
+var link = sd.sfid ? '<a class="mini" href="'+SF_BASE+'/lightning/r/'+sd.sfid+'/view" target="_blank" rel="noopener">Besøk ↗</a>' : '';
+return '<button class="stack-item'+(isCur?' cur':'')+'" data-bnr="'+escH(sd.bnr)+'">'+
+'<span class="appt-dot" style="background:'+g2.raw+'"></span>'+
+'<span class="stack-main"><span class="stack-bol">'+primary+'</span>'+
+'<span class="stack-sub">'+escH(sd.grp)+' · '+escH(sd.st)+'</span></span>'+link+'</button>';
+}).join("");
+Array.prototype.forEach.call(stackBox.querySelectorAll(".stack-item"), function(btn){
+btn.addEventListener("click", function(ev){
+if(ev.target.closest("a")) return;
+var bnr = btn.getAttribute("data-bnr"), nd = null;
+for(var i=0;i<DATA.length;i++){ if(String(DATA[i].bnr)===String(bnr)){ nd = DATA[i]; break; } }
+if(nd && !(cur && String(nd.bnr)===String(cur.bnr))) openSheet(nd);
+});
+});
+} else { stackBox.hidden = true; stackBox.innerHTML = ""; }
+renderAppt(d);
+document.getElementById("sNav").href = "https://www.google.com/maps/dir/?api=1&destination=" + d.lat + "," + d.lon;
+var db = document.getElementById("sDone");
+if(done.has(d.bnr)){ db.textContent = "Angre"; db.className = "btn-undo"; }
+else { db.textContent = "Ferdig – fjern"; db.className = "btn-done"; }
+sheet.classList.add("open"); scrim.classList.add("open");
+}
+function closeSheet(){ sheet.classList.remove("open"); scrim.classList.remove("open"); cur = null; }
+document.getElementById("sheetClose").addEventListener("click", closeSheet);
+document.getElementById("apptClose").addEventListener("click", closeApptList);
+scrim.addEventListener("click", function(){ closeSheet(); closeApptList(); });
+document.getElementById("sDone").addEventListener("click", function(){
+if(!cur) return;
+if(done.has(cur.bnr)) done.delete(cur.bnr); else done.add(cur.bnr);
+saveDone(); refresh(); closeSheet();
+});
+// Min posisjon (GPS)
+var meDot=null, meCirc=null, locBtn=document.getElementById("locate");
+var toastEl=document.getElementById("toast"), toastT=null;
+function toast(msg){ toastEl.textContent=msg; toastEl.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(function(){ toastEl.classList.remove("show"); }, 4500); }
+locBtn.addEventListener("click", function(){
+if(!navigator.geolocation){ toast("Nettleseren støtter ikke posisjon."); return; }
+if(meDot){ map.setView(meDot.getLatLng(), Math.max(map.getZoom(), 17)); return; }
+toast("Henter posisjon …");
+navigator.geolocation.watchPosition(function(pos){
+var ll=[pos.coords.latitude, pos.coords.longitude], acc=pos.coords.accuracy || 30;
+if(!meDot){
+meCirc = L.circle(ll, {radius:acc, color:"#ff2d78", weight:1, fillColor:"#ff2d78", fillOpacity:0.12, interactive:false}).addTo(map);
+meDot = L.marker(ll, {icon:L.divIcon({className:"me-icon", html:'<div class="me-pulse"></div><div class="me-core"></div>', iconSize:[20,20], iconAnchor:[10,10]}), interactive:false, keyboard:false, zIndexOffset:1000}).addTo(map);
+map.setView(ll, 17); locBtn.classList.add("on"); toastEl.classList.remove("show");
+} else { meDot.setLatLng(ll); meCirc.setLatLng(ll).setRadius(acc); }
+}, function(err){
+if(err && err.code===1) toast("Posisjon avslått – tillat posisjon for denne siden i nettleseren.");
+else toast("Fikk ikke posisjon. Krever https-lenke og at GPS er på.");
+}, {enableHighAccuracy:true, maximumAge:4000, timeout:20000});
+});
+// Runder: én runde per salgsdag (balansert på HP/HC/HC Vula, kun mobil i tillegg). Tapp et nummer = dagens runde.
+var ROUNDS = [{"n":1,"c":"#000089","s":0,"m":43,"h":[[[62.226022,5.629738],[62.226797,5.624645],[62.226856,5.624457],[62.226944,5.624332],[62.227048,5.624287],[62.227152,5.624332],[62.22724,5.624457],[62.227894,5.626232],[62.227953,5.62642],[62.227973,5.626641],[62.228175,5.638672],[62.227543,5.642928],[62.227484,5.643116],[62.227396,5.643241],[62.227292,5.643286],[62.226189,5.643004],[62.226085,5.642959],[62.225997,5.642834],[62.225938,5.642646],[62.225803,5.641013]]],"b":[[62.228175,5.638672]],"g":["SÆTRE","HØGESTIEN","ARETUA"]},{"n":2,"c":"#7b2cbf","s":0,"m":34,"h":[[[62.228152,5.621761],[62.234065,5.599211],[62.234153,5.599086],[62.234565,5.598794],[62.234669,5.598839],[62.234757,5.598964],[62.234816,5.599152],[62.234836,5.599373],[62.234812,5.600185],[62.234248,5.606823],[62.233223,5.615257],[62.232233,5.618188],[62.230241,5.623071],[62.230153,5.623196],[62.230049,5.623241],[62.228299,5.622516],[62.228211,5.622391],[62.228152,5.622203],[62.228132,5.621982]]],"b":[[62.234836,5.599373]],"g":["HAUGSBYGDA","GURSKEVEGEN"]},{"n":3,"c":"#0b7285","s":0,"m":43,"h":[[[62.236788,5.581011],[62.237635,5.587179],[62.237493,5.588703],[62.237279,5.590129],[62.23478,5.597777],[62.234692,5.597902],[62.234588,5.597947],[62.234484,5.597902],[62.234396,5.597777],[62.234337,5.597589],[62.233475,5.589313],[62.233495,5.589092],[62.234298,5.585804],[62.235519,5.58125],[62.235601,5.581133],[62.23589,5.581288],[62.236142,5.581176],[62.236158,5.581008],[62.236393,5.580693]]],"b":[[62.237635,5.587179]],"g":["HAUGSBYGDA","GUSTAVVEGEN","HAUGSELVA"]},{"n":4,"c":"#a61e4d","s":0,"m":33,"h":[[[62.235597,5.58113],[62.235326,5.580451],[62.235306,5.58023],[62.235251,5.5791],[62.235341,5.572703],[62.2354,5.572515],[62.237954,5.567067],[62.238081,5.566925],[62.238358,5.567361],[62.238384,5.567507],[62.238535,5.567836],[62.238638,5.568268],[62.238658,5.568489],[62.237753,5.576188],[62.237645,5.576893],[62.236856,5.580796],[62.236797,5.580984],[62.236393,5.580693],[62.236158,5.581008],[62.236142,5.581176],[62.23589,5.581288]]],"b":[[62.238658,5.568489]],"g":["HAUGSBYGDA","SØRENGARDEN","BUDAVEGEN"]},{"n":5,"c":"#343a40","s":0,"m":31,"h":[[[62.238076,5.566895],[62.238096,5.566674],[62.244775,5.53894],[62.24521,5.537611],[62.2455,5.537308],[62.245604,5.537263],[62.245708,5.537308],[62.245796,5.537433],[62.245855,5.537621],[62.245959,5.538355],[62.245939,5.538576],[62.243306,5.550455],[62.240019,5.563159],[62.238743,5.56755],[62.238655,5.567675],[62.238551,5.56772],[62.238465,5.567683],[62.238358,5.567361]]],"b":[[62.245959,5.538355]],"g":["GURSKEVEGEN","HAUGSBYGDA","SAURE"]}];
+var RUNDER_KEY = APPT_KEY.replace("dorkart_appt_", "dorkart_runder_");
+var roundLayer = L.layerGroup(), roundPolys = {}, roundBadges = {};
+var showRounds = true, focusRound = 0, tipTimer = null;
+try{ if(localStorage.getItem(RUNDER_KEY)==="0") showRounds = false; focusRound = parseInt(localStorage.getItem(RUNDER_KEY+"_fokus")||"0",10) || 0; }catch(e){}
+function roundOf(n){ for(var i=0;i<ROUNDS.length;i++){ if(ROUNDS[i].n===n) return ROUNDS[i]; } return null; }
+if(!roundOf(focusRound)) focusRound = 0;
+function roundBounds(n){ return bounds(function(d){ return d.r===n; }); }
+function applyRounds(){
+if(ROUNDS.length && showRounds){ if(!map.hasLayer(roundLayer)) roundLayer.addTo(map); }
+else if(map.hasLayer(roundLayer)) map.removeLayer(roundLayer);
+}
+function applyFocus(){
+var f = (ROUNDS.length && showRounds && focusRound) ? focusRound : 0;
+DATA.forEach(function(d){ if(!d._m) return; if(f && d.r!==f) d._m.setStyle({fillOpacity:0.2, opacity:0.35}); else d._m.setStyle({opacity:1}); });
+Object.keys(roundPolys).forEach(function(k){ var on = !f || +k===f; roundPolys[k].forEach(function(p){ p.setStyle({opacity: on ? 0.9 : 0.25, fillOpacity: on ? (f ? 0.13 : 0.08) : 0.02}); }); });
+Object.keys(roundBadges).forEach(function(k){ roundBadges[k].forEach(function(b){ var el = b.getElement ? b.getElement() : null, inner = el ? el.querySelector(".rbadge") : null; if(inner){ inner.classList.toggle("focus", +k===f); inner.style.opacity = (!f || +k===f) ? "1" : "0.55"; } }); });
+var rs = document.getElementById("remRound");
+if(f){ document.getElementById("remN").textContent = DATA.filter(function(d){ return d.r===f && activeGroups.has(d.grp) && !done.has(d.bnr); }).length; if(rs) rs.textContent = " i runde "+f; }
+else if(rs) rs.textContent = "";
+}
+var refresh0 = refresh;
+refresh = function(){ refresh0(); applyFocus(); };
+function setFocus(n){
+focusRound = n; if(tipTimer){ clearTimeout(tipTimer); tipTimer = null; } try{ localStorage.setItem(RUNDER_KEY+"_fokus", String(n)); }catch(e){}
+refresh();
+if(n){ var r = roundOf(n), bb = roundBounds(n); if(bb) fitB(bb); toast("Runde "+n+" valgt: "+r.s+" HP/HC/Vula"+(r.m ? " + "+r.m+" kun mobil" : "")+". Trykk nummeret igjen for å se alle runder."); }
+else { var ab = bounds(function(d){ return !!d.r; }); if(ab) fitB(ab); toast("Alle runder vises."); }
+}
+if(ROUNDS.length){
+map.createPane("rounds"); map.getPane("rounds").style.zIndex = 350;
+ROUNDS.forEach(function(r){
+r.h.forEach(function(poly){ var p = L.polygon(poly, {pane:"rounds", color:r.c, weight:3, opacity:0.9, fillColor:r.c, fillOpacity:0.08, interactive:false}).addTo(roundLayer); (roundPolys[r.n] = roundPolys[r.n] || []).push(p); });
+r.b.forEach(function(pt){
+var bm = L.marker(pt, {icon:L.divIcon({className:"rbadge-icon", html:'<div class="rbadge" style="background:'+r.c+'">'+r.n+'</div>', iconSize:[28,28], iconAnchor:[14,31]}), keyboard:false, zIndexOffset:500, title:"Runde "+r.n});
+bm.on("click", function(){ setFocus(focusRound===r.n ? 0 : r.n); });
+bm.addTo(roundLayer); (roundBadges[r.n] = roundBadges[r.n] || []).push(bm);
+});
+});
+document.getElementById("roundsToggle").hidden = false;
+var rcb = document.getElementById("showrounds"); rcb.checked = showRounds;
+rcb.addEventListener("change", function(e){ showRounds = e.target.checked; try{ localStorage.setItem(RUNDER_KEY, showRounds ? "1" : "0"); }catch(err){} applyRounds(); refresh(); });
+}
+applyRounds();
+if(ROUNDS.length && showRounds){
+var seen = false; try{ seen = localStorage.getItem(RUNDER_KEY+"_tips")==="1"; localStorage.setItem(RUNDER_KEY+"_tips","1"); }catch(e){}
+if(!seen) tipTimer = setTimeout(function(){ tipTimer = null; toast("Én runde per salgsdag. Trykk et rundenummer for å velge dagens runde."); }, 1500);
+}
+var all = (ROUNDS.length && showRounds && focusRound ? roundBounds(focusRound) : null) || (ROUNDS.length ? bounds(function(d){ return !!d.r; }) : null) || bounds(function(){ return true; });
+if(all) fitB(all);
+refresh();
+layoutStacks(); setTimeout(layoutStacks, 300);
+fitTopbar(); window.addEventListener("load", fitTopbar); setTimeout(fitTopbar, 400);
+</script>
+</body>
+</html>
