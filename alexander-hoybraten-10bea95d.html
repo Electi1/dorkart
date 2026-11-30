@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Dørkart Alexander 30.11.26</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://electi1.github.io/dorkart/leaflet-rotate.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap">
+<style>
+:root{
+--hp:#2f9e57; --hc:#2f6fe0; --vula:#e07d2f; --mobil:#6b7683;
+--electi:#000089; --electi-dark:#000063; --electi-tint:#ecedf7;
+--bg:#ffffff; --ink:#12181f; --muted:#5c6773; --line:#e4e8ee;
+--shadow:0 6px 24px rgba(10,20,40,.18);
+--font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+--font-display: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0; height:100%; font-family:var(--font); color:var(--ink); background:var(--bg);}
+#map{position:absolute; inset:0; z-index:0;}
+.topbar{ position:absolute; top:0; left:0; right:0; z-index:1000; }
+.brandbar{
+background:var(--electi); color:#fff;
+padding:calc(env(safe-area-inset-top,0) + 9px) 13px 9px;
+display:flex; align-items:center; justify-content:space-between; gap:10px;
+box-shadow:0 2px 12px rgba(0,0,90,.30);
+}
+.controls{
+background:rgba(255,255,255,.96); backdrop-filter:saturate(1.4) blur(6px);
+border-bottom:1px solid var(--line);
+padding:8px 12px;
+}
+.brand{display:flex; align-items:center; gap:11px; min-width:0;}
+.brand .logo{height:38px; width:auto; flex:none; display:block;}
+.brand .vr{width:1px; align-self:stretch; background:rgba(255,255,255,.28); margin:4px 0;}
+.brandtext{min-width:0; display:flex; flex-direction:column; justify-content:center;}
+.title{font-family:var(--font-display); font-weight:700; font-size:15.5px; letter-spacing:.2px; color:#fff; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.brandtext .date{font-size:11.5px; color:rgba(255,255,255,.72); font-weight:600; letter-spacing:.4px;}
+.remaining{font-family:var(--font-display); font-size:12px; font-weight:700; color:var(--electi); background:#fff; white-space:nowrap; padding:6px 12px; border-radius:999px; letter-spacing:.2px; box-shadow:0 1px 6px rgba(0,0,50,.30);}
+.remaining b{font-size:14px; font-weight:800; margin-right:1px;}
+.areatabs{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;}
+.areatabs button{
+flex:1 1 auto; min-width:70px; padding:8px 8px; font-size:13px; font-weight:600; font-family:inherit;
+border:1px solid var(--line); background:#f3f5f8; color:var(--muted);
+border-radius:9px; cursor:pointer;
+}
+.areatabs button.on{background:var(--electi); color:#fff; border-color:var(--electi);}
+.chips{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;}
+.chip{
+display:inline-flex; align-items:center; gap:6px;
+padding:6px 10px; border-radius:999px; font-size:12.5px; font-weight:600;
+border:1.5px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; user-select:none;
+}
+.chip .dot{width:11px; height:11px; border-radius:50%; flex:none;}
+.chip .n{color:var(--muted); font-weight:600;}
+.chip.off{opacity:.4; text-decoration:line-through;}
+.showdone{margin-top:8px; display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--muted);}
+.showdone input{width:17px; height:17px;}
+.searchwrap{position:relative; margin-top:8px;}
+.searchwrap input{width:100%; font:inherit; font-size:15px; padding:11px 36px 11px 12px; border:1.5px solid var(--line); border-radius:10px; background:#fff; color:var(--ink);}
+.searchwrap input::placeholder{color:var(--muted);}
+.searchwrap input:focus{outline:none; border-color:var(--electi);}
+.search-clear{position:absolute; top:9px; right:6px; border:none; background:none; font-size:19px; color:var(--muted); cursor:pointer; line-height:1; padding:6px 8px;}
+.searchresults{position:absolute; top:calc(100% + 5px); left:0; right:0; background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); z-index:1400; max-height:min(52vh,340px); overflow-y:auto; -webkit-overflow-scrolling:touch;}
+.search-item{display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:#fff; border:none; border-bottom:1px solid var(--line); padding:11px 12px; cursor:pointer; font:inherit;}
+.search-item:last-child{border-bottom:none;}
+.search-item:active{background:#f5f7fb;}
+.search-main{display:flex; flex-direction:column; min-width:0;}
+.search-addr{font-weight:700; font-size:14.5px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.search-sub{font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.search-empty{padding:12px; color:var(--muted); font-size:13.5px;}
+.sheet{
+position:absolute; left:0; right:0; bottom:0; z-index:1200;
+background:#fff; border-radius:18px 18px 0 0; box-shadow:var(--shadow);
+padding:16px 16px calc(env(safe-area-inset-bottom,0) + 16px);
+transform:translateY(120%); transition:transform .22s ease; max-width:640px; margin:0 auto;
+}
+.sheet.open{transform:translateY(0);}
+.sheet .grab{width:40px; height:4px; border-radius:3px; background:#d7dde5; margin:0 auto 12px;}
+.sheet .addr{font-family:var(--font-display); font-size:19px; font-weight:700; line-height:1.25;}
+.sheet .sub{font-size:13.5px; color:var(--muted); margin-top:3px;}
+.badges{display:flex; gap:7px; flex-wrap:wrap; margin:12px 0 4px;}
+.badge{font-size:12.5px; font-weight:700; color:#fff; padding:4px 10px; border-radius:999px;}
+.badge.status{background:#eef1f5; color:var(--ink);}
+.sheet .meta{font-size:13px; color:var(--muted); margin-top:8px;}
+.actions{display:flex; gap:10px; margin-top:16px;}
+.actions a, .actions button{
+flex:1; text-align:center; padding:14px 8px; border-radius:12px;
+font-size:15px; font-weight:700; font-family:inherit; cursor:pointer; border:none; text-decoration:none;
+}
+.btn-nav{background:var(--electi); color:#fff;}
+.btn-done{background:var(--ink); color:#fff;}
+.btn-undo{background:#f3f5f8; color:var(--ink); border:1px solid var(--line);}
+.sheet .close{position:absolute; top:12px; right:14px; font-size:22px; color:var(--muted); background:none; border:none; cursor:pointer; line-height:1;}
+.scrim{position:absolute; inset:0; background:rgba(10,20,40,.28); z-index:1150; opacity:0; pointer-events:none; transition:opacity .2s;}
+.scrim.open{opacity:1; pointer-events:auto;}
+.leaflet-top.leaflet-right{margin-top:172px;}
+.done-badge{background:#eef1f5; color:var(--muted);}
+.meta a.sflink{color:var(--electi); font-weight:700; text-decoration:none;}
+.meta a.mini{color:var(--electi); font-weight:700; text-decoration:none; white-space:nowrap;}
+.stackbox{margin-top:12px; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:#fff;}
+.stack-head{font-size:12.5px; font-weight:700; color:var(--electi); background:var(--electi-tint); padding:9px 12px;}
+.stack-item{display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:#fff; border:none; border-top:1px solid var(--line); padding:11px 12px; cursor:pointer; font:inherit;}
+.stack-item:active{background:#f5f7fb;}
+.stack-item.cur{background:#f3f5fb; cursor:default;}
+.stack-main{display:flex; flex-direction:column; min-width:0; flex:1;}
+.stack-bol{font-weight:700; font-size:14px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.stack-sub{font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.stack-item .mini{flex:none;}
+.stack-check{color:var(--hp); font-weight:800;}
+.apptbox{margin-top:12px; border:1px solid var(--line); border-radius:12px; padding:11px 12px; background:#f8f9fc;}
+.apptbox.has{background:#fff7e6; border-color:#f0d488;}
+.appt-row{display:flex; align-items:center; gap:8px;}
+.appt-title{font-weight:700; font-size:14px; display:flex; align-items:center; gap:7px;}
+.appt-when{font-family:var(--font-display); font-weight:800; color:#8a6d1a;}
+.appt-form{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
+.appt-form input{font:inherit; padding:10px 11px; border:1px solid var(--line); border-radius:9px; flex:1 1 130px; min-width:120px; background:#fff;}
+.appt-actions{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
+.appt-actions button, .appt-actions a{font:inherit; font-weight:700; font-size:13.5px; padding:10px 13px; border-radius:9px; cursor:pointer; border:none; text-decoration:none; text-align:center;}
+.appt-save{background:var(--electi); color:#fff;}
+.appt-cal{background:#e8a90c; color:#3a2c00;}
+.appt-open{background:#eef1f6; color:var(--electi);}
+.appt-del{background:#eef1f6; color:#b3261e;}
+.apptline{margin-top:9px;}
+.apptline button{font:inherit; font-weight:700; font-size:12.5px; color:#8a6d1a; background:#fff7e6; border:1px solid #f0d488; border-radius:999px; padding:6px 12px; cursor:pointer;}
+.apptsheet{max-height:min(72vh, 540px); display:flex; flex-direction:column;}
+.apptsheet .apptsheet-title{font-family:var(--font-display); font-size:19px; font-weight:800; color:var(--electi);}
+.apptsheet .apptsheet-hint{font-size:12.5px; color:var(--muted); margin:2px 0 10px;}
+.appt-list{flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; margin:0 -2px; padding:2px 2px 0;}
+.appt-item{display:flex; align-items:center; gap:11px; width:100%; text-align:left; background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 13px; margin-bottom:9px; cursor:pointer; font:inherit;}
+.appt-item:active{background:#f5f7fb;}
+.appt-dot{width:13px; height:13px; border-radius:50%; flex:none; box-shadow:0 0 0 2px #fff, 0 0 0 3px rgba(0,0,0,.10);}
+.appt-item-main{display:flex; flex-direction:column; min-width:0; flex:1;}
+.appt-item-addr{font-weight:700; font-size:15px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.appt-item-sub{font-size:12.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.appt-item-when{font-family:var(--font-display); font-weight:800; font-size:13px; color:#8a6d1a; background:#fff7e6; border:1px solid #f0d488; border-radius:999px; padding:5px 10px; flex:none; white-space:nowrap;}
+.appt-item-when.past{color:var(--muted); background:#eef1f5; border-color:var(--line);}
+.appt-empty{color:var(--muted); font-size:14px; padding:10px 2px;}
+.locate{
+position:absolute; right:12px; bottom:calc(env(safe-area-inset-bottom,0) + 40px); z-index:1100;
+width:48px; height:48px; border-radius:50%; border:1px solid var(--line);
+background:#fff; color:var(--electi); box-shadow:var(--shadow); cursor:pointer;
+display:flex; align-items:center; justify-content:center; padding:0;
+}
+.locate.on{background:var(--electi); color:#fff; border-color:var(--electi);}
+.toast{
+position:absolute; left:50%; transform:translateX(-50%);
+bottom:calc(env(safe-area-inset-bottom,0) + 100px); z-index:1300;
+background:rgba(18,24,31,.92); color:#fff; font-size:13px; font-weight:600;
+padding:10px 14px; border-radius:10px; max-width:80%; text-align:center;
+opacity:0; pointer-events:none; transition:opacity .2s;
+}
+.toast.show{opacity:1;}
+.me-icon{background:transparent!important; border:0!important;}
+.me-core{position:absolute; left:50%; top:50%; width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:50%; background:#ff2d78; border:3px solid #fff; box-shadow:0 1px 5px rgba(0,0,0,.5); box-sizing:border-box;}
+.me-pulse{position:absolute; left:50%; top:50%; width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:50%; background:#ff2d78; opacity:.55; animation:mepulse 1.8s ease-out infinite;}
+@keyframes mepulse{0%{transform:scale(1); opacity:.55;} 70%{transform:scale(3.4); opacity:0;} 100%{transform:scale(3.4); opacity:0;}}
+.togglerow{display:flex; gap:18px; flex-wrap:wrap; align-items:center;}
+#roundsToggle[hidden]{display:none!important;}
+.rbadge-icon{background:transparent!important; border:0!important;}
+.rbadge{width:28px; height:28px; border-radius:50%; color:#fff; font-family:var(--font-display); font-weight:800; font-size:13px; line-height:23px; text-align:center; border:2.5px solid #fff; box-shadow:0 1px 6px rgba(0,0,0,.45); box-sizing:border-box; cursor:pointer; transition:transform .15s;}
+.rbadge.focus{transform:scale(1.25); box-shadow:0 0 0 3px rgba(255,255,255,.95), 0 2px 10px rgba(0,0,0,.55);}
+.badge.rnd{background:#fff; border:2px solid currentColor; padding:2px 9px;}
+.compass{position:absolute; left:12px; bottom:calc(env(safe-area-inset-bottom,0) + 40px); z-index:1100; width:48px; height:48px; border-radius:50%; border:1px solid var(--line); background:#fff; color:var(--electi); box-shadow:var(--shadow); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0;}
+.compass[hidden]{display:none!important;}
+.compass svg{display:block; transform-origin:50% 50%;}
+.compass:active{background:var(--electi-tint);}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="topbar">
+<div class="brandbar">
+<div class="brand">
+<img class="logo" src="https://electi1.github.io/dorkart/electi_logo_white.png" alt="Electi Business Partner">
+<div class="vr"></div>
+<div class="brandtext">
+<div class="title">Alexander</div>
+<div class="date">30.11.26</div>
+</div>
+</div>
+<div class="remaining"><b id="remN">0</b> igjen<span id="remRound"></span></div>
+</div>
+<div class="controls">
+<div class="areatabs" id="areatabs"></div>
+<div class="chips" id="chips"></div>
+<div class="searchwrap">
+<input id="searchInput" type="text" inputmode="search" autocomplete="off" placeholder="Søk adresse…">
+<button class="search-clear" id="searchClear" hidden aria-label="Tøm søk">×</button>
+<div class="searchresults" id="searchResults" hidden></div>
+</div>
+<div class="togglerow"><label class="showdone"><input type="checkbox" id="showdone"> Vis fullførte dører</label><label class="showdone" id="roundsToggle" hidden><input type="checkbox" id="showrounds" checked> Vis runder</label></div>
+<div class="apptline" id="apptline" hidden></div>
+</div>
+</div>
+<button class="locate" id="locate" title="Min posisjon" aria-label="Min posisjon">
+<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
+</button>
+<button class="compass" id="compass" hidden title="Nord opp" aria-label="Nord opp"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="10.3" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".28"/><path d="M12 2.4 L15.4 12 L8.6 12 Z" fill="#e0352b"/><path d="M12 21.6 L8.6 12 L15.4 12 Z" fill="currentColor" opacity=".55"/></svg></button>
+<div class="toast" id="toast"></div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet">
+<div class="grab"></div>
+<button class="close" id="sheetClose">×</button>
+<div class="addr" id="sAddr"></div>
+<div class="sub" id="sSub"></div>
+<div class="badges" id="sBadges"></div>
+<div class="meta" id="sMeta"></div>
+<div class="stackbox" id="sStack" hidden></div>
+<div class="apptbox" id="sAppt"></div>
+<div class="actions">
+<a class="btn-nav" id="sNav" target="_blank" rel="noopener">Naviger</a>
+<button class="btn-done" id="sDone"></button>
+</div>
+</div>
+<div class="sheet apptsheet" id="apptSheet">
+<div class="grab"></div>
+<button class="close" id="apptClose">×</button>
+<div class="apptsheet-title">📅 Avtaler</div>
+<div class="apptsheet-hint">Sortert etter tid — trykk en avtale for å gå til døra</div>
+<div class="appt-list" id="apptListBody"></div>
+</div>
+<script>
+var DATA = [{"navn": "KLEIVA 3", "grp": "HP", "lat": 59.94399353158541, "lon": 10.928197655771774, "adr": "KLEIVA 3, 1088 Oslo", "area": "Høybråten", "bnr": "V-11028660", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000GqprMAC", "r": 4}, {"navn": "TORBJØRNS VEI 9", "grp": "HC", "lat": 59.942423818295765, "lon": 10.926208848103398, "adr": "TORBJØRNS VEI 9, 1086 Oslo", "area": "Høybråten", "bnr": "V-11028992", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GqvDMAS", "r": 5}, {"navn": "GRANLIVEIEN 25 A", "grp": "HC", "lat": 59.940835984323996, "lon": 10.928533421293434, "adr": "GRANLIVEIEN 25 A, 1086 Oslo", "area": "Høybråten", "bnr": "V-11029382", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gr1VMAS", "r": 3}, {"navn": "KLEIVA 22 C", "grp": "HP", "lat": 59.940532376810836, "lon": 10.930928877224938, "adr": "KLEIVA 22 C, 1088 Oslo", "area": "Høybråten", "bnr": "V-11029390", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gr1dMAC", "r": 2}, {"navn": "KLEIVA 18 A", "grp": "HC", "lat": 59.941314281000906, "lon": 10.93083471771867, "adr": "KLEIVA 18 A, 1088 Oslo", "area": "Høybråten", "bnr": "V-11029851", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gr94MAC", "r": 1}, {"navn": "GRANLIVEIEN 20 B", "grp": "HP", "lat": 59.94159042517735, "lon": 10.929150102441882, "adr": "GRANLIVEIEN 20 B, 1086 Oslo", "area": "Høybråten", "bnr": "V-11030113", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrDIMA0", "r": 3}, {"navn": "GRANLIVEIEN 13 C", "grp": "HP", "lat": 59.94336193593303, "lon": 10.92654972219681, "adr": "GRANLIVEIEN 13 C, 1086 Oslo", "area": "Høybråten", "bnr": "V-11030327", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrGkMAK", "r": 5}, {"navn": "KLEIVA 20", "grp": "HC", "lat": 59.94095662051061, "lon": 10.930724410720439, "adr": "KLEIVA 20, 1088 Oslo", "area": "Høybråten", "bnr": "V-11030753", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000GrNcMAK", "r": 2}, {"navn": "GRANLIVEIEN 21 Q", "grp": "HP", "lat": 59.94148463167997, "lon": 10.928522763757588, "adr": "GRANLIVEIEN 21 Q, 1086 Oslo", "area": "Høybråten", "bnr": "V-11030803", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrOQMA0", "r": 3}, {"navn": "KLEIVA 16 B", "grp": "HP", "lat": 59.94180762361383, "lon": 10.931063910529948, "adr": "KLEIVA 16 B, 1088 Oslo", "area": "Høybråten", "bnr": "V-11031159", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrUAMA0", "r": 1}, {"navn": "KLEIVA 7 D", "grp": "HC", "lat": 59.94263851760245, "lon": 10.928849375563464, "adr": "KLEIVA 7 D, 1088 Oslo", "area": "Høybråten", "bnr": "V-11031167", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrUIMA0", "r": 4}, {"navn": "GRANLIVEIEN 25 C", "grp": "Kun mobil", "lat": 59.94093661288379, "lon": 10.929022606211763, "adr": "GRANLIVEIEN 25 C, 1086 Oslo", "area": "Høybråten", "bnr": "V-11031247", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrVaMAK", "r": 3}, {"navn": "KLEIVA 9", "grp": "Kun mobil", "lat": 59.94246911678034, "lon": 10.929254867241683, "adr": "KLEIVA 9, 1088 Oslo", "area": "Høybråten", "bnr": "V-11031555", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GraYMAS", "r": 4}, {"navn": "GRANLIVEIEN 23 D", "grp": "Kun mobil", "lat": 59.941079858422796, "lon": 10.928440177404362, "adr": "GRANLIVEIEN 23 D, 1086 Oslo", "area": "Høybråten", "bnr": "V-11031746", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrddMAC", "r": 3}, {"navn": "VARDEHEIMVEIEN 14 A", "grp": "HC", "lat": 59.94273922481512, "lon": 10.932278176954124, "adr": "VARDEHEIMVEIEN 14 A, 1088 Oslo", "area": "Høybråten", "bnr": "V-11031913", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrgKMAS", "r": 1}, {"navn": "KLEIVA 14", "grp": "HP", "lat": 59.94205462011893, "lon": 10.9305734377257, "adr": "KLEIVA 14, 1088 Oslo", "area": "Høybråten", "bnr": "V-11031972", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000GrhHMAS", "r": 1}, {"navn": "BIKUBEN 16", "grp": "HP", "lat": 59.94338997703148, "lon": 10.92524444598886, "adr": "BIKUBEN 16, 1086 Oslo", "area": "Høybråten", "bnr": "V-11034208", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsHzMAK", "r": 5}, {"navn": "KLEIVA 17 C", "grp": "HP", "lat": 59.94125740873015, "lon": 10.92981101569219, "adr": "KLEIVA 17 C, 1088 Oslo", "area": "Høybråten", "bnr": "V-11034358", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsKPMA0", "r": 2}, {"navn": "KLEIVA 17 B", "grp": "HC", "lat": 59.941233178390746, "lon": 10.9302392468187, "adr": "KLEIVA 17 B, 1088 Oslo", "area": "Høybråten", "bnr": "V-11034520", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsN5MAK", "r": 2}, {"navn": "KARL ANDERSENS VEI 84 A", "grp": "HP", "lat": 59.941293502259946, "lon": 10.927342683082564, "adr": "KARL ANDERSENS VEI 84 A, 1086 Oslo", "area": "Høybråten", "bnr": "V-11034542", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsNRMA0", "r": 3}, {"navn": "BIKUBEN 14", "grp": "HP", "lat": 59.94365868288393, "lon": 10.92529583462115, "adr": "BIKUBEN 14, 1086 Oslo", "area": "Høybråten", "bnr": "V-11034831", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000GsS6MAK", "r": 5}, {"navn": "VARDEHEIMVEIEN 20 G", "grp": "HC", "lat": 59.94127065925021, "lon": 10.932586544999245, "adr": "VARDEHEIMVEIEN 20 G, 1088 Oslo", "area": "Høybråten", "bnr": "V-11034991", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsUgMAK", "r": 1}, {"navn": "VARDEHEIMVEIEN 13 B", "grp": "HC", "lat": 59.94267844853307, "lon": 10.931644473953066, "adr": "VARDEHEIMVEIEN 13 B, 1088 Oslo", "area": "Høybråten", "bnr": "V-11034993", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsUiMAK", "r": 1}, {"navn": "GRANLIVEIEN 12 A", "grp": "HC", "lat": 59.94400494718305, "lon": 10.92680187489507, "adr": "GRANLIVEIEN 12 A, 1086 Oslo", "area": "Høybråten", "bnr": "V-11034997", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsUmMAK", "r": 4}, {"navn": "TORBJØRNS VEI 5", "grp": "HP", "lat": 59.9425113778468, "lon": 10.925748468013351, "adr": "TORBJØRNS VEI 5, 1086 Oslo", "area": "Høybråten", "bnr": "V-11035746", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsgrMAC", "r": 5}, {"navn": "KLEIVA 23 C", "grp": "HP", "lat": 59.939965977226855, "lon": 10.9302908857055, "adr": "KLEIVA 23 C, 1088 Oslo", "area": "Høybråten", "bnr": "V-11035790", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GshZMAS", "r": 2}, {"navn": "VARDEHEIMVEIEN 13 C", "grp": "HP", "lat": 59.94248152568013, "lon": 10.931475476064223, "adr": "VARDEHEIMVEIEN 13 C, 1088 Oslo", "area": "Høybråten", "bnr": "V-11035956", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GskFMAS", "r": 1}, {"navn": "GRANLIVEIEN 27", "grp": "HC", "lat": 59.94057607310946, "lon": 10.929109067001923, "adr": "GRANLIVEIEN 27, 1086 Oslo", "area": "Høybråten", "bnr": "V-11036434", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsrxMAC", "r": 3}, {"navn": "TORBJØRNS VEI 19", "grp": "HP", "lat": 59.94263014417027, "lon": 10.927456083215004, "adr": "TORBJØRNS VEI 19, 1086 Oslo", "area": "Høybråten", "bnr": "V-11036477", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsseMAC", "r": 5}, {"navn": "GRANLIVEIEN 11 C", "grp": "HP", "lat": 59.94384009164524, "lon": 10.925789736986191, "adr": "GRANLIVEIEN 11 C, 1086 Oslo", "area": "Høybråten", "bnr": "V-11036649", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsvQMAS", "r": 5}, {"navn": "BIKUBEN 23", "grp": "HC", "lat": 59.9426162641906, "lon": 10.924716214675714, "adr": "BIKUBEN 23, 1086 Oslo", "area": "Høybråten", "bnr": "V-11037351", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000Gt6kMAC", "r": 5}, {"navn": "KARL ANDERSENS VEI 84 B", "grp": "HP", "lat": 59.94128635759939, "lon": 10.927216956718873, "adr": "KARL ANDERSENS VEI 84 B, 1086 Oslo", "area": "Høybråten", "bnr": "V-11037724", "bol": "U0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtClMAK", "r": 3}, {"navn": "VARDEHEIMVEIEN 18 M", "grp": "HP", "lat": 59.94160585082678, "lon": 10.932391233660672, "adr": "VARDEHEIMVEIEN 18 M, 1088 Oslo", "area": "Høybråten", "bnr": "V-11038785", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtTsMAK", "r": 1}, {"navn": "VARDEHEIMVEIEN 24 E", "grp": "HP", "lat": 59.94055228623648, "lon": 10.932942139883417, "adr": "VARDEHEIMVEIEN 24 E, 1088 Oslo", "area": "Høybråten", "bnr": "V-11039084", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtYhMAK", "r": 2}, {"navn": "GRANLIVEIEN 21 D", "grp": "HP", "lat": 59.94147856356381, "lon": 10.927586148848924, "adr": "GRANLIVEIEN 21 D, 1086 Oslo", "area": "Høybråten", "bnr": "V-11039261", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtbYMAS", "r": 3}, {"navn": "BIKUBEN 10 A", "grp": "HC", "lat": 59.94423825784162, "lon": 10.92497138211728, "adr": "BIKUBEN 10 A, 1086 Oslo", "area": "Høybråten", "bnr": "V-11039361", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtdAMAS", "r": 5}, {"navn": "GRANLIVEIEN 13", "grp": "HP", "lat": 59.943843243776236, "lon": 10.926557959951733, "adr": "GRANLIVEIEN 13, 1086 Oslo", "area": "Høybråten", "bnr": "V-11039668", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000Gti7MAC", "r": 4}, {"navn": "KLEIVA 7 E", "grp": "HC", "lat": 59.94246694441015, "lon": 10.928789281060226, "adr": "KLEIVA 7 E, 1088 Oslo", "area": "Høybråten", "bnr": "V-11039851", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gtl4MAC", "r": 4}, {"navn": "KLEIVA 1", "grp": "HP", "lat": 59.944282799633335, "lon": 10.928071230918503, "adr": "KLEIVA 1, 1088 Oslo", "area": "Høybråten", "bnr": "V-11039951", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000GtmgMAC", "r": 4}, {"navn": "KARL ANDERSENS VEI 86 A", "grp": "HP", "lat": 59.94120802869303, "lon": 10.927659950515388, "adr": "KARL ANDERSENS VEI 86 A, 1086 Oslo", "area": "Høybråten", "bnr": "V-11040157", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gtq0MAC", "r": 3}, {"navn": "VARDEHEIMVEIEN 19", "grp": "HP", "lat": 59.94114626539599, "lon": 10.931881141549988, "adr": "VARDEHEIMVEIEN 19, 1088 Oslo", "area": "Høybråten", "bnr": "V-11040354", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GttBMAS", "r": 2}, {"navn": "KLEIVA 18 A", "grp": "HC", "lat": 59.941314281000906, "lon": 10.93083471771867, "adr": "KLEIVA 18 A, 1088 Oslo", "area": "Høybråten", "bnr": "V-11040482", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000GtvFMAS", "r": 2}, {"navn": "KLEIVA 11 B", "grp": "HP", "lat": 59.94234198395573, "lon": 10.929963569219572, "adr": "KLEIVA 11 B, 1088 Oslo", "area": "Høybråten", "bnr": "V-11040853", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000Gu1EMAS", "r": 1}, {"navn": "VARDEHEIMVEIEN 14 C", "grp": "HP", "lat": 59.94244942873656, "lon": 10.932440333581699, "adr": "VARDEHEIMVEIEN 14 C, 1088 Oslo", "area": "Høybråten", "bnr": "V-11040939", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gu2cMAC", "r": 1}, {"navn": "GRANLIVEIEN 21 C", "grp": "HC", "lat": 59.94158651608822, "lon": 10.927574514503792, "adr": "GRANLIVEIEN 21 C, 1086 Oslo", "area": "Høybråten", "bnr": "V-11041159", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gu6AMAS", "r": 3}, {"navn": "KLEIVA 9", "grp": "HP", "lat": 59.94246911678034, "lon": 10.929254867241683, "adr": "KLEIVA 9, 1088 Oslo", "area": "Høybråten", "bnr": "V-11041922", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000GuITMA0", "r": 4}, {"navn": "VARDEHEIMVEIEN 16 B", "grp": "HP", "lat": 59.941945299243194, "lon": 10.932518402944678, "adr": "VARDEHEIMVEIEN 16 B, 1088 Oslo", "area": "Høybråten", "bnr": "V-11042197", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuMuMAK", "r": 1}, {"navn": "GRANLIVEIEN 15", "grp": "HP", "lat": 59.94325459559001, "lon": 10.927134282912792, "adr": "GRANLIVEIEN 15, 1086 Oslo", "area": "Høybråten", "bnr": "V-11042270", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuO5MAK", "r": 4}, {"navn": "GRANLIVEIEN 18 B", "grp": "HP", "lat": 59.94198442731544, "lon": 10.928618032833006, "adr": "GRANLIVEIEN 18 B, 1086 Oslo", "area": "Høybråten", "bnr": "V-11042681", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuUiMAK", "r": 3}, {"navn": "VARDEHEIMVEIEN 14 B", "grp": "HP", "lat": 59.94261253732824, "lon": 10.932342413140683, "adr": "VARDEHEIMVEIEN 14 B, 1088 Oslo", "area": "Høybråten", "bnr": "V-11042702", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuV3MAK", "r": 1}, {"navn": "VARDEHEIMVEIEN 15 D", "grp": "HP", "lat": 59.94206058946602, "lon": 10.932005952701537, "adr": "VARDEHEIMVEIEN 15 D, 1088 Oslo", "area": "Høybråten", "bnr": "V-11042777", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuWGMA0", "r": 1}, {"navn": "KLEIVA 21 C", "grp": "HP", "lat": 59.940372447227496, "lon": 10.930011986397567, "adr": "KLEIVA 21 C, 1088 Oslo", "area": "Høybråten", "bnr": "V-11042831", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuX8MAK", "r": 2}, {"navn": "HØYBRÅTENVEIEN 73 B", "grp": "HC", "lat": 59.944429249455986, "lon": 10.925977882874028, "adr": "HØYBRÅTENVEIEN 73 B, 1086 Oslo", "area": "Høybråten", "bnr": "V-11043213", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GudIMAS", "r": 4}, {"navn": "GRANLIVEIEN 22 B", "grp": "HP", "lat": 59.94094671208634, "lon": 10.929560237584482, "adr": "GRANLIVEIEN 22 B, 1086 Oslo", "area": "Høybråten", "bnr": "V-11043555", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000GuioMAC", "r": 3}, {"navn": "KLEIVA 11 B", "grp": "HP", "lat": 59.94234198395573, "lon": 10.929963569219572, "adr": "KLEIVA 11 B, 1088 Oslo", "area": "Høybråten", "bnr": "V-11043579", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GujCMAS", "r": 1}, {"navn": "BIKUBEN 18 B", "grp": "HP", "lat": 59.94327967468122, "lon": 10.925417076672117, "adr": "BIKUBEN 18 B, 1086 Oslo", "area": "Høybråten", "bnr": "V-11043629", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Guk0MAC", "r": 5}, {"navn": "KLEIVA 23 B", "grp": "HP", "lat": 59.94007628584423, "lon": 10.930118288349679, "adr": "KLEIVA 23 B, 1088 Oslo", "area": "Høybråten", "bnr": "V-11044428", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuwtMAC", "r": 2}, {"navn": "KLEIVA 14", "grp": "HP", "lat": 59.94205462011893, "lon": 10.9305734377257, "adr": "KLEIVA 14, 1088 Oslo", "area": "Høybråten", "bnr": "V-11044803", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gv2wMAC", "r": 1}, {"navn": "GRANLIVEIEN 18 D", "grp": "HC", "lat": 59.94189424152479, "lon": 10.929257265840375, "adr": "GRANLIVEIEN 18 D, 1086 Oslo", "area": "Høybråten", "bnr": "V-11044901", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gv4WMAS", "r": 3}, {"navn": "BIKUBEN 19 A", "grp": "HC", "lat": 59.94307557044216, "lon": 10.92463184658304, "adr": "BIKUBEN 19 A, 1086 Oslo", "area": "Høybråten", "bnr": "V-11044983", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gv5qMAC", "r": 5}, {"navn": "GRANLIVEIEN 22 C", "grp": "HP", "lat": 59.940810528226095, "lon": 10.92965973168583, "adr": "GRANLIVEIEN 22 C, 1086 Oslo", "area": "Høybråten", "bnr": "V-11045731", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvHuMAK", "r": 3}, {"navn": "KLEIVA 23 A", "grp": "HP", "lat": 59.940193998063734, "lon": 10.93005352671124, "adr": "KLEIVA 23 A, 1088 Oslo", "area": "Høybråten", "bnr": "V-11045772", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvIZMA0", "r": 2}, {"navn": "GRANLIVEIEN 21 B", "grp": "HC", "lat": 59.94164062305506, "lon": 10.927559753967683, "adr": "GRANLIVEIEN 21 B, 1086 Oslo", "area": "Høybråten", "bnr": "V-11046518", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvUbMAK", "r": 3}, {"navn": "KLEIVA 22 B", "grp": "HP", "lat": 59.940585927126826, "lon": 10.930890818512747, "adr": "KLEIVA 22 B, 1088 Oslo", "area": "Høybråten", "bnr": "V-11046879", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvaQMAS", "r": 2}, {"navn": "VARDEHEIMVEIEN 18 J", "grp": "HC", "lat": 59.94167826390877, "lon": 10.933027385359223, "adr": "VARDEHEIMVEIEN 18 J, 1088 Oslo", "area": "Høybråten", "bnr": "V-11047094", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvdtMAC", "r": 1}, {"navn": "KLEIVA 28", "grp": "HP", "lat": 59.93987601581039, "lon": 10.93134360000972, "adr": "KLEIVA 28, 1088 Oslo", "area": "Høybråten", "bnr": "V-11047202", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvfdMAC", "r": 2}, {"navn": "VARDEHEIMVEIEN 13 E", "grp": "HP", "lat": 59.94246547808944, "lon": 10.931957905073263, "adr": "VARDEHEIMVEIEN 13 E, 1088 Oslo", "area": "Høybråten", "bnr": "V-11047275", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvgoMAC", "r": 1}, {"navn": "VARDEHEIMVEIEN 24 F", "grp": "HP", "lat": 59.940528134450126, "lon": 10.932935363461478, "adr": "VARDEHEIMVEIEN 24 F, 1088 Oslo", "area": "Høybråten", "bnr": "V-11047471", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvjyMAC", "r": 2}, {"navn": "BIKUBEN 20", "grp": "HC", "lat": 59.94293574167264, "lon": 10.925350583455858, "adr": "BIKUBEN 20, 1086 Oslo", "area": "Høybråten", "bnr": "V-11047486", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvkDMAS", "r": 5}, {"navn": "GRANLIVEIEN 14 F", "grp": "HP", "lat": 59.94292402641729, "lon": 10.92824295458011, "adr": "GRANLIVEIEN 14 F, 1086 Oslo", "area": "Høybråten", "bnr": "V-11047525", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvkqMAC", "r": 4}, {"navn": "GRANLIVEIEN 23 C", "grp": "HP", "lat": 59.94125638382261, "lon": 10.928038692553123, "adr": "GRANLIVEIEN 23 C, 1086 Oslo", "area": "Høybråten", "bnr": "V-11047665", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gvn6MAC", "r": 3}, {"navn": "GRANLIVEIEN 14 C", "grp": "HC", "lat": 59.94311980702818, "lon": 10.927753051466038, "adr": "GRANLIVEIEN 14 C, 1086 Oslo", "area": "Høybråten", "bnr": "V-11047955", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000GvrmMAC", "r": 4}, {"navn": "GRANLIVEIEN 22 B", "grp": "HP", "lat": 59.94094671208634, "lon": 10.929560237584482, "adr": "GRANLIVEIEN 22 B, 1086 Oslo", "area": "Høybråten", "bnr": "V-11048287", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gvx8MAC", "r": 3}, {"navn": "GRANLIVEIEN 23 E", "grp": "HP", "lat": 59.94109432423952, "lon": 10.928065084826047, "adr": "GRANLIVEIEN 23 E, 1086 Oslo", "area": "Høybråten", "bnr": "V-11048448", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvzjMAC", "r": 3}, {"navn": "TORBJØRNS VEI 6", "grp": "HC", "lat": 59.942954072499525, "lon": 10.925940640440936, "adr": "TORBJØRNS VEI 6, 1086 Oslo", "area": "Høybråten", "bnr": "V-11048575", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gw1mMAC", "r": 5}, {"navn": "KLEIVA 19", "grp": "HP", "lat": 59.94075780511539, "lon": 10.930193709163666, "adr": "KLEIVA 19, 1088 Oslo", "area": "Høybråten", "bnr": "V-11049004", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gw8hMAC", "r": 2}, {"navn": "HØYBRÅTENVEIEN 77", "grp": "HC", "lat": 59.94472384543483, "lon": 10.928007329094426, "adr": "HØYBRÅTENVEIEN 77, 1088 Oslo", "area": "Høybråten", "bnr": "V-11049428", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwFXMA0", "r": 4}, {"navn": "VARDEHEIMVEIEN 13 A", "grp": "HP", "lat": 59.94262275587466, "lon": 10.931644814093692, "adr": "VARDEHEIMVEIEN 13 A, 1088 Oslo", "area": "Høybråten", "bnr": "V-11049783", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwLGMA0", "r": 1}, {"navn": "GRANLIVEIEN 15 B", "grp": "HP", "lat": 59.94301046104388, "lon": 10.927245429624938, "adr": "GRANLIVEIEN 15 B, 1086 Oslo", "area": "Høybråten", "bnr": "V-11049861", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwMWMA0", "r": 4}, {"navn": "TORBJØRNS VEI 8", "grp": "HC", "lat": 59.942950615252464, "lon": 10.926115884878644, "adr": "TORBJØRNS VEI 8, 1086 Oslo", "area": "Høybråten", "bnr": "V-11050020", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwP5MAK", "r": 5}, {"navn": "KLEIVA 12 D", "grp": "HC", "lat": 59.94238613161467, "lon": 10.930752045188514, "adr": "KLEIVA 12 D, 1088 Oslo", "area": "Høybråten", "bnr": "V-11050292", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwTTMA0", "r": 1}, {"navn": "KLEIVA 21 B", "grp": "HP", "lat": 59.94057332827507, "lon": 10.930156132845381, "adr": "KLEIVA 21 B, 1088 Oslo", "area": "Høybråten", "bnr": "V-11050388", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwV1MAK", "r": 2}, {"navn": "HØYBRÅTENVEIEN 73 F", "grp": "HP", "lat": 59.94458853537062, "lon": 10.926817843485521, "adr": "HØYBRÅTENVEIEN 73 F, 1086 Oslo", "area": "Høybråten", "bnr": "V-11050981", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GweaMAC", "r": 4}, {"navn": "KLEIVA 17", "grp": "HC", "lat": 59.94107844718969, "lon": 10.929764810667136, "adr": "KLEIVA 17, 1088 Oslo", "area": "Høybråten", "bnr": "V-11051815", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwvGMAS", "r": 2}, {"navn": "KLEIVA 21 A", "grp": "HP", "lat": 59.940456984613064, "lon": 10.930188752185757, "adr": "KLEIVA 21 A, 1088 Oslo", "area": "Høybråten", "bnr": "V-11051973", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwxoMAC", "r": 2}, {"navn": "VARDEHEIMVEIEN 24 D", "grp": "HP", "lat": 59.940604284356084, "lon": 10.932948747315839, "adr": "VARDEHEIMVEIEN 24 D, 1088 Oslo", "area": "Høybråten", "bnr": "V-11052450", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gx5VMAS", "r": 2}, {"navn": "GRANLIVEIEN 19 I", "grp": "HC", "lat": 59.94219432613017, "lon": 10.92716224938591, "adr": "GRANLIVEIEN 19 I, 1086 Oslo", "area": "Høybråten", "bnr": "V-11052619", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gx9qMAC", "r": 3}, {"navn": "KLEIVA 5 B", "grp": "HP", "lat": 59.943284631402996, "lon": 10.928643437197435, "adr": "KLEIVA 5 B, 1088 Oslo", "area": "Høybråten", "bnr": "V-11052659", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxAUMA0", "r": 4}, {"navn": "KLEIVA 5 C", "grp": "HC", "lat": 59.94348574297334, "lon": 10.928526220036964, "adr": "KLEIVA 5 C, 1088 Oslo", "area": "Høybråten", "bnr": "V-11053016", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxGFMA0", "r": 4}, {"navn": "KLEIVA 22 A", "grp": "HP", "lat": 59.94058565815761, "lon": 10.930847839749182, "adr": "KLEIVA 22 A, 1088 Oslo", "area": "Høybråten", "bnr": "V-11053060", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxGxMAK", "r": 2}, {"navn": "VARDEHEIMVEIEN 21 D", "grp": "HP", "lat": 59.94062140280853, "lon": 10.931596403556371, "adr": "VARDEHEIMVEIEN 21 D, 1088 Oslo", "area": "Høybråten", "bnr": "V-11053277", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxM4MAK", "r": 2}, {"navn": "KLEIVA 23 D", "grp": "HP", "lat": 59.93984878845789, "lon": 10.930319874708776, "adr": "KLEIVA 23 D, 1088 Oslo", "area": "Høybråten", "bnr": "V-11053659", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxSEMA0", "r": 2}, {"navn": "VARDEHEIMVEIEN 13 D", "grp": "HP", "lat": 59.9424828353669, "lon": 10.931386040624112, "adr": "VARDEHEIMVEIEN 13 D, 1088 Oslo", "area": "Høybråten", "bnr": "V-11053925", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxWWMA0", "r": 1}, {"navn": "BIKUBEN 12 B", "grp": "HC", "lat": 59.94399699679948, "lon": 10.924885780241441, "adr": "BIKUBEN 12 B, 1086 Oslo", "area": "Høybråten", "bnr": "V-11053960", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxX5MAK", "r": 5}, {"navn": "KLEIVA 24 A", "grp": "HC", "lat": 59.940187525150684, "lon": 10.931109314432872, "adr": "KLEIVA 24 A, 1088 Oslo", "area": "Høybråten", "bnr": "V-11054075", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxYwMAK", "r": 2}, {"navn": "GRANLIVEIEN 26", "grp": "HP", "lat": 59.94009311159897, "lon": 10.92958223554821, "adr": "GRANLIVEIEN 26, 1086 Oslo", "area": "Høybråten", "bnr": "V-11054197", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxauMAC", "r": 3}, {"navn": "KLEIVA 12 A", "grp": "HP", "lat": 59.94265301411527, "lon": 10.930805160974758, "adr": "KLEIVA 12 A, 1088 Oslo", "area": "Høybråten", "bnr": "V-11054328", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gxd1MAC", "r": 1}, {"navn": "GRANLIVEIEN 14 D", "grp": "HC Vula", "lat": 59.94283846765375, "lon": 10.927951545265678, "adr": "GRANLIVEIEN 14 D, 1086 Oslo", "area": "Høybråten", "bnr": "V-11054344", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxdHMAS", "r": 4}, {"navn": "VARDEHEIMVEIEN 23 C", "grp": "HP", "lat": 59.94024674564737, "lon": 10.931972012574075, "adr": "VARDEHEIMVEIEN 23 C, 1088 Oslo", "area": "Høybråten", "bnr": "V-11054467", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxfGMAS", "r": 2}, {"navn": "GRANLIVEIEN 25 B", "grp": "HC", "lat": 59.94098148414609, "lon": 10.929025213215223, "adr": "GRANLIVEIEN 25 B, 1086 Oslo", "area": "Høybråten", "bnr": "V-11054844", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxlLMAS", "r": 3}, {"navn": "GRANLIVEIEN 14 B", "grp": "HC", "lat": 59.94327367656144, "lon": 10.927672472492434, "adr": "GRANLIVEIEN 14 B, 1086 Oslo", "area": "Høybråten", "bnr": "V-11054974", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxnRMAS", "r": 4}, {"navn": "VARDEHEIMVEIEN 25 A", "grp": "HC", "lat": 59.940069880795974, "lon": 10.931782711158291, "adr": "VARDEHEIMVEIEN 25 A, 1088 Oslo", "area": "Høybråten", "bnr": "V-11055167", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxqYMAS", "r": 2}, {"navn": "BIKUBEN 17", "grp": "HC", "lat": 59.943228540712475, "lon": 10.924551201187164, "adr": "BIKUBEN 17, 1086 Oslo", "area": "Høybråten", "bnr": "V-11055260", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gxs3MAC", "r": 5}, {"navn": "HØYBRÅTENVEIEN 73 C", "grp": "HC", "lat": 59.94444459506695, "lon": 10.926218678147366, "adr": "HØYBRÅTENVEIEN 73 C, 1086 Oslo", "area": "Høybråten", "bnr": "V-11055534", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxwTMAS", "r": 4}, {"navn": "KARL ANDERSENS VEI 86 B", "grp": "HP", "lat": 59.941073153378895, "lon": 10.927670021360635, "adr": "KARL ANDERSENS VEI 86 B, 1086 Oslo", "area": "Høybråten", "bnr": "V-11055748", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxzvMAC", "r": 3}, {"navn": "KLEIVA 3 B", "grp": "HC", "lat": 59.94399823824635, "lon": 10.927875672869554, "adr": "KLEIVA 3 B, 1088 Oslo", "area": "Høybråten", "bnr": "V-11055893", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000Gy2GMAS", "r": 4}, {"navn": "KLEIVA 20 B", "grp": "HP", "lat": 59.94083995534403, "lon": 10.930717626566969, "adr": "KLEIVA 20 B, 1088 Oslo", "area": "Høybråten", "bnr": "V-11055962", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gy3NMAS", "r": 2}, {"navn": "GRANLIVEIEN 18 C", "grp": "HC", "lat": 59.9420386144392, "lon": 10.929211949000116, "adr": "GRANLIVEIEN 18 C, 1086 Oslo", "area": "Høybråten", "bnr": "V-11056357", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gy9kMAC", "r": 3}, {"navn": "GRANLIVEIEN 12 C", "grp": "HP", "lat": 59.94390893237564, "lon": 10.927225975981905, "adr": "GRANLIVEIEN 12 C, 1086 Oslo", "area": "Høybråten", "bnr": "V-11056501", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyC4MAK", "r": 4}, {"navn": "VARDEHEIMVEIEN 24 A", "grp": "HP", "lat": 59.940641382005104, "lon": 10.93256244794377, "adr": "VARDEHEIMVEIEN 24 A, 1088 Oslo", "area": "Høybråten", "bnr": "V-11056607", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000GyDmMAK", "r": 2}, {"navn": "KARL ANDERSENS VEI 86 C", "grp": "HP", "lat": 59.94098367220534, "lon": 10.927646924683666, "adr": "KARL ANDERSENS VEI 86 C, 1086 Oslo", "area": "Høybråten", "bnr": "V-11056800", "bol": "U0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyGtMAK", "r": 3}, {"navn": "GRANLIVEIEN 12 C", "grp": "HC", "lat": 59.94390893237564, "lon": 10.927225975981905, "adr": "GRANLIVEIEN 12 C, 1086 Oslo", "area": "Høybråten", "bnr": "V-11057591", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000GyTeMAK", "r": 4}, {"navn": "GRANLIVEIEN 19 H", "grp": "HP", "lat": 59.94214971618328, "lon": 10.927141757818287, "adr": "GRANLIVEIEN 19 H, 1086 Oslo", "area": "Høybråten", "bnr": "V-11057618", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyU5MAK", "r": 3}, {"navn": "TORBJØRNS VEI 7", "grp": "HC", "lat": 59.942612800321456, "lon": 10.926184007835205, "adr": "TORBJØRNS VEI 7, 1086 Oslo", "area": "Høybråten", "bnr": "V-11058056", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gyb9MAC", "r": 5}, {"navn": "KLEIVA 5 D", "grp": "HP", "lat": 59.94323791298387, "lon": 10.928644303704237, "adr": "KLEIVA 5 D, 1088 Oslo", "area": "Høybråten", "bnr": "V-11058159", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GycoMAC", "r": 4}, {"navn": "GRANLIVEIEN 13 A", "grp": "HP", "lat": 59.943504125946085, "lon": 10.926038790950498, "adr": "GRANLIVEIEN 13 A, 1086 Oslo", "area": "Høybråten", "bnr": "V-11058552", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gyj9MAC", "r": 5}, {"navn": "TORBJØRNS VEI 2", "grp": "HP", "lat": 59.94294431031546, "lon": 10.925624989312949, "adr": "TORBJØRNS VEI 2, 1086 Oslo", "area": "Høybråten", "bnr": "V-11058778", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GymnMAC", "r": 5}];
+var AREAS = ["Høybråten"];
+var STORE_KEY = "dorkart_Alexander_30.11.26";
+var SF_BASE = "https://cview.lightning.force.com";
+var SF_OBJECT = "Visit__c";
+var APPT_KEY = "dorkart_appt_Alexander";
+var ICS_ENDPOINT = "https://electi-ics.daniel-kolstad.workers.dev/";
+var GROUPS = {
+"HP": {raw:"#2f9e57", label:"HP"},
+"HC": {raw:"#2f6fe0", label:"HC"},
+"HC Vula": {raw:"#e07d2f", label:"HC Vula"},
+"Kun mobil":{raw:"#6b7683", label:"Kun mobil"}
+};
+function loadDone(){ try{ return new Set(JSON.parse(localStorage.getItem(STORE_KEY)||"[]")); }catch(e){ return new Set(); } }
+function saveDone(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(Array.from(done))); }catch(e){} }
+var done = loadDone();
+function loadAppts(){ try{ return JSON.parse(localStorage.getItem(APPT_KEY)||"{}") || {}; }catch(e){ return {}; } }
+function saveAppts(){ try{ localStorage.setItem(APPT_KEY, JSON.stringify(appts)); }catch(e){} }
+var appts = loadAppts();
+var activeGroups = new Set(Object.keys(GROUPS));
+var area = "alle";
+var showDone = false;
+// Rotasjon (leaflet-rotate): to-finger-rotasjon med dødsone, så en vanlig pinch-zoom ikke vrir kartet ved et uhell.
+var ROT_DEADZONE = 12, ROT_MINDIST = 50, ROT_SNAP = 4;
+function rotNorm(d){ d = d % 360; if(d > 180) d -= 360; if(d <= -180) d += 360; return d; }
+if(L.Map.TouchGestures){
+var __tg = L.Map.TouchGestures.prototype, __tgStart = __tg._onTouchStart, __tgMove = __tg._onTouchMove, __tgEnd = __tg._onTouchEnd;
+L.Map.TouchGestures.include({
+_onTouchStart: function(e){
+this._rotEngaged = false;
+__tgStart.call(this, e);
+if(this._rotating && e.touches && e.touches.length === 2){
+var p1 = this._map.mouseEventToContainerPoint(e.touches[0]), p2 = this._map.mouseEventToContainerPoint(e.touches[1]);
+this._rotStartFlip = (p1.y - p2.y) < 0 ? 180 : 0;
+}
+},
+_onTouchMove: function(e){
+if(this._rotating && !this._rotEngaged && e.touches && e.touches.length === 2){
+var map = this._map, p1 = map.mouseEventToContainerPoint(e.touches[0]), p2 = map.mouseEventToContainerPoint(e.touches[1]), v = p1.subtract(p2);
+var theta = Math.atan(v.x / v.y), d = (theta - this._startTheta) * L.DomUtil.RAD_TO_DEG;
+if(v.y < 0) d += 180;
+d = rotNorm(d - this._rotStartFlip);
+if(Math.abs(d) < ROT_DEADZONE || p1.distanceTo(p2) < ROT_MINDIST){
+this._rotating = false;
+try{ __tgMove.call(this, e); } finally{ this._rotating = true; }
+return;
+}
+// dreiningen starter her, uten hopp: bare vridningen ut over dødsonen følger fingrene
+this._rotEngaged = true;
+this._startTheta = theta - (d - Math.sign(d) * ROT_DEADZONE) * L.DomUtil.DEG_TO_RAD;
+this._startBearing = map.getBearing() + (v.y < 0 ? 180 : 0);
+}
+__tgMove.call(this, e);
+},
+_onTouchEnd: function(e){
+var moved = this._moved, active = this._zooming || this._rotating, map = this._map;
+this._rotEngaged = false;
+if(!moved || !active){
+this._zooming = false; this._rotating = false;
+L.DomEvent.off(document, "touchmove", this._onTouchMove, this).off(document, "touchend touchcancel", this._onTouchEnd, this);
+return;
+}
+__tgEnd.call(this, e);
+if(map._rotate){ var b = rotNorm(map.getBearing()); if(b && Math.abs(b) <= ROT_SNAP) animateBearing(0, 180); }
+}
+});
+}
+var map = L.map("map", {zoomControl:true, tap:true, rotate:true, bearing:0, touchRotate:true, rotateControl:false});
+var compassBtn = document.getElementById("compass"), rotAnim = null, rotGuard = null;
+function animateBearing(target, ms){
+if(!map._rotate) return;
+var b0 = map.getBearing(), d = rotNorm(target - b0), t0 = null;
+if(rotAnim){ cancelAnimationFrame(rotAnim); rotAnim = null; }
+if(rotGuard){ clearTimeout(rotGuard); rotGuard = null; }
+if(!d){ map.setBearing(target); return; }
+function step(ts){
+if(t0 === null) t0 = ts;
+var k = Math.min(1, (ts - t0) / ms), ease = 1 - Math.pow(1 - k, 3);
+map.setBearing(k < 1 ? b0 + d * ease : target);
+rotAnim = k < 1 ? requestAnimationFrame(step) : null;
+}
+rotAnim = requestAnimationFrame(step);
+// vakt: fullfør uansett (requestAnimationFrame står stille i en skjult fane)
+rotGuard = setTimeout(function(){ rotGuard = null; if(rotAnim){ cancelAnimationFrame(rotAnim); rotAnim = null; map.setBearing(target); } }, ms + 250);
+}
+function updateCompass(){
+if(!compassBtn) return;
+var b = map._rotate ? map.getBearing() : 0;
+compassBtn.hidden = Math.abs(rotNorm(b)) <= 0.5;
+var svg = compassBtn.querySelector("svg"); if(svg) svg.style.transform = "rotate(" + b + "deg)";
+}
+if(map._rotate){
+// egne paneler (f.eks. runde-omrissene) skal rotere med kartet
+var __createPane = map.createPane;
+map.createPane = function(name, container){ return __createPane.call(this, name, container || this._rotatePane); };
+// fitBounds-padding (topp-feltet) skal gjelde i skjermretning også når kartet er dreid
+map._getBoundsCenterZoom = function(bounds, options){
+options = options || {};
+bounds = bounds.getBounds ? bounds.getBounds() : L.latLngBounds(bounds);
+var paddingTL = L.point(options.paddingTopLeft || options.padding || [0, 0]), paddingBR = L.point(options.paddingBottomRight || options.padding || [0, 0]);
+var zoom = this.getBoundsZoom(bounds, false, paddingTL.add(paddingBR));
+zoom = (typeof options.maxZoom === "number") ? Math.min(options.maxZoom, zoom) : zoom;
+if(zoom === Infinity) return {center: bounds.getCenter(), zoom: zoom};
+var paddingOffset = paddingBR.subtract(paddingTL).divideBy(2);
+if(this._bearing) paddingOffset = paddingOffset.rotate(-this._bearing);
+var swPoint = this.project(bounds.getSouthWest(), zoom), nePoint = this.project(bounds.getNorthEast(), zoom);
+return {center: this.unproject(swPoint.add(nePoint).divideBy(2).add(paddingOffset), zoom), zoom: zoom};
+};
+map.on("rotate", updateCompass);
+if(compassBtn) compassBtn.addEventListener("click", function(){ animateBearing(0, 260); });
+updateCompass();
+if(L.Browser.touch) setTimeout(function(){
+var seen = false; try{ seen = localStorage.getItem("dorkart_rotatetips") === "1"; localStorage.setItem("dorkart_rotatetips", "1"); }catch(e){}
+if(!seen && typeof toast === "function") toast("Nytt: drei kartet med to fingre. Trykk kompasset nede til venstre for å få nord opp igjen.");
+}, 6500);
+}
+var KV = "https://cache.kartverket.no/v1/wmts/1.0.0/";
+var kvFarge = L.tileLayer(KV+"topo/default/webmercator/{z}/{y}/{x}.png", {maxNativeZoom:18, maxZoom:19, attribution:"© Kartverket"});
+var kvGraa = L.tileLayer(KV+"topograatone/default/webmercator/{z}/{y}/{x}.png", {maxNativeZoom:18, maxZoom:19, attribution:"© Kartverket"});
+kvFarge.addTo(map);
+L.control.layers({"Kartverket farge":kvFarge, "Kartverket gråtone":kvGraa}, null, {position:"topright", collapsed:true}).addTo(map);
+// Grupper dører som deler (nesten) samme koordinat = flere boenheter på samme punkt.
+var __stacks = {};
+DATA.forEach(function(d){
+var key = d.lat.toFixed(5)+","+d.lon.toFixed(5);
+(__stacks[key] = __stacks[key] || []).push(d);
+});
+DATA.forEach(function(d){
+var s = __stacks[d.lat.toFixed(5)+","+d.lon.toFixed(5)];
+d._stack = s; d._stackN = s.length;
+if(s.length > 1){
+var i = s.indexOf(d), ang = (2*Math.PI*i/s.length) - Math.PI/2;
+d._ox = Math.cos(ang); d._oy = Math.sin(ang);
+} else { d._ox = 0; d._oy = 0; }
+});
+var group = L.layerGroup().addTo(map);
+DATA.forEach(function(d){
+var g = GROUPS[d.grp] || GROUPS["Kun mobil"];
+var m = L.circleMarker([d.lat, d.lon], {radius:8, color:"#ffffff", weight:2, fillColor:g.raw, fillOpacity:1});
+m.on("click", function(){ openSheet(d); });
+d._m = m;
+});
+// Vifte ut overlappende markører i pikselrom, så hver boenhet blir en egen prikk på alle zoom-nivåer.
+var STACK_PX = 15;
+function layoutStacks(){
+if(!map._loaded) return;
+DATA.forEach(function(d){
+if(d._stackN > 1){
+try{
+var base = map.latLngToLayerPoint([d.lat, d.lon]);
+d._m.setLatLng(map.layerPointToLatLng(L.point(base.x + d._ox*STACK_PX, base.y + d._oy*STACK_PX)));
+}catch(e){}
+}
+});
+}
+map.on("zoomend", layoutStacks);
+function fitB(b){ var tb=document.querySelector(".topbar"); var th=tb?tb.getBoundingClientRect().height:0; map.fitBounds(b, {paddingTopLeft:[40, th+30+((typeof showRounds!=="undefined" && showRounds && typeof ROUNDS!=="undefined" && ROUNDS.length) ? 36 : 0)], paddingBottomRight:[40,40], maxZoom:16}); }
+function bounds(pred){
+var pts = DATA.filter(pred).map(function(d){ return [d.lat, d.lon]; });
+return pts.length ? L.latLngBounds(pts) : null;
+}
+function visible(d){
+if(!activeGroups.has(d.grp)) return false;
+if(area !== "alle" && d.area !== area) return false;
+if(done.has(d.bnr) && !showDone && !appts[d.bnr]) return false;
+return true;
+}
+function refresh(){
+DATA.forEach(function(d){
+var m = d._m, on = visible(d);
+if(on){
+if(!group.hasLayer(m)) group.addLayer(m);
+if(appts[d.bnr]){ m.setStyle({color:"#e8a90c", weight:3, fillOpacity:1}); m.bringToFront(); }
+else { m.setStyle({color:"#ffffff", fillOpacity: done.has(d.bnr) ? 0.30 : 1, weight: done.has(d.bnr) ? 1 : 2}); }
+} else { if(group.hasLayer(m)) group.removeLayer(m); }
+});
+updateCounts();
+}
+function updateCounts(){
+var rem = 0;
+Object.keys(GROUPS).forEach(function(k){
+var n = DATA.filter(function(d){ return d.grp===k && !done.has(d.bnr) && (area==="alle" || d.area===area); }).length;
+var el = document.getElementById("cnt-"+cssKey(k));
+if(el) el.textContent = n;
+if(activeGroups.has(k)) rem += n;
+});
+document.getElementById("remN").textContent = rem;
+var na = DATA.filter(function(d){ return appts[d.bnr]; }).length;
+var al = document.getElementById("apptline");
+if(na>0){
+al.hidden=false;
+al.innerHTML='<button id="apptZoom">📅 '+na+' avtale'+(na>1?'r':'')+'</button>';
+document.getElementById("apptZoom").onclick=openApptList;
+} else { al.hidden=true; al.innerHTML=""; }
+}
+function cssKey(k){ return k.replace(/[^a-zA-Z]/g,""); }
+// Omraadefaner (bare hvis mer enn ett omraade)
+var tabs = document.getElementById("areatabs");
+function setArea(a, btn){
+area = a;
+tabs.querySelectorAll("button").forEach(function(x){ x.classList.remove("on"); });
+if(btn) btn.classList.add("on");
+var bb = bounds(function(d){ return area==="alle" || d.area===area; });
+if(bb) fitB(bb);
+refresh();
+}
+if(AREAS.length > 1){
+var mk = function(label, val){
+var b=document.createElement("button"); b.textContent=label;
+b.addEventListener("click", function(){ setArea(val, b); });
+tabs.appendChild(b); return b;
+};
+var allBtn = mk("Alle","alle"); allBtn.classList.add("on");
+AREAS.forEach(function(a){ mk(a, a); });
+} else {
+tabs.style.display = "none";
+}
+var chips = document.getElementById("chips");
+Object.keys(GROUPS).forEach(function(k){
+var g = GROUPS[k];
+var c = document.createElement("div"); c.className = "chip";
+c.innerHTML = '<span class="dot" style="background:'+g.raw+'"></span>'+g.label+' <span class="n" id="cnt-'+cssKey(k)+'">0</span>';
+c.addEventListener("click", function(){
+if(activeGroups.has(k)){ activeGroups.delete(k); c.classList.add("off"); }
+else { activeGroups.add(k); c.classList.remove("off"); }
+refresh();
+});
+chips.appendChild(c);
+});
+document.getElementById("showdone").addEventListener("change", function(e){ showDone = e.target.checked; refresh(); });
+var sheet = document.getElementById("sheet"), scrim = document.getElementById("scrim");
+function pad2(n){ return (n<10?"0":"")+n; }
+function fmtWhen(a){ var p=a.date.split("-"); return p[2]+"."+p[1]+"."+p[0].slice(2)+" kl "+a.time; }
+function escH(s){ return (""+s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];}); }
+function apptSorted(){
+var arr=DATA.filter(function(d){ return appts[d.bnr]; }).map(function(d){ return {d:d, a:appts[d.bnr]}; });
+arr.sort(function(x,y){ var kx=x.a.date+"T"+x.a.time, ky=y.a.date+"T"+y.a.time; return kx<ky?-1:(kx>ky?1:0); });
+return arr;
+}
+function openApptList(){
+closeSheet();
+var arr=apptSorted(), body=document.getElementById("apptListBody"), now=Date.now();
+if(!arr.length){ body.innerHTML='<div class="appt-empty">Ingen avtaler ennå.</div>'; }
+else {
+body.innerHTML=arr.map(function(it,i){
+var g=GROUPS[it.d.grp]||GROUPS["Kun mobil"];
+var t=new Date(it.a.date+"T"+it.a.time).getTime();
+var past=(!isNaN(t) && t<now) ? " past" : "";
+return '<button class="appt-item" data-i="'+i+'">'+
+'<span class="appt-dot" style="background:'+g.raw+'"></span>'+
+'<span class="appt-item-main"><span class="appt-item-addr">'+escH(it.d.navn)+'</span>'+
+'<span class="appt-item-sub">'+escH(it.d.adr)+'</span></span>'+
+'<span class="appt-item-when'+past+'">'+fmtWhen(it.a)+'</span></button>';
+}).join("");
+Array.prototype.forEach.call(body.querySelectorAll(".appt-item"), function(btn){
+btn.addEventListener("click", function(){ var it=arr[+btn.getAttribute("data-i")]; goToAppt(it.d); });
+});
+}
+document.getElementById("apptSheet").classList.add("open");
+scrim.classList.add("open");
+}
+function closeApptList(){ document.getElementById("apptSheet").classList.remove("open"); scrim.classList.remove("open"); }
+function goToAppt(d){ closeApptList(); map.setView([d.lat,d.lon], 18, {animate:true}); openSheet(d); }
+// Adressesøk
+function renderSearch(q){
+var box=document.getElementById("searchResults");
+q=(q||"").trim().toLowerCase();
+if(q.length<2){ box.hidden=true; box.innerHTML=""; return; }
+var hits=DATA.filter(function(d){ return (d.navn+" "+d.adr).toLowerCase().indexOf(q)>=0; });
+hits.sort(function(a,b){
+var ai=a.navn.toLowerCase().indexOf(q)===0?0:1, bi=b.navn.toLowerCase().indexOf(q)===0?0:1;
+if(ai!==bi) return ai-bi;
+return a.navn.localeCompare(b.navn,"no");
+});
+hits=hits.slice(0,8);
+if(!hits.length){ box.hidden=false; box.innerHTML='<div class="search-empty">Ingen treff</div>'; return; }
+box.hidden=false;
+box.innerHTML=hits.map(function(d){
+var g=GROUPS[d.grp]||GROUPS["Kun mobil"];
+var ssub = escH(d.adr) + (d._stackN>1 ? ' · Bolig '+escH(d.bol) : '');
+return '<button class="search-item" data-bnr="'+escH(d.bnr)+'"><span class="appt-dot" style="background:'+g.raw+'"></span><span class="search-main"><span class="search-addr">'+escH(d.navn)+'</span><span class="search-sub">'+ssub+'</span></span></button>';
+}).join("");
+Array.prototype.forEach.call(box.querySelectorAll(".search-item"), function(btn){
+btn.addEventListener("click", function(){
+var bnr=btn.getAttribute("data-bnr"), d=null;
+for(var i=0;i<DATA.length;i++){ if(String(DATA[i].bnr)===String(bnr)){ d=DATA[i]; break; } }
+if(d) goToSearchDoor(d);
+});
+});
+}
+function hideSearch(){ var box=document.getElementById("searchResults"); if(box) box.hidden=true; }
+function goToSearchDoor(d){
+hideSearch();
+if(d._m && !group.hasLayer(d._m)) group.addLayer(d._m);
+map.setView([d.lat, d.lon], 18, {animate:true});
+openSheet(d);
+}
+(function(){
+var si=document.getElementById("searchInput"); if(!si) return;
+var sc=document.getElementById("searchClear"), wrap=si.parentNode;
+si.addEventListener("input", function(){ sc.hidden = !si.value; renderSearch(si.value); });
+si.addEventListener("focus", function(){ if(si.value.trim().length>=2) renderSearch(si.value); });
+sc.addEventListener("click", function(){ si.value=""; sc.hidden=true; hideSearch(); si.focus(); });
+document.addEventListener("click", function(e){ if(!wrap.contains(e.target)) hideSearch(); });
+})();
+// Hold Leaflet-kontrollen (lag-velger) under topbaren uansett topbar-høyde
+function fitTopbar(){
+var tb=document.querySelector(".topbar"); if(!tb) return;
+var el=document.querySelector(".leaflet-top.leaflet-right");
+if(el) el.style.marginTop=(tb.getBoundingClientRect().height + 10)+"px";
+}
+window.addEventListener("resize", fitTopbar);
+function icsUri(d,a){
+var dt=a.date.replace(/-/g,""), tm=a.time.replace(":","")+"00", start=dt+"T"+tm;
+var sfurl = d.sfid ? (SF_BASE+"/lightning/r/"+d.sfid+"/view") : "";
+var sum="Besøk: "+d.navn;
+var desc="Electi dørsalg. Besøksnr "+d.bnr+(sfurl?" — "+sfurl:"");
+if(ICS_ENDPOINT){
+return ICS_ENDPOINT+(ICS_ENDPOINT.indexOf("?")>=0?"&":"?")+"start="+start+"&dur=30&uid="+encodeURIComponent(d.bnr+"-"+start)+"&sum="+encodeURIComponent(sum)+"&loc="+encodeURIComponent(d.adr)+"&desc="+encodeURIComponent(desc);
+}
+var hh=parseInt(a.time.slice(0,2),10), mm=parseInt(a.time.slice(3,5),10);
+var em=mm+30, eh=hh+Math.floor(em/60); em=em%60; eh=eh%24;
+var end=dt+"T"+pad2(eh)+pad2(em)+"00";
+var n=new Date(), stamp=n.getUTCFullYear()+pad2(n.getUTCMonth()+1)+pad2(n.getUTCDate())+"T"+pad2(n.getUTCHours())+pad2(n.getUTCMinutes())+pad2(n.getUTCSeconds())+"Z";
+function esc(s){ return (""+s).replace(/([,;\\])/g,"\\$1").replace(/\n/g,"\\n"); }
+var L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Electi//Dorkart//NO","METHOD:PUBLISH","CALSCALE:GREGORIAN","BEGIN:VEVENT",
+"UID:"+d.bnr+"-"+start+"@electi-dorkart","DTSTAMP:"+stamp,"DTSTART:"+start,"DTEND:"+end,
+"SUMMARY:"+esc(sum),"LOCATION:"+esc(d.adr),"DESCRIPTION:"+esc(desc),
+"BEGIN:VALARM","TRIGGER:-PT15M","ACTION:DISPLAY","DESCRIPTION:"+esc("Besøk om 15 min: "+d.navn),"END:VALARM",
+"END:VEVENT","END:VCALENDAR"];
+var ics=L.join("\r\n");
+try{ if(window.__apptBlob) URL.revokeObjectURL(window.__apptBlob); }catch(e){}
+try{ window.__apptBlob = URL.createObjectURL(new Blob([ics], {type:"text/calendar;charset=utf-8"})); return window.__apptBlob; }
+catch(e){ return "data:text/calendar;charset=utf-8,"+encodeURIComponent(ics); }
+}
+function renderAppt(d){
+var box=document.getElementById("sAppt"), a=appts[d.bnr];
+if(a){
+box.className="apptbox has";
+box.innerHTML='<div class="appt-row"><div class="appt-title">📅 Avtale <span class="appt-when">'+fmtWhen(a)+'</span></div></div>'+
+'<div class="appt-actions"><a class="appt-cal" id="aCal" target="_blank" rel="noopener">Legg i kalender</a><button class="appt-open" id="aEdit">Endre</button><button class="appt-del" id="aDel">Fjern avtale</button></div>';
+document.getElementById("aCal").href=icsUri(d,a);
+document.getElementById("aEdit").onclick=function(){ showApptForm(d,a); };
+document.getElementById("aDel").onclick=function(){ delete appts[d.bnr]; saveAppts(); renderAppt(d); refresh(); };
+} else {
+box.className="apptbox";
+box.innerHTML='<div class="appt-row"><div class="appt-title">📅 Avtale</div><button class="appt-open" id="aAdd" style="margin-left:auto">+ Sett tid</button></div>';
+document.getElementById("aAdd").onclick=function(){ showApptForm(d,null); };
+}
+}
+function showApptForm(d,a){
+var box=document.getElementById("sAppt");
+var today=new Date(); var todayStr=today.getFullYear()+"-"+pad2(today.getMonth()+1)+"-"+pad2(today.getDate());
+var dv=a?a.date:todayStr, tv=a?a.time:"17:00";
+box.className="apptbox";
+box.innerHTML='<div class="appt-title">📅 Sett avtale</div>'+
+'<div class="appt-form"><input type="date" id="aDate" value="'+dv+'"><input type="time" id="aTime" value="'+tv+'"></div>'+
+'<div class="appt-actions"><button class="appt-save" id="aSave">Lagre avtale</button><button class="appt-open" id="aCancel">Avbryt</button></div>';
+document.getElementById("aSave").onclick=function(){
+var dd=document.getElementById("aDate").value, tt=document.getElementById("aTime").value;
+if(!dd||!tt) return;
+appts[d.bnr]={date:dd,time:tt}; saveAppts(); renderAppt(d); refresh();
+};
+document.getElementById("aCancel").onclick=function(){ renderAppt(d); };
+}
+var cur = null;
+function openSheet(d){
+cur = d;
+document.getElementById("sAddr").textContent = d.navn;
+document.getElementById("sSub").textContent = d.adr;
+var g = GROUPS[d.grp] || GROUPS["Kun mobil"];
+var badges = '<span class="badge" style="background:'+g.raw+'">'+g.label+'</span>' + '<span class="badge status">'+d.st+'</span>';
+var rr0 = (d.r && typeof roundOf==="function") ? roundOf(d.r) : null;
+if(rr0) badges += '<span class="badge rnd" style="color:'+rr0.c+'">Runde '+d.r+'</span>';
+if(done.has(d.bnr)) badges += '<span class="badge done-badge">Fullført</span>';
+document.getElementById("sBadges").innerHTML = badges;
+if(d.sfid){
+document.getElementById("sMeta").innerHTML = '<a class="sflink" href="' + SF_BASE + '/lightning/r/' + d.sfid + '/view" target="_blank" rel="noopener">Besøksnr ' + d.bnr + ' ↗</a> · Bolig ' + d.bol;
+} else {
+document.getElementById("sMeta").textContent = "Besøksnr " + d.bnr + " · Bolig " + d.bol;
+}
+var stackBox = document.getElementById("sStack");
+if(d._stackN > 1){
+stackBox.hidden = false;
+var sameNavn = d._stack.every(function(s){ return s.navn === d.navn; });
+var sibs = d._stack.slice().sort(function(a,b){ return (""+a.bol).localeCompare(""+b.bol,"no"); });
+stackBox.innerHTML = '<div class="stack-head">🏠 '+d._stackN+' boenheter her</div>' + sibs.map(function(sd){
+var g2 = GROUPS[sd.grp] || GROUPS["Kun mobil"];
+var isCur = String(sd.bnr) === String(d.bnr);
+var chk = done.has(sd.bnr) ? ' <span class="stack-check">✓</span>' : '';
+var primary = (sameNavn ? "" : escH(sd.navn)+" · ") + "Bolig " + escH(sd.bol) + (isCur ? " (denne)" : "") + chk;
+var link = sd.sfid ? '<a class="mini" href="'+SF_BASE+'/lightning/r/'+sd.sfid+'/view" target="_blank" rel="noopener">Besøk ↗</a>' : '';
+return '<button class="stack-item'+(isCur?' cur':'')+'" data-bnr="'+escH(sd.bnr)+'">'+
+'<span class="appt-dot" style="background:'+g2.raw+'"></span>'+
+'<span class="stack-main"><span class="stack-bol">'+primary+'</span>'+
+'<span class="stack-sub">'+escH(sd.grp)+' · '+escH(sd.st)+'</span></span>'+link+'</button>';
+}).join("");
+Array.prototype.forEach.call(stackBox.querySelectorAll(".stack-item"), function(btn){
+btn.addEventListener("click", function(ev){
+if(ev.target.closest("a")) return;
+var bnr = btn.getAttribute("data-bnr"), nd = null;
+for(var i=0;i<DATA.length;i++){ if(String(DATA[i].bnr)===String(bnr)){ nd = DATA[i]; break; } }
+if(nd && !(cur && String(nd.bnr)===String(cur.bnr))) openSheet(nd);
+});
+});
+} else { stackBox.hidden = true; stackBox.innerHTML = ""; }
+renderAppt(d);
+document.getElementById("sNav").href = "https://www.google.com/maps/dir/?api=1&destination=" + d.lat + "," + d.lon;
+var db = document.getElementById("sDone");
+if(done.has(d.bnr)){ db.textContent = "Angre"; db.className = "btn-undo"; }
+else { db.textContent = "Ferdig – fjern"; db.className = "btn-done"; }
+sheet.classList.add("open"); scrim.classList.add("open");
+}
+function closeSheet(){ sheet.classList.remove("open"); scrim.classList.remove("open"); cur = null; }
+document.getElementById("sheetClose").addEventListener("click", closeSheet);
+document.getElementById("apptClose").addEventListener("click", closeApptList);
+scrim.addEventListener("click", function(){ closeSheet(); closeApptList(); });
+document.getElementById("sDone").addEventListener("click", function(){
+if(!cur) return;
+if(done.has(cur.bnr)) done.delete(cur.bnr); else done.add(cur.bnr);
+saveDone(); refresh(); closeSheet();
+});
+// Min posisjon (GPS)
+var meDot=null, meCirc=null, locBtn=document.getElementById("locate");
+var toastEl=document.getElementById("toast"), toastT=null;
+function toast(msg){ toastEl.textContent=msg; toastEl.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(function(){ toastEl.classList.remove("show"); }, 4500); }
+locBtn.addEventListener("click", function(){
+if(!navigator.geolocation){ toast("Nettleseren støtter ikke posisjon."); return; }
+if(meDot){ map.setView(meDot.getLatLng(), Math.max(map.getZoom(), 17)); return; }
+toast("Henter posisjon …");
+navigator.geolocation.watchPosition(function(pos){
+var ll=[pos.coords.latitude, pos.coords.longitude], acc=pos.coords.accuracy || 30;
+if(!meDot){
+meCirc = L.circle(ll, {radius:acc, color:"#ff2d78", weight:1, fillColor:"#ff2d78", fillOpacity:0.12, interactive:false}).addTo(map);
+meDot = L.marker(ll, {icon:L.divIcon({className:"me-icon", html:'<div class="me-pulse"></div><div class="me-core"></div>', iconSize:[20,20], iconAnchor:[10,10]}), interactive:false, keyboard:false, zIndexOffset:1000}).addTo(map);
+map.setView(ll, 17); locBtn.classList.add("on"); toastEl.classList.remove("show");
+} else { meDot.setLatLng(ll); meCirc.setLatLng(ll).setRadius(acc); }
+}, function(err){
+if(err && err.code===1) toast("Posisjon avslått – tillat posisjon for denne siden i nettleseren.");
+else toast("Fikk ikke posisjon. Krever https-lenke og at GPS er på.");
+}, {enableHighAccuracy:true, maximumAge:4000, timeout:20000});
+});
+// Runder: én runde per salgsdag (balansert på HP/HC/HC Vula, kun mobil i tillegg). Tapp et nummer = dagens runde.
+var ROUNDS = [{"n":1,"c":"#000089","s":21,"m":0,"h":[[[59.942592,10.92974],[59.942904,10.930599],[59.942924,10.930805],[59.943011,10.932278],[59.94299,10.932484],[59.942931,10.932659],[59.942843,10.932775],[59.941678,10.933565],[59.941574,10.933524],[59.941079,10.932967],[59.94102,10.932792],[59.941005,10.932374],[59.941382,10.932114],[59.941523,10.931618],[59.941493,10.931524],[59.941097,10.931273],[59.941149,10.930604],[59.941633,10.930344],[59.941691,10.930051],[59.942001,10.929902],[59.942247,10.929497]]],"b":[[59.943011,10.932278]],"g":["VARDEHEIMVEIEN","KLEIVA"]},{"n":2,"c":"#7b2cbf","s":27,"m":0,"h":[[[59.940968,10.93299],[59.940708,10.933446],[59.940604,10.933487],[59.940424,10.933432],[59.940336,10.933316],[59.939684,10.931724],[59.939625,10.93155],[59.939605,10.931344],[59.939577,10.93032],[59.939598,10.930114],[59.939657,10.929939],[59.939821,10.929756],[59.939873,10.929823],[59.940102,10.929852],[59.940265,10.929716],[59.940364,10.929462],[59.940549,10.929627],[59.940681,10.929887],[59.940918,10.929979],[59.940929,10.929875],[59.94114,10.929338],[59.94123,10.929266],[59.941335,10.929303],[59.941513,10.929658],[59.941561,10.930383],[59.941149,10.930604],[59.941097,10.931273],[59.941488,10.93152],[59.941382,10.932114],[59.940958,10.932407]]],"b":[[59.941561,10.930383]],"g":["KLEIVA","VARDEHEIMVEIEN"]},{"n":3,"c":"#0b7285","s":24,"m":2,"h":[[[59.942386,10.926782],[59.942455,10.927057],[59.942288,10.928003],[59.942213,10.928842],[59.942259,10.929025],[59.942247,10.929497],[59.942104,10.929724],[59.941634,10.929897],[59.94128,10.929196],[59.94114,10.929338],[59.940929,10.929875],[59.940918,10.929979],[59.940681,10.929887],[59.940549,10.929627],[59.940364,10.929462],[59.940265,10.929716],[59.940102,10.929852],[59.939842,10.929783],[59.939822,10.929582],[59.939842,10.929376],[59.939901,10.929202],[59.940792,10.927266],[59.941182,10.92672],[59.94215,10.926604],[59.942277,10.926655]]],"b":[[59.942455,10.927057]],"g":["GRANLIVEIEN","KARL ANDERSENS VEI"]},{"n":4,"c":"#a61e4d","s":23,"m":1,"h":[[[59.944429,10.92544],[59.944533,10.925481],[59.944621,10.925597],[59.94468,10.925772],[59.944839,10.926612],[59.944995,10.928007],[59.944975,10.928213],[59.944916,10.928388],[59.944828,10.928504],[59.942593,10.929741],[59.942247,10.929497],[59.942259,10.929025],[59.942213,10.928842],[59.942244,10.928502],[59.942401,10.928051],[59.942496,10.928097],[59.942844,10.927521],[59.942771,10.927],[59.942819,10.926865],[59.942982,10.926681],[59.943068,10.926663],[59.943587,10.927044],[59.943603,10.92648],[59.943721,10.926175],[59.944112,10.92617],[59.944155,10.925633]]],"b":[[59.944995,10.928007]],"g":["KLEIVA","GRANLIVEIEN","HØYBRÅTENVEIEN"]},{"n":5,"c":"#343a40","s":19,"m":0,"h":[[[59.9422,10.926575],[59.942152,10.926209],[59.942173,10.926003],[59.942366,10.92451],[59.942424,10.924336],[59.942512,10.924219],[59.943229,10.924013],[59.944342,10.924474],[59.94443,10.924591],[59.944489,10.924765],[59.94451,10.924971],[59.944489,10.925177],[59.94443,10.925352],[59.944391,10.925432],[59.944157,10.925607],[59.944128,10.925974],[59.944032,10.926171],[59.943721,10.926175],[59.943603,10.92648],[59.943601,10.926855],[59.94351,10.926989],[59.943068,10.926663],[59.942811,10.926717],[59.942745,10.926814],[59.942844,10.927521],[59.942572,10.927971],[59.942438,10.927837],[59.942366,10.927579],[59.94249,10.926857]]],"b":[[59.94451,10.924971]],"g":["BIKUBEN","TORBJØRNS VEI","GRANLIVEIEN"]}];
+var RUNDER_KEY = APPT_KEY.replace("dorkart_appt_", "dorkart_runder_");
+var roundLayer = L.layerGroup(), roundPolys = {}, roundBadges = {};
+var showRounds = true, focusRound = 0, tipTimer = null;
+try{ if(localStorage.getItem(RUNDER_KEY)==="0") showRounds = false; focusRound = parseInt(localStorage.getItem(RUNDER_KEY+"_fokus")||"0",10) || 0; }catch(e){}
+function roundOf(n){ for(var i=0;i<ROUNDS.length;i++){ if(ROUNDS[i].n===n) return ROUNDS[i]; } return null; }
+if(!roundOf(focusRound)) focusRound = 0;
+function roundBounds(n){ return bounds(function(d){ return d.r===n; }); }
+function applyRounds(){
+if(ROUNDS.length && showRounds){ if(!map.hasLayer(roundLayer)) roundLayer.addTo(map); }
+else if(map.hasLayer(roundLayer)) map.removeLayer(roundLayer);
+}
+function applyFocus(){
+var f = (ROUNDS.length && showRounds && focusRound) ? focusRound : 0;
+DATA.forEach(function(d){ if(!d._m) return; if(f && d.r!==f) d._m.setStyle({fillOpacity:0.2, opacity:0.35}); else d._m.setStyle({opacity:1}); });
+Object.keys(roundPolys).forEach(function(k){ var on = !f || +k===f; roundPolys[k].forEach(function(p){ p.setStyle({opacity: on ? 0.9 : 0.25, fillOpacity: on ? (f ? 0.13 : 0.08) : 0.02}); }); });
+Object.keys(roundBadges).forEach(function(k){ roundBadges[k].forEach(function(b){ var el = b.getElement ? b.getElement() : null, inner = el ? el.querySelector(".rbadge") : null; if(inner){ inner.classList.toggle("focus", +k===f); inner.style.opacity = (!f || +k===f) ? "1" : "0.55"; } }); });
+var rs = document.getElementById("remRound");
+if(f){ document.getElementById("remN").textContent = DATA.filter(function(d){ return d.r===f && activeGroups.has(d.grp) && !done.has(d.bnr); }).length; if(rs) rs.textContent = " i runde "+f; }
+else if(rs) rs.textContent = "";
+}
+var refresh0 = refresh;
+refresh = function(){ refresh0(); applyFocus(); };
+function setFocus(n){
+focusRound = n; if(tipTimer){ clearTimeout(tipTimer); tipTimer = null; } try{ localStorage.setItem(RUNDER_KEY+"_fokus", String(n)); }catch(e){}
+refresh();
+if(n){ var r = roundOf(n), bb = roundBounds(n); if(bb) fitB(bb); toast("Runde "+n+" valgt: "+r.s+" HP/HC/Vula"+(r.m ? " + "+r.m+" kun mobil" : "")+". Trykk nummeret igjen for å se alle runder."); }
+else { var ab = bounds(function(d){ return !!d.r; }); if(ab) fitB(ab); toast("Alle runder vises."); }
+}
+if(ROUNDS.length){
+map.createPane("rounds"); map.getPane("rounds").style.zIndex = 350;
+ROUNDS.forEach(function(r){
+r.h.forEach(function(poly){ var p = L.polygon(poly, {pane:"rounds", color:r.c, weight:3, opacity:0.9, fillColor:r.c, fillOpacity:0.08, interactive:false}).addTo(roundLayer); (roundPolys[r.n] = roundPolys[r.n] || []).push(p); });
+r.b.forEach(function(pt){
+var bm = L.marker(pt, {icon:L.divIcon({className:"rbadge-icon", html:'<div class="rbadge" style="background:'+r.c+'">'+r.n+'</div>', iconSize:[28,28], iconAnchor:[14,31]}), keyboard:false, zIndexOffset:500, title:"Runde "+r.n});
+bm.on("click", function(){ setFocus(focusRound===r.n ? 0 : r.n); });
+bm.addTo(roundLayer); (roundBadges[r.n] = roundBadges[r.n] || []).push(bm);
+});
+});
+document.getElementById("roundsToggle").hidden = false;
+var rcb = document.getElementById("showrounds"); rcb.checked = showRounds;
+rcb.addEventListener("change", function(e){ showRounds = e.target.checked; try{ localStorage.setItem(RUNDER_KEY, showRounds ? "1" : "0"); }catch(err){} applyRounds(); refresh(); });
+}
+applyRounds();
+if(ROUNDS.length && showRounds){
+var seen = false; try{ seen = localStorage.getItem(RUNDER_KEY+"_tips")==="1"; localStorage.setItem(RUNDER_KEY+"_tips","1"); }catch(e){}
+if(!seen) tipTimer = setTimeout(function(){ tipTimer = null; toast("Én runde per salgsdag. Trykk et rundenummer for å velge dagens runde."); }, 1500);
+}
+var all = (ROUNDS.length && showRounds && focusRound ? roundBounds(focusRound) : null) || (ROUNDS.length ? bounds(function(d){ return !!d.r; }) : null) || bounds(function(){ return true; });
+if(all) fitB(all);
+refresh();
+layoutStacks(); setTimeout(layoutStacks, 300);
+fitTopbar(); window.addEventListener("load", fitTopbar); setTimeout(fitTopbar, 400);
+</script>
+</body>
+</html>
