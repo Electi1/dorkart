@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Dørkart Tobias 30.11.26</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://electi1.github.io/dorkart/leaflet-rotate.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap">
+<style>
+:root{
+--hp:#2f9e57; --hc:#2f6fe0; --vula:#e07d2f; --mobil:#6b7683;
+--electi:#000089; --electi-dark:#000063; --electi-tint:#ecedf7;
+--bg:#ffffff; --ink:#12181f; --muted:#5c6773; --line:#e4e8ee;
+--shadow:0 6px 24px rgba(10,20,40,.18);
+--font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+--font-display: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0; height:100%; font-family:var(--font); color:var(--ink); background:var(--bg);}
+#map{position:absolute; inset:0; z-index:0;}
+.topbar{ position:absolute; top:0; left:0; right:0; z-index:1000; }
+.brandbar{
+background:var(--electi); color:#fff;
+padding:calc(env(safe-area-inset-top,0) + 9px) 13px 9px;
+display:flex; align-items:center; justify-content:space-between; gap:10px;
+box-shadow:0 2px 12px rgba(0,0,90,.30);
+}
+.controls{
+background:rgba(255,255,255,.96); backdrop-filter:saturate(1.4) blur(6px);
+border-bottom:1px solid var(--line);
+padding:8px 12px;
+}
+.brand{display:flex; align-items:center; gap:11px; min-width:0;}
+.brand .logo{height:38px; width:auto; flex:none; display:block;}
+.brand .vr{width:1px; align-self:stretch; background:rgba(255,255,255,.28); margin:4px 0;}
+.brandtext{min-width:0; display:flex; flex-direction:column; justify-content:center;}
+.title{font-family:var(--font-display); font-weight:700; font-size:15.5px; letter-spacing:.2px; color:#fff; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.brandtext .date{font-size:11.5px; color:rgba(255,255,255,.72); font-weight:600; letter-spacing:.4px;}
+.remaining{font-family:var(--font-display); font-size:12px; font-weight:700; color:var(--electi); background:#fff; white-space:nowrap; padding:6px 12px; border-radius:999px; letter-spacing:.2px; box-shadow:0 1px 6px rgba(0,0,50,.30);}
+.remaining b{font-size:14px; font-weight:800; margin-right:1px;}
+.areatabs{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;}
+.areatabs button{
+flex:1 1 auto; min-width:70px; padding:8px 8px; font-size:13px; font-weight:600; font-family:inherit;
+border:1px solid var(--line); background:#f3f5f8; color:var(--muted);
+border-radius:9px; cursor:pointer;
+}
+.areatabs button.on{background:var(--electi); color:#fff; border-color:var(--electi);}
+.chips{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;}
+.chip{
+display:inline-flex; align-items:center; gap:6px;
+padding:6px 10px; border-radius:999px; font-size:12.5px; font-weight:600;
+border:1.5px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; user-select:none;
+}
+.chip .dot{width:11px; height:11px; border-radius:50%; flex:none;}
+.chip .n{color:var(--muted); font-weight:600;}
+.chip.off{opacity:.4; text-decoration:line-through;}
+.showdone{margin-top:8px; display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--muted);}
+.showdone input{width:17px; height:17px;}
+.searchwrap{position:relative; margin-top:8px;}
+.searchwrap input{width:100%; font:inherit; font-size:15px; padding:11px 36px 11px 12px; border:1.5px solid var(--line); border-radius:10px; background:#fff; color:var(--ink);}
+.searchwrap input::placeholder{color:var(--muted);}
+.searchwrap input:focus{outline:none; border-color:var(--electi);}
+.search-clear{position:absolute; top:9px; right:6px; border:none; background:none; font-size:19px; color:var(--muted); cursor:pointer; line-height:1; padding:6px 8px;}
+.searchresults{position:absolute; top:calc(100% + 5px); left:0; right:0; background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); z-index:1400; max-height:min(52vh,340px); overflow-y:auto; -webkit-overflow-scrolling:touch;}
+.search-item{display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:#fff; border:none; border-bottom:1px solid var(--line); padding:11px 12px; cursor:pointer; font:inherit;}
+.search-item:last-child{border-bottom:none;}
+.search-item:active{background:#f5f7fb;}
+.search-main{display:flex; flex-direction:column; min-width:0;}
+.search-addr{font-weight:700; font-size:14.5px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.search-sub{font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.search-empty{padding:12px; color:var(--muted); font-size:13.5px;}
+.sheet{
+position:absolute; left:0; right:0; bottom:0; z-index:1200;
+background:#fff; border-radius:18px 18px 0 0; box-shadow:var(--shadow);
+padding:16px 16px calc(env(safe-area-inset-bottom,0) + 16px);
+transform:translateY(120%); transition:transform .22s ease; max-width:640px; margin:0 auto;
+}
+.sheet.open{transform:translateY(0);}
+.sheet .grab{width:40px; height:4px; border-radius:3px; background:#d7dde5; margin:0 auto 12px;}
+.sheet .addr{font-family:var(--font-display); font-size:19px; font-weight:700; line-height:1.25;}
+.sheet .sub{font-size:13.5px; color:var(--muted); margin-top:3px;}
+.badges{display:flex; gap:7px; flex-wrap:wrap; margin:12px 0 4px;}
+.badge{font-size:12.5px; font-weight:700; color:#fff; padding:4px 10px; border-radius:999px;}
+.badge.status{background:#eef1f5; color:var(--ink);}
+.sheet .meta{font-size:13px; color:var(--muted); margin-top:8px;}
+.actions{display:flex; gap:10px; margin-top:16px;}
+.actions a, .actions button{
+flex:1; text-align:center; padding:14px 8px; border-radius:12px;
+font-size:15px; font-weight:700; font-family:inherit; cursor:pointer; border:none; text-decoration:none;
+}
+.btn-nav{background:var(--electi); color:#fff;}
+.btn-done{background:var(--ink); color:#fff;}
+.btn-undo{background:#f3f5f8; color:var(--ink); border:1px solid var(--line);}
+.sheet .close{position:absolute; top:12px; right:14px; font-size:22px; color:var(--muted); background:none; border:none; cursor:pointer; line-height:1;}
+.scrim{position:absolute; inset:0; background:rgba(10,20,40,.28); z-index:1150; opacity:0; pointer-events:none; transition:opacity .2s;}
+.scrim.open{opacity:1; pointer-events:auto;}
+.leaflet-top.leaflet-right{margin-top:172px;}
+.done-badge{background:#eef1f5; color:var(--muted);}
+.meta a.sflink{color:var(--electi); font-weight:700; text-decoration:none;}
+.meta a.mini{color:var(--electi); font-weight:700; text-decoration:none; white-space:nowrap;}
+.stackbox{margin-top:12px; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:#fff;}
+.stack-head{font-size:12.5px; font-weight:700; color:var(--electi); background:var(--electi-tint); padding:9px 12px;}
+.stack-item{display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:#fff; border:none; border-top:1px solid var(--line); padding:11px 12px; cursor:pointer; font:inherit;}
+.stack-item:active{background:#f5f7fb;}
+.stack-item.cur{background:#f3f5fb; cursor:default;}
+.stack-main{display:flex; flex-direction:column; min-width:0; flex:1;}
+.stack-bol{font-weight:700; font-size:14px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.stack-sub{font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.stack-item .mini{flex:none;}
+.stack-check{color:var(--hp); font-weight:800;}
+.apptbox{margin-top:12px; border:1px solid var(--line); border-radius:12px; padding:11px 12px; background:#f8f9fc;}
+.apptbox.has{background:#fff7e6; border-color:#f0d488;}
+.appt-row{display:flex; align-items:center; gap:8px;}
+.appt-title{font-weight:700; font-size:14px; display:flex; align-items:center; gap:7px;}
+.appt-when{font-family:var(--font-display); font-weight:800; color:#8a6d1a;}
+.appt-form{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
+.appt-form input{font:inherit; padding:10px 11px; border:1px solid var(--line); border-radius:9px; flex:1 1 130px; min-width:120px; background:#fff;}
+.appt-actions{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
+.appt-actions button, .appt-actions a{font:inherit; font-weight:700; font-size:13.5px; padding:10px 13px; border-radius:9px; cursor:pointer; border:none; text-decoration:none; text-align:center;}
+.appt-save{background:var(--electi); color:#fff;}
+.appt-cal{background:#e8a90c; color:#3a2c00;}
+.appt-open{background:#eef1f6; color:var(--electi);}
+.appt-del{background:#eef1f6; color:#b3261e;}
+.apptline{margin-top:9px;}
+.apptline button{font:inherit; font-weight:700; font-size:12.5px; color:#8a6d1a; background:#fff7e6; border:1px solid #f0d488; border-radius:999px; padding:6px 12px; cursor:pointer;}
+.apptsheet{max-height:min(72vh, 540px); display:flex; flex-direction:column;}
+.apptsheet .apptsheet-title{font-family:var(--font-display); font-size:19px; font-weight:800; color:var(--electi);}
+.apptsheet .apptsheet-hint{font-size:12.5px; color:var(--muted); margin:2px 0 10px;}
+.appt-list{flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; margin:0 -2px; padding:2px 2px 0;}
+.appt-item{display:flex; align-items:center; gap:11px; width:100%; text-align:left; background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 13px; margin-bottom:9px; cursor:pointer; font:inherit;}
+.appt-item:active{background:#f5f7fb;}
+.appt-dot{width:13px; height:13px; border-radius:50%; flex:none; box-shadow:0 0 0 2px #fff, 0 0 0 3px rgba(0,0,0,.10);}
+.appt-item-main{display:flex; flex-direction:column; min-width:0; flex:1;}
+.appt-item-addr{font-weight:700; font-size:15px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.appt-item-sub{font-size:12.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.appt-item-when{font-family:var(--font-display); font-weight:800; font-size:13px; color:#8a6d1a; background:#fff7e6; border:1px solid #f0d488; border-radius:999px; padding:5px 10px; flex:none; white-space:nowrap;}
+.appt-item-when.past{color:var(--muted); background:#eef1f5; border-color:var(--line);}
+.appt-empty{color:var(--muted); font-size:14px; padding:10px 2px;}
+.locate{
+position:absolute; right:12px; bottom:calc(env(safe-area-inset-bottom,0) + 40px); z-index:1100;
+width:48px; height:48px; border-radius:50%; border:1px solid var(--line);
+background:#fff; color:var(--electi); box-shadow:var(--shadow); cursor:pointer;
+display:flex; align-items:center; justify-content:center; padding:0;
+}
+.locate.on{background:var(--electi); color:#fff; border-color:var(--electi);}
+.toast{
+position:absolute; left:50%; transform:translateX(-50%);
+bottom:calc(env(safe-area-inset-bottom,0) + 100px); z-index:1300;
+background:rgba(18,24,31,.92); color:#fff; font-size:13px; font-weight:600;
+padding:10px 14px; border-radius:10px; max-width:80%; text-align:center;
+opacity:0; pointer-events:none; transition:opacity .2s;
+}
+.toast.show{opacity:1;}
+.me-icon{background:transparent!important; border:0!important;}
+.me-core{position:absolute; left:50%; top:50%; width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:50%; background:#ff2d78; border:3px solid #fff; box-shadow:0 1px 5px rgba(0,0,0,.5); box-sizing:border-box;}
+.me-pulse{position:absolute; left:50%; top:50%; width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:50%; background:#ff2d78; opacity:.55; animation:mepulse 1.8s ease-out infinite;}
+@keyframes mepulse{0%{transform:scale(1); opacity:.55;} 70%{transform:scale(3.4); opacity:0;} 100%{transform:scale(3.4); opacity:0;}}
+.togglerow{display:flex; gap:18px; flex-wrap:wrap; align-items:center;}
+#roundsToggle[hidden]{display:none!important;}
+.rbadge-icon{background:transparent!important; border:0!important;}
+.rbadge{width:28px; height:28px; border-radius:50%; color:#fff; font-family:var(--font-display); font-weight:800; font-size:13px; line-height:23px; text-align:center; border:2.5px solid #fff; box-shadow:0 1px 6px rgba(0,0,0,.45); box-sizing:border-box; cursor:pointer; transition:transform .15s;}
+.rbadge.focus{transform:scale(1.25); box-shadow:0 0 0 3px rgba(255,255,255,.95), 0 2px 10px rgba(0,0,0,.55);}
+.badge.rnd{background:#fff; border:2px solid currentColor; padding:2px 9px;}
+.compass{position:absolute; left:12px; bottom:calc(env(safe-area-inset-bottom,0) + 40px); z-index:1100; width:48px; height:48px; border-radius:50%; border:1px solid var(--line); background:#fff; color:var(--electi); box-shadow:var(--shadow); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0;}
+.compass[hidden]{display:none!important;}
+.compass svg{display:block; transform-origin:50% 50%;}
+.compass:active{background:var(--electi-tint);}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="topbar">
+<div class="brandbar">
+<div class="brand">
+<img class="logo" src="https://electi1.github.io/dorkart/electi_logo_white.png" alt="Electi Business Partner">
+<div class="vr"></div>
+<div class="brandtext">
+<div class="title">Tobias</div>
+<div class="date">30.11.26</div>
+</div>
+</div>
+<div class="remaining"><b id="remN">0</b> igjen<span id="remRound"></span></div>
+</div>
+<div class="controls">
+<div class="areatabs" id="areatabs"></div>
+<div class="chips" id="chips"></div>
+<div class="searchwrap">
+<input id="searchInput" type="text" inputmode="search" autocomplete="off" placeholder="Søk adresse…">
+<button class="search-clear" id="searchClear" hidden aria-label="Tøm søk">×</button>
+<div class="searchresults" id="searchResults" hidden></div>
+</div>
+<div class="togglerow"><label class="showdone"><input type="checkbox" id="showdone"> Vis fullførte dører</label><label class="showdone" id="roundsToggle" hidden><input type="checkbox" id="showrounds" checked> Vis runder</label></div>
+<div class="apptline" id="apptline" hidden></div>
+</div>
+</div>
+<button class="locate" id="locate" title="Min posisjon" aria-label="Min posisjon">
+<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
+</button>
+<button class="compass" id="compass" hidden title="Nord opp" aria-label="Nord opp"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="10.3" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".28"/><path d="M12 2.4 L15.4 12 L8.6 12 Z" fill="#e0352b"/><path d="M12 21.6 L8.6 12 L15.4 12 Z" fill="currentColor" opacity=".55"/></svg></button>
+<div class="toast" id="toast"></div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet">
+<div class="grab"></div>
+<button class="close" id="sheetClose">×</button>
+<div class="addr" id="sAddr"></div>
+<div class="sub" id="sSub"></div>
+<div class="badges" id="sBadges"></div>
+<div class="meta" id="sMeta"></div>
+<div class="stackbox" id="sStack" hidden></div>
+<div class="apptbox" id="sAppt"></div>
+<div class="actions">
+<a class="btn-nav" id="sNav" target="_blank" rel="noopener">Naviger</a>
+<button class="btn-done" id="sDone"></button>
+</div>
+</div>
+<div class="sheet apptsheet" id="apptSheet">
+<div class="grab"></div>
+<button class="close" id="apptClose">×</button>
+<div class="apptsheet-title">📅 Avtaler</div>
+<div class="apptsheet-hint">Sortert etter tid — trykk en avtale for å gå til døra</div>
+<div class="appt-list" id="apptListBody"></div>
+</div>
+<script>
+var DATA = [{"navn": "Lomvassvegen 15", "grp": "HC Vula", "lat": 69.676615, "lon": 18.742425, "adr": "Lomvassvegen 15, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11028573", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GqoSMAS", "r": 5}, {"navn": "Eidvegen 699", "grp": "HC Vula", "lat": 69.6703, "lon": 18.745393, "adr": "Eidvegen 699, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11028905", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GqtoMAC", "r": 5}, {"navn": "Finnsetervegen 34", "grp": "HP", "lat": 69.680067, "lon": 18.770843, "adr": "Finnsetervegen 34, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11029084", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GqwhMAC", "r": 2}, {"navn": "Finnsetervegen 32", "grp": "HP", "lat": 69.680231, "lon": 18.770743, "adr": "Finnsetervegen 32, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11029090", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GqwnMAC", "r": 2}, {"navn": "Finnsetervegen 19", "grp": "HC", "lat": 69.681155, "lon": 18.769512, "adr": "Finnsetervegen 19, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11029329", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gr0eMAC", "r": 2}, {"navn": "Finnsetervegen 35", "grp": "HC", "lat": 69.680171, "lon": 18.76975, "adr": "Finnsetervegen 35, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11029715", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gr6sMAC", "r": 2}, {"navn": "Finnsetervegen 28", "grp": "HP", "lat": 69.680587, "lon": 18.770471, "adr": "Finnsetervegen 28, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11029937", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrASMA0", "r": 2}, {"navn": "Åslandvegen 25 A", "grp": "HP", "lat": 69.674705, "lon": 18.761596, "adr": "Åslandvegen 25 A, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11030248", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrFTMA0", "r": 4}, {"navn": "Midtgårdvegen 24", "grp": "HP", "lat": 69.681111, "lon": 18.772399, "adr": "Midtgårdvegen 24, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11030639", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000GrLmMAK", "r": 1}, {"navn": "Åslandvegen 44", "grp": "HC", "lat": 69.677066, "lon": 18.765865, "adr": "Åslandvegen 44, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11030722", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrN7MAK", "r": 3}, {"navn": "Finnsetervegen 22", "grp": "HC", "lat": 69.681168, "lon": 18.770574, "adr": "Finnsetervegen 22, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11030820", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrOhMAK", "r": 2}, {"navn": "Eidvegen 90", "grp": "HP", "lat": 69.69039, "lon": 18.866134, "adr": "Eidvegen 90, 9100 Kvaløysletta", "area": "Kvaløysletta", "bnr": "V-11030870", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrPVMA0"}, {"navn": "Eidhaugsvingen 10", "grp": "HC", "lat": 69.676314, "lon": 18.765, "adr": "Eidhaugsvingen 10, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11031205", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrUuMAK", "r": 4}, {"navn": "Midtgårdvegen 29", "grp": "HC", "lat": 69.680869, "lon": 18.771115, "adr": "Midtgårdvegen 29, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11031904", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrgBMAS", "r": 2}, {"navn": "Midtgårdvegen 46", "grp": "HP", "lat": 69.678932, "lon": 18.772632, "adr": "Midtgårdvegen 46, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11033374", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gs4gMAC", "r": 3}, {"navn": "Finnsetervegen 39", "grp": "HP", "lat": 69.679876, "lon": 18.769672, "adr": "Finnsetervegen 39, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11033482", "bol": "U0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gs6QMAS", "r": 2}, {"navn": "Eidvegen 695", "grp": "HP", "lat": 69.670666, "lon": 18.745096, "adr": "Eidvegen 695, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11034489", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsMaMAK", "r": 5}, {"navn": "Langeidvegen 17", "grp": "HC", "lat": 69.682876, "lon": 18.77233, "adr": "Langeidvegen 17, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11034499", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsMkMAK", "r": 1}, {"navn": "Åslandvegen 75 B", "grp": "HP", "lat": 69.678116, "lon": 18.769892, "adr": "Åslandvegen 75 B, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11034656", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000GsPHMA0", "r": 3}, {"navn": "Midtgårdvegen 37", "grp": "HP", "lat": 69.68006, "lon": 18.771566, "adr": "Midtgårdvegen 37, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11034661", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsPMMA0", "r": 2}, {"navn": "Finnsetervegen 49", "grp": "HP", "lat": 69.679571, "lon": 18.768403, "adr": "Finnsetervegen 49, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11034663", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsPOMA0", "r": 2}, {"navn": "Åslandvegen 14", "grp": "HC", "lat": 69.676281, "lon": 18.766837, "adr": "Åslandvegen 14, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11034688", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsPnMAK", "r": 3}, {"navn": "Finnsetervegen 45", "grp": "HC", "lat": 69.679708, "lon": 18.769151, "adr": "Finnsetervegen 45, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11034743", "bol": "U0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsQgMAK", "r": 2}, {"navn": "Langeidvegen 10", "grp": "HP", "lat": 69.682335, "lon": 18.774041, "adr": "Langeidvegen 10, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11034808", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsRjMAK", "r": 1}, {"navn": "Åslandvegen 54", "grp": "HP", "lat": 69.677589, "lon": 18.767844, "adr": "Åslandvegen 54, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11034905", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000GsTIMA0", "r": 3}, {"navn": "Åslandvegen 53", "grp": "HC", "lat": 69.677352, "lon": 18.765502, "adr": "Åslandvegen 53, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11034939", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsTqMAK", "r": 3}, {"navn": "Midtgårdvegen 36", "grp": "HP", "lat": 69.679996, "lon": 18.772459, "adr": "Midtgårdvegen 36, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11035009", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsUyMAK", "r": 2}, {"navn": "Jensvollvegen 10", "grp": "HP", "lat": 69.675643, "lon": 18.753075, "adr": "Jensvollvegen 10, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11035297", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsZcMAK", "r": 5}, {"navn": "Midtgårdvegen 4", "grp": "HP", "lat": 69.682325, "lon": 18.771193, "adr": "Midtgårdvegen 4, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11035383", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gsb0MAC", "r": 1}, {"navn": "Åslandvegen 32", "grp": "HC Vula", "lat": 69.676026, "lon": 18.762399, "adr": "Åslandvegen 32, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11035454", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gsc9MAC", "r": 4}, {"navn": "Finnsetervegen 16", "grp": "HP", "lat": 69.681624, "lon": 18.770707, "adr": "Finnsetervegen 16, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11035462", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GscHMAS", "r": 2}, {"navn": "Åslandvegen 42", "grp": "HC", "lat": 69.676874, "lon": 18.765598, "adr": "Åslandvegen 42, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11035619", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GseoMAC", "r": 3}, {"navn": "Finnsetervegen 43", "grp": "HP", "lat": 69.679749, "lon": 18.769314, "adr": "Finnsetervegen 43, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11035889", "bol": "U0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsjAMAS", "r": 2}, {"navn": "Langeidvegen 23", "grp": "HP", "lat": 69.683182, "lon": 18.772411, "adr": "Langeidvegen 23, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11036095", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsmUMAS", "r": 1}, {"navn": "Midtgårdvegen 11", "grp": "HP", "lat": 69.681954, "lon": 18.77174, "adr": "Midtgårdvegen 11, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11036243", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsosMAC", "r": 1}, {"navn": "Midtgårdvegen 42", "grp": "HC", "lat": 69.679346, "lon": 18.772602, "adr": "Midtgårdvegen 42, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11036679", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsvuMAC", "r": 2}, {"navn": "Finnsetervegen 55", "grp": "HP", "lat": 69.679495, "lon": 18.76777, "adr": "Finnsetervegen 55, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11036728", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GswhMAC", "r": 2}, {"navn": "Åslandvegen 7 B", "grp": "HC", "lat": 69.676072, "lon": 18.767807, "adr": "Åslandvegen 7 B, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11036768", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsxLMAS", "r": 4}, {"navn": "Åslandvegen 36", "grp": "HC", "lat": 69.676522, "lon": 18.764011, "adr": "Åslandvegen 36, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11037082", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gt2PMAS", "r": 4}, {"navn": "Finnsetervegen 10", "grp": "HC", "lat": 69.681967, "lon": 18.770173, "adr": "Finnsetervegen 10, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11037569", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtAGMA0", "r": 2}, {"navn": "Midtgårdvegen 25", "grp": "HP", "lat": 69.6812, "lon": 18.771174, "adr": "Midtgårdvegen 25, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11037893", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtFUMA0", "r": 2}, {"navn": "Eidvegen 493", "grp": "HP", "lat": 69.677733, "lon": 18.772222, "adr": "Eidvegen 493, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11038392", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtNXMA0", "r": 3}, {"navn": "Åslandvegen 17", "grp": "HP", "lat": 69.675105, "lon": 18.764742, "adr": "Åslandvegen 17, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11038438", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtOHMA0", "r": 4}, {"navn": "Langeidvegen 13", "grp": "HC", "lat": 69.682813, "lon": 18.773092, "adr": "Langeidvegen 13, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11038553", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtQ8MAK", "r": 1}, {"navn": "Langeidvegen 20", "grp": "HP", "lat": 69.682414, "lon": 18.772675, "adr": "Langeidvegen 20, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11038726", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtSvMAK", "r": 1}, {"navn": "Åslandvegen 43 A", "grp": "HP", "lat": 69.676645, "lon": 18.762555, "adr": "Åslandvegen 43 A, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11038827", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtUYMA0", "r": 4}, {"navn": "Langeidvegen 2", "grp": "HC", "lat": 69.682834, "lon": 18.774592, "adr": "Langeidvegen 2, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11038833", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtUeMAK", "r": 1}, {"navn": "Åslandvegen 87", "grp": "HP", "lat": 69.678482, "lon": 18.772267, "adr": "Åslandvegen 87, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11039000", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtXLMA0", "r": 3}, {"navn": "Finnsetervegen 12", "grp": "HP", "lat": 69.681889, "lon": 18.770056, "adr": "Finnsetervegen 12, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11039177", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtaCMAS", "r": 2}, {"navn": "Midtgårdvegen 16", "grp": "HP", "lat": 69.682022, "lon": 18.772664, "adr": "Midtgårdvegen 16, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11039245", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtbIMAS", "r": 1}, {"navn": "Eidvegen 560", "grp": "HP", "lat": 69.673932, "lon": 18.759172, "adr": "Eidvegen 560, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11039557", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtgKMAS", "r": 5}, {"navn": "Midtgårdvegen 7", "grp": "HP", "lat": 69.682058, "lon": 18.771329, "adr": "Midtgårdvegen 7, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11039569", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtgWMAS", "r": 1}, {"navn": "Finnsetervegen 47", "grp": "HP", "lat": 69.679661, "lon": 18.768833, "adr": "Finnsetervegen 47, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11039591", "bol": "U0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtgsMAC", "r": 2}, {"navn": "Langeidvegen 7", "grp": "HP", "lat": 69.682677, "lon": 18.773629, "adr": "Langeidvegen 7, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11039861", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtlEMAS", "r": 1}, {"navn": "Midtgårdvegen 54", "grp": "HC", "lat": 69.67919, "lon": 18.770248, "adr": "Midtgårdvegen 54, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11040075", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtogMAC", "r": 2}, {"navn": "Midtgårdvegen 19", "grp": "HP", "lat": 69.681581, "lon": 18.771423, "adr": "Midtgårdvegen 19, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11040168", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtqBMAS", "r": 1}, {"navn": "Eidhaugsvingen 6", "grp": "HP", "lat": 69.676687, "lon": 18.765953, "adr": "Eidhaugsvingen 6, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11040254", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtrZMAS", "r": 4}, {"navn": "Åslandvegen 45", "grp": "HP", "lat": 69.676845, "lon": 18.763578, "adr": "Åslandvegen 45, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11040538", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gtw9MAC", "r": 4}, {"navn": "Eidhaugsvingen 2", "grp": "HP", "lat": 69.67638, "lon": 18.766441, "adr": "Eidhaugsvingen 2, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11040669", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtyGMAS", "r": 4}, {"navn": "Åslandvegen 50", "grp": "HP", "lat": 69.677386, "lon": 18.766826, "adr": "Åslandvegen 50, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11040728", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtzDMAS", "r": 3}, {"navn": "Åslandvegen 58", "grp": "HP", "lat": 69.677805, "lon": 18.770363, "adr": "Åslandvegen 58, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11040932", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gu2VMAS", "r": 3}, {"navn": "Midtgårdvegen 56 B", "grp": "HP", "lat": 69.679276, "lon": 18.769617, "adr": "Midtgårdvegen 56 B, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11040952", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gu2pMAC", "r": 2}, {"navn": "Finnsetervegen 18", "grp": "HP", "lat": 69.681535, "lon": 18.770665, "adr": "Finnsetervegen 18, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11041046", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gu4LMAS", "r": 2}, {"navn": "Eidkjosvegen 40", "grp": "HP", "lat": 69.676713, "lon": 18.751719, "adr": "Eidkjosvegen 40, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11041085", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gu4yMAC", "r": 5}, {"navn": "Åslandvegen 57", "grp": "HP", "lat": 69.677715, "lon": 18.766187, "adr": "Åslandvegen 57, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11041482", "bol": "U0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuBNMA0", "r": 3}, {"navn": "Åslandvegen 39", "grp": "HP", "lat": 69.676387, "lon": 18.761894, "adr": "Åslandvegen 39, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11041530", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuC9MAK", "r": 4}, {"navn": "Jensvollvegen 11", "grp": "HP", "lat": 69.675556, "lon": 18.756271, "adr": "Jensvollvegen 11, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11042003", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000GuJmMAK", "r": 5}, {"navn": "Midtgårdvegen 2", "grp": "HP", "lat": 69.682432, "lon": 18.771135, "adr": "Midtgårdvegen 2, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11042111", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuLWMA0", "r": 1}, {"navn": "Eidkjosvegen 3 E", "grp": "HC", "lat": 69.674717, "lon": 18.757433, "adr": "Eidkjosvegen 3 E, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11042198", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuMvMAK", "r": 5}, {"navn": "Midtgårdvegen 24", "grp": "HC", "lat": 69.681111, "lon": 18.772399, "adr": "Midtgårdvegen 24, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11042298", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuOXMA0", "r": 1}, {"navn": "Åslandvegen 10", "grp": "HP", "lat": 69.676821, "lon": 18.768457, "adr": "Åslandvegen 10, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11042363", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuPaMAK", "r": 3}, {"navn": "Jensvollvegen 22", "grp": "HP", "lat": 69.676264, "lon": 18.751278, "adr": "Jensvollvegen 22, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11042542", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuSTMA0", "r": 5}, {"navn": "Eidkjosvegen 49", "grp": "HP", "lat": 69.676413, "lon": 18.755671, "adr": "Eidkjosvegen 49, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11042728", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000GuVTMA0", "r": 5}, {"navn": "Midtgårdvegen 26", "grp": "HP", "lat": 69.680956, "lon": 18.772087, "adr": "Midtgårdvegen 26, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11042749", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuVoMAK", "r": 2}, {"navn": "Eidhaugsvingen 3", "grp": "HC", "lat": 69.676042, "lon": 18.765011, "adr": "Eidhaugsvingen 3, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11042760", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuVzMAK", "r": 4}, {"navn": "Åslandvegen 25 D", "grp": "HC Vula", "lat": 69.674513, "lon": 18.759676, "adr": "Åslandvegen 25 D, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11042832", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuX9MAK", "r": 4}, {"navn": "Finnsetervegen 57", "grp": "HP", "lat": 69.67945, "lon": 18.767762, "adr": "Finnsetervegen 57, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11042952", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuZ5MAK", "r": 2}, {"navn": "Eidkjosvegen 27 A", "grp": "HP", "lat": 69.675768, "lon": 18.760182, "adr": "Eidkjosvegen 27 A, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11043391", "bol": "U0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GugAMAS", "r": 5}, {"navn": "Midtgårdvegen 34 B", "grp": "HP", "lat": 69.680105, "lon": 18.772814, "adr": "Midtgårdvegen 34 B, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11043445", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Guh2MAC", "r": 2}, {"navn": "Midtgårdvegen 30", "grp": "HC", "lat": 69.680597, "lon": 18.772101, "adr": "Midtgårdvegen 30, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11043454", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuhBMAS", "r": 2}, {"navn": "Langeidvegen 9", "grp": "HP", "lat": 69.68257, "lon": 18.773452, "adr": "Langeidvegen 9, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11043702", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GulBMAS", "r": 1}, {"navn": "Midtgårdvegen 20 B", "grp": "HP", "lat": 69.681514, "lon": 18.772471, "adr": "Midtgårdvegen 20 B, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11043814", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000GumzMAC", "r": 1}, {"navn": "Eidkjosvegen 19", "grp": "HP", "lat": 69.674891, "lon": 18.761319, "adr": "Eidkjosvegen 19, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11043885", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000Guo8MAC", "r": 4}, {"navn": "Finnsetervegen 17", "grp": "HC", "lat": 69.681333, "lon": 18.769621, "adr": "Finnsetervegen 17, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11044188", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gut1MAC", "r": 2}, {"navn": "Finnsetervegen 37", "grp": "HP", "lat": 69.679963, "lon": 18.769817, "adr": "Finnsetervegen 37, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11044206", "bol": "U0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GutJMAS", "r": 2}, {"navn": "Midtgårdvegen 50", "grp": "HC", "lat": 69.679152, "lon": 18.771172, "adr": "Midtgårdvegen 50, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11044361", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuvoMAC", "r": 2}, {"navn": "Åslandvegen 9", "grp": "HC", "lat": 69.675799, "lon": 18.767552, "adr": "Åslandvegen 9, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11044573", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuzEMAS", "r": 4}, {"navn": "Åslandvegen 52", "grp": "HC", "lat": 69.677538, "lon": 18.767293, "adr": "Åslandvegen 52, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11044825", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gv3IMAS", "r": 3}, {"navn": "Midtgårdvegen 23", "grp": "HC", "lat": 69.681383, "lon": 18.771465, "adr": "Midtgårdvegen 23, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11045110", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gv7tMAC", "r": 1}, {"navn": "Midtgårdvegen 31", "grp": "HP", "lat": 69.680625, "lon": 18.771175, "adr": "Midtgårdvegen 31, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11045386", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvCLMA0", "r": 2}, {"navn": "Midtgårdvegen 33", "grp": "HP", "lat": 69.68045, "lon": 18.771377, "adr": "Midtgårdvegen 33, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11045397", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvCWMA0", "r": 2}, {"navn": "Jensvollvegen 17", "grp": "HC", "lat": 69.675616, "lon": 18.756003, "adr": "Jensvollvegen 17, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11045628", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000GvGFMA0", "r": 5}, {"navn": "Åslandvegen 13 B", "grp": "HC", "lat": 69.675336, "lon": 18.7661, "adr": "Åslandvegen 13 B, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11045798", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvIzMAK", "r": 4}, {"navn": "Åslandvegen 26", "grp": "HC", "lat": 69.675404, "lon": 18.7642, "adr": "Åslandvegen 26, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11045857", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvJwMAK", "r": 4}, {"navn": "Midtgårdvegen 14", "grp": "HP", "lat": 69.682004, "lon": 18.772395, "adr": "Midtgårdvegen 14, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11045875", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvKEMA0", "r": 1}, {"navn": "Åslandvegen 41", "grp": "HP", "lat": 69.676564, "lon": 18.762055, "adr": "Åslandvegen 41, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11046136", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvORMA0", "r": 4}, {"navn": "Åslandvegen 3 B", "grp": "HC", "lat": 69.676469, "lon": 18.768963, "adr": "Åslandvegen 3 B, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11046171", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvP0MAK", "r": 3}, {"navn": "Eidkjosvegen 27 B", "grp": "HP", "lat": 69.675828, "lon": 18.759934, "adr": "Eidkjosvegen 27 B, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11046229", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000GvPwMAK", "r": 5}, {"navn": "Åslandvegen 25 C", "grp": "HP", "lat": 69.674482, "lon": 18.760264, "adr": "Åslandvegen 25 C, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11046469", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvToMAK", "r": 4}, {"navn": "Langeidvegen 6", "grp": "HP", "lat": 69.682615, "lon": 18.774458, "adr": "Langeidvegen 6, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11046669", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvX2MAK", "r": 1}, {"navn": "Eidhaugstien 7", "grp": "HC", "lat": 69.677413, "lon": 18.767684, "adr": "Eidhaugstien 7, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11046721", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvXsMAK", "r": 3}, {"navn": "Eidkjosvegen 43", "grp": "HP", "lat": 69.676349, "lon": 18.757381, "adr": "Eidkjosvegen 43, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11046785", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvYuMAK", "r": 5}, {"navn": "Eidkjosvegen 51", "grp": "HP", "lat": 69.676589, "lon": 18.754979, "adr": "Eidkjosvegen 51, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11046881", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000GvaSMAS", "r": 5}, {"navn": "Eidvegen 487", "grp": "HP", "lat": 69.678286, "lon": 18.773059, "adr": "Eidvegen 487, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11046981", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gvc4MAC", "r": 3}, {"navn": "Jensvollvegen 5", "grp": "HP", "lat": 69.675468, "lon": 18.756912, "adr": "Jensvollvegen 5, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11047192", "bol": "H0202", "st": "Ikke besøkt", "sfid": "a4CSg000000GvfTMAS", "r": 5}, {"navn": "Jensvollvegen 14", "grp": "HC Vula", "lat": 69.675779, "lon": 18.752122, "adr": "Jensvollvegen 14, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11047397", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvimMAC", "r": 5}, {"navn": "Eidhaugsvingen 6 B", "grp": "HP", "lat": 69.676874, "lon": 18.766425, "adr": "Eidhaugsvingen 6 B, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11047467", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvjuMAC", "r": 4}, {"navn": "Langeidvegen 28", "grp": "HC", "lat": 69.682825, "lon": 18.771378, "adr": "Langeidvegen 28, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11047513", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvkeMAC", "r": 1}, {"navn": "Åslandvegen 66", "grp": "HP", "lat": 69.677526, "lon": 18.770366, "adr": "Åslandvegen 66, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11048092", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvtzMAC", "r": 3}, {"navn": "Mikkelmyra 5 A", "grp": "HC", "lat": 69.681978, "lon": 18.783461, "adr": "Mikkelmyra 5 A, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11048142", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvunMAC", "r": 1}, {"navn": "Midtgårdvegen 12", "grp": "HP", "lat": 69.682053, "lon": 18.772145, "adr": "Midtgårdvegen 12, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11048144", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvupMAC", "r": 1}, {"navn": "Finnsetervegen 30", "grp": "HC", "lat": 69.680403, "lon": 18.770645, "adr": "Finnsetervegen 30, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11048360", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvyJMAS", "r": 2}, {"navn": "Eidhaugstien 2", "grp": "HP", "lat": 69.677327, "lon": 18.768754, "adr": "Eidhaugstien 2, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11048468", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gw03MAC", "r": 3}, {"navn": "Åslandvegen 51", "grp": "HP", "lat": 69.677189, "lon": 18.765137, "adr": "Åslandvegen 51, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11048500", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gw0ZMAS", "r": 3}, {"navn": "Åslandvegen 29", "grp": "HC", "lat": 69.675462, "lon": 18.761911, "adr": "Åslandvegen 29, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11048535", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gw18MAC", "r": 4}, {"navn": "Langeidvegen 21", "grp": "HP", "lat": 69.683114, "lon": 18.77221, "adr": "Langeidvegen 21, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11048985", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gw8OMAS", "r": 1}, {"navn": "Åslandvegen 20", "grp": "HP", "lat": 69.675855, "lon": 18.76534, "adr": "Åslandvegen 20, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11049087", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwA2MAK", "r": 4}, {"navn": "Midtgårdvegen 56 A", "grp": "HP", "lat": 69.679231, "lon": 18.769609, "adr": "Midtgårdvegen 56 A, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11049090", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwA5MAK", "r": 3}, {"navn": "Midtgårdvegen 20 A", "grp": "HP", "lat": 69.681583, "lon": 18.772586, "adr": "Midtgårdvegen 20 A, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11049347", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwEEMA0", "r": 1}, {"navn": "Langeidvegen 14", "grp": "HP", "lat": 69.682143, "lon": 18.773738, "adr": "Langeidvegen 14, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11049351", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwEIMA0", "r": 1}, {"navn": "Midtgårdvegen 26", "grp": "HP", "lat": 69.680956, "lon": 18.772087, "adr": "Midtgårdvegen 26, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11049499", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000GwGgMAK", "r": 2}, {"navn": "Åslandvegen 54", "grp": "HP", "lat": 69.677589, "lon": 18.767844, "adr": "Åslandvegen 54, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11049862", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwMXMA0", "r": 3}, {"navn": "Åslandvegen 1 B", "grp": "HC", "lat": 69.676737, "lon": 18.76945, "adr": "Åslandvegen 1 B, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11050248", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwSlMAK", "r": 3}, {"navn": "Eidkjosvegen 29", "grp": "HC", "lat": 69.675955, "lon": 18.75944, "adr": "Eidkjosvegen 29, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11050252", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwSpMAK", "r": 5}, {"navn": "Åslandvegen 60", "grp": "HP", "lat": 69.67815, "lon": 18.770994, "adr": "Åslandvegen 60, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11050639", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwZ4MAK", "r": 3}, {"navn": "Langeidvegen 12", "grp": "HP", "lat": 69.682192, "lon": 18.773842, "adr": "Langeidvegen 12, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11050679", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwZiMAK", "r": 1}, {"navn": "Midtgårdvegen 8", "grp": "HP", "lat": 69.682188, "lon": 18.771575, "adr": "Midtgårdvegen 8, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11050795", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwbaMAC", "r": 1}, {"navn": "Eidhaugsvingen 12", "grp": "HC", "lat": 69.676258, "lon": 18.764001, "adr": "Eidhaugsvingen 12, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11050833", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwcCMAS", "r": 4}, {"navn": "Jensvollvegen 16", "grp": "HP", "lat": 69.675971, "lon": 18.75195, "adr": "Jensvollvegen 16, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11050866", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwcjMAC", "r": 5}, {"navn": "Midtgårdvegen 18 B", "grp": "HC", "lat": 69.681825, "lon": 18.773043, "adr": "Midtgårdvegen 18 B, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11050951", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000Gwe6MAC", "r": 1}, {"navn": "Åslandvegen 75 E", "grp": "HP", "lat": 69.677939, "lon": 18.76985, "adr": "Åslandvegen 75 E, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11051254", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwizMAC", "r": 3}, {"navn": "Jensvollvegen 21 A", "grp": "HC", "lat": 69.675831, "lon": 18.755155, "adr": "Jensvollvegen 21 A, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11051446", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gwm5MAC", "r": 5}, {"navn": "Midtgårdvegen 5", "grp": "HC", "lat": 69.682118, "lon": 18.771149, "adr": "Midtgårdvegen 5, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11051590", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwoPMAS", "r": 1}, {"navn": "Midtgårdvegen 35", "grp": "HC", "lat": 69.680284, "lon": 18.77158, "adr": "Midtgårdvegen 35, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11051639", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwpCMAS", "r": 2}, {"navn": "Åslandvegen 61", "grp": "HP", "lat": 69.678035, "lon": 18.767174, "adr": "Åslandvegen 61, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11051675", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gwt0MAC", "r": 3}, {"navn": "Midtgårdvegen 22", "grp": "HP", "lat": 69.681272, "lon": 18.772453, "adr": "Midtgårdvegen 22, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11051692", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwtHMAS", "r": 1}, {"navn": "Lomvassvegen 17", "grp": "HC", "lat": 69.676668, "lon": 18.74246, "adr": "Lomvassvegen 17, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11051943", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwxKMAS", "r": 5}, {"navn": "Finnsetervegen 31", "grp": "HP", "lat": 69.680489, "lon": 18.7696, "adr": "Finnsetervegen 31, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11051968", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwxjMAC", "r": 2}, {"navn": "Langeidvegen 30", "grp": "HP", "lat": 69.682901, "lon": 18.771177, "adr": "Langeidvegen 30, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11051971", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwxmMAC", "r": 1}, {"navn": "Eidkjosvegen 38", "grp": "HC", "lat": 69.676638, "lon": 18.752274, "adr": "Eidkjosvegen 38, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11051985", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gwy0MAC", "r": 5}, {"navn": "Åslandvegen 34", "grp": "HP", "lat": 69.676198, "lon": 18.763179, "adr": "Åslandvegen 34, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11052365", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gx48MAC", "r": 4}, {"navn": "Langeidvegen 24", "grp": "HP", "lat": 69.682616, "lon": 18.77186, "adr": "Langeidvegen 24, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11052518", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gx8DMAS", "r": 1}, {"navn": "Finnsetervegen 23", "grp": "HC", "lat": 69.680762, "lon": 18.769416, "adr": "Finnsetervegen 23, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11052559", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gx8sMAC", "r": 2}, {"navn": "Åslandvegen 15", "grp": "HP", "lat": 69.675121, "lon": 18.765675, "adr": "Åslandvegen 15, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11052718", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxBRMA0", "r": 4}, {"navn": "Eidkjosvegen 47", "grp": "HP", "lat": 69.676297, "lon": 18.756038, "adr": "Eidkjosvegen 47, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11053632", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000GxRnMAK", "r": 5}, {"navn": "Langeidvegen 11", "grp": "HC", "lat": 69.682686, "lon": 18.77287, "adr": "Langeidvegen 11, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11053743", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxTaMAK", "r": 1}, {"navn": "Lomvassvegen 23", "grp": "HP", "lat": 69.677027, "lon": 18.742472, "adr": "Lomvassvegen 23, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11054483", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxfWMAS", "r": 5}, {"navn": "Langeidvegen 15", "grp": "HP", "lat": 69.682927, "lon": 18.772562, "adr": "Langeidvegen 15, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11054555", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxggMAC", "r": 1}, {"navn": "Finnsetervegen 41", "grp": "HP", "lat": 69.679825, "lon": 18.769534, "adr": "Finnsetervegen 41, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11054580", "bol": "U0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gxh5MAC", "r": 2}, {"navn": "Åslandvegen 49", "grp": "HC", "lat": 69.677055, "lon": 18.764674, "adr": "Åslandvegen 49, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11054901", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxmGMAS", "r": 4}, {"navn": "Midtgårdvegen 18 A", "grp": "HP", "lat": 69.681885, "lon": 18.773157, "adr": "Midtgårdvegen 18 A, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11055074", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gxp3MAC", "r": 1}, {"navn": "Åslandvegen 11", "grp": "HP", "lat": 69.675604, "lon": 18.767001, "adr": "Åslandvegen 11, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11055126", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxptMAC", "r": 4}, {"navn": "Åslandvegen 75 C", "grp": "HP", "lat": 69.678071, "lon": 18.769886, "adr": "Åslandvegen 75 C, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11055332", "bol": "H0103", "st": "Ikke besøkt", "sfid": "a4CSg000000GxtDMAS", "r": 3}, {"navn": "Jensvollvegen 20", "grp": "HC", "lat": 69.675927, "lon": 18.753182, "adr": "Jensvollvegen 20, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11055821", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gy16MAC", "r": 5}, {"navn": "Langeidvegen 26", "grp": "HP", "lat": 69.682729, "lon": 18.771604, "adr": "Langeidvegen 26, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11055855", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gy1eMAC", "r": 1}, {"navn": "Midtgårdvegen 3", "grp": "HP", "lat": 69.682167, "lon": 18.770948, "adr": "Midtgårdvegen 3, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11056319", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gy98MAC", "r": 1}, {"navn": "Eidvegen 550", "grp": "HP", "lat": 69.674231, "lon": 18.762364, "adr": "Eidvegen 550, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11056358", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gy9lMAC", "r": 4}, {"navn": "Midtgårdvegen 6", "grp": "HP", "lat": 69.682258, "lon": 18.771398, "adr": "Midtgårdvegen 6, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11056555", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyCwMAK", "r": 1}, {"navn": "Eidkjosvegen 3 D", "grp": "HC", "lat": 69.674713, "lon": 18.756928, "adr": "Eidkjosvegen 3 D, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11056572", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyDDMA0", "r": 5}, {"navn": "Åslandvegen 33", "grp": "HC Vula", "lat": 69.675896, "lon": 18.761368, "adr": "Åslandvegen 33, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11056574", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyDFMA0", "r": 4}, {"navn": "Åslandvegen 79", "grp": "HC", "lat": 69.678775, "lon": 18.770355, "adr": "Åslandvegen 79, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11056594", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyDZMA0", "r": 3}, {"navn": "Eidhaugsvingen 4", "grp": "HP", "lat": 69.676575, "lon": 18.766966, "adr": "Eidhaugsvingen 4, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11056785", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyGeMAK", "r": 4}, {"navn": "Åslandvegen 15 B", "grp": "HP", "lat": 69.675293, "lon": 18.765576, "adr": "Åslandvegen 15 B, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11057721", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyVkMAK", "r": 4}, {"navn": "Eidkjosvegen 27 C", "grp": "HC", "lat": 69.67584, "lon": 18.760195, "adr": "Eidkjosvegen 27 C, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11057920", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyYxMAK", "r": 5}, {"navn": "Eidkjosvegen 30", "grp": "HC", "lat": 69.676304, "lon": 18.754381, "adr": "Eidkjosvegen 30, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11058082", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GybZMAS", "r": 5}, {"navn": "Åslandvegen 43 B", "grp": "HP", "lat": 69.676677, "lon": 18.762819, "adr": "Åslandvegen 43 B, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11058227", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyduMAC", "r": 4}, {"navn": "Midtgårdvegen 23", "grp": "HP", "lat": 69.681383, "lon": 18.771465, "adr": "Midtgårdvegen 23, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11058273", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000GyeeMAC", "r": 1}, {"navn": "Finnsetervegen 59", "grp": "HP", "lat": 69.679397, "lon": 18.768166, "adr": "Finnsetervegen 59, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11058373", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GygGMAS", "r": 2}, {"navn": "Eidkjosvegen 10", "grp": "HC", "lat": 69.675293, "lon": 18.758909, "adr": "Eidkjosvegen 10, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11058488", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gyi7MAC", "r": 5}, {"navn": "Eidkjosvegen 49", "grp": "HC", "lat": 69.676413, "lon": 18.755671, "adr": "Eidkjosvegen 49, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11058562", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyjJMAS", "r": 5}, {"navn": "Midtgårdvegen 32", "grp": "HC", "lat": 69.680286, "lon": 18.772355, "adr": "Midtgårdvegen 32, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11059122", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GysLMAS", "r": 2}, {"navn": "Åslandvegen 59", "grp": "HP", "lat": 69.677838, "lon": 18.7667, "adr": "Åslandvegen 59, 9105 Kvaløya", "area": "Kvaløya", "bnr": "V-11059195", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GytWMAS", "r": 3}];
+var AREAS = ["Kvaløya", "Kvaløysletta"];
+var STORE_KEY = "dorkart_Tobias_30.11.26";
+var SF_BASE = "https://cview.lightning.force.com";
+var SF_OBJECT = "Visit__c";
+var APPT_KEY = "dorkart_appt_Tobias";
+var ICS_ENDPOINT = "https://electi-ics.daniel-kolstad.workers.dev/";
+var GROUPS = {
+"HP": {raw:"#2f9e57", label:"HP"},
+"HC": {raw:"#2f6fe0", label:"HC"},
+"HC Vula": {raw:"#e07d2f", label:"HC Vula"},
+"Kun mobil":{raw:"#6b7683", label:"Kun mobil"}
+};
+function loadDone(){ try{ return new Set(JSON.parse(localStorage.getItem(STORE_KEY)||"[]")); }catch(e){ return new Set(); } }
+function saveDone(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(Array.from(done))); }catch(e){} }
+var done = loadDone();
+function loadAppts(){ try{ return JSON.parse(localStorage.getItem(APPT_KEY)||"{}") || {}; }catch(e){ return {}; } }
+function saveAppts(){ try{ localStorage.setItem(APPT_KEY, JSON.stringify(appts)); }catch(e){} }
+var appts = loadAppts();
+var activeGroups = new Set(Object.keys(GROUPS));
+var area = "alle";
+var showDone = false;
+// Rotasjon (leaflet-rotate): to-finger-rotasjon med dødsone, så en vanlig pinch-zoom ikke vrir kartet ved et uhell.
+var ROT_DEADZONE = 12, ROT_MINDIST = 50, ROT_SNAP = 4;
+function rotNorm(d){ d = d % 360; if(d > 180) d -= 360; if(d <= -180) d += 360; return d; }
+if(L.Map.TouchGestures){
+var __tg = L.Map.TouchGestures.prototype, __tgStart = __tg._onTouchStart, __tgMove = __tg._onTouchMove, __tgEnd = __tg._onTouchEnd;
+L.Map.TouchGestures.include({
+_onTouchStart: function(e){
+this._rotEngaged = false;
+__tgStart.call(this, e);
+if(this._rotating && e.touches && e.touches.length === 2){
+var p1 = this._map.mouseEventToContainerPoint(e.touches[0]), p2 = this._map.mouseEventToContainerPoint(e.touches[1]);
+this._rotStartFlip = (p1.y - p2.y) < 0 ? 180 : 0;
+}
+},
+_onTouchMove: function(e){
+if(this._rotating && !this._rotEngaged && e.touches && e.touches.length === 2){
+var map = this._map, p1 = map.mouseEventToContainerPoint(e.touches[0]), p2 = map.mouseEventToContainerPoint(e.touches[1]), v = p1.subtract(p2);
+var theta = Math.atan(v.x / v.y), d = (theta - this._startTheta) * L.DomUtil.RAD_TO_DEG;
+if(v.y < 0) d += 180;
+d = rotNorm(d - this._rotStartFlip);
+if(Math.abs(d) < ROT_DEADZONE || p1.distanceTo(p2) < ROT_MINDIST){
+this._rotating = false;
+try{ __tgMove.call(this, e); } finally{ this._rotating = true; }
+return;
+}
+// dreiningen starter her, uten hopp: bare vridningen ut over dødsonen følger fingrene
+this._rotEngaged = true;
+this._startTheta = theta - (d - Math.sign(d) * ROT_DEADZONE) * L.DomUtil.DEG_TO_RAD;
+this._startBearing = map.getBearing() + (v.y < 0 ? 180 : 0);
+}
+__tgMove.call(this, e);
+},
+_onTouchEnd: function(e){
+var moved = this._moved, active = this._zooming || this._rotating, map = this._map;
+this._rotEngaged = false;
+if(!moved || !active){
+this._zooming = false; this._rotating = false;
+L.DomEvent.off(document, "touchmove", this._onTouchMove, this).off(document, "touchend touchcancel", this._onTouchEnd, this);
+return;
+}
+__tgEnd.call(this, e);
+if(map._rotate){ var b = rotNorm(map.getBearing()); if(b && Math.abs(b) <= ROT_SNAP) animateBearing(0, 180); }
+}
+});
+}
+var map = L.map("map", {zoomControl:true, tap:true, rotate:true, bearing:0, touchRotate:true, rotateControl:false});
+var compassBtn = document.getElementById("compass"), rotAnim = null, rotGuard = null;
+function animateBearing(target, ms){
+if(!map._rotate) return;
+var b0 = map.getBearing(), d = rotNorm(target - b0), t0 = null;
+if(rotAnim){ cancelAnimationFrame(rotAnim); rotAnim = null; }
+if(rotGuard){ clearTimeout(rotGuard); rotGuard = null; }
+if(!d){ map.setBearing(target); return; }
+function step(ts){
+if(t0 === null) t0 = ts;
+var k = Math.min(1, (ts - t0) / ms), ease = 1 - Math.pow(1 - k, 3);
+map.setBearing(k < 1 ? b0 + d * ease : target);
+rotAnim = k < 1 ? requestAnimationFrame(step) : null;
+}
+rotAnim = requestAnimationFrame(step);
+// vakt: fullfør uansett (requestAnimationFrame står stille i en skjult fane)
+rotGuard = setTimeout(function(){ rotGuard = null; if(rotAnim){ cancelAnimationFrame(rotAnim); rotAnim = null; map.setBearing(target); } }, ms + 250);
+}
+function updateCompass(){
+if(!compassBtn) return;
+var b = map._rotate ? map.getBearing() : 0;
+compassBtn.hidden = Math.abs(rotNorm(b)) <= 0.5;
+var svg = compassBtn.querySelector("svg"); if(svg) svg.style.transform = "rotate(" + b + "deg)";
+}
+if(map._rotate){
+// egne paneler (f.eks. runde-omrissene) skal rotere med kartet
+var __createPane = map.createPane;
+map.createPane = function(name, container){ return __createPane.call(this, name, container || this._rotatePane); };
+// fitBounds-padding (topp-feltet) skal gjelde i skjermretning også når kartet er dreid
+map._getBoundsCenterZoom = function(bounds, options){
+options = options || {};
+bounds = bounds.getBounds ? bounds.getBounds() : L.latLngBounds(bounds);
+var paddingTL = L.point(options.paddingTopLeft || options.padding || [0, 0]), paddingBR = L.point(options.paddingBottomRight || options.padding || [0, 0]);
+var zoom = this.getBoundsZoom(bounds, false, paddingTL.add(paddingBR));
+zoom = (typeof options.maxZoom === "number") ? Math.min(options.maxZoom, zoom) : zoom;
+if(zoom === Infinity) return {center: bounds.getCenter(), zoom: zoom};
+var paddingOffset = paddingBR.subtract(paddingTL).divideBy(2);
+if(this._bearing) paddingOffset = paddingOffset.rotate(-this._bearing);
+var swPoint = this.project(bounds.getSouthWest(), zoom), nePoint = this.project(bounds.getNorthEast(), zoom);
+return {center: this.unproject(swPoint.add(nePoint).divideBy(2).add(paddingOffset), zoom), zoom: zoom};
+};
+map.on("rotate", updateCompass);
+if(compassBtn) compassBtn.addEventListener("click", function(){ animateBearing(0, 260); });
+updateCompass();
+if(L.Browser.touch) setTimeout(function(){
+var seen = false; try{ seen = localStorage.getItem("dorkart_rotatetips") === "1"; localStorage.setItem("dorkart_rotatetips", "1"); }catch(e){}
+if(!seen && typeof toast === "function") toast("Nytt: drei kartet med to fingre. Trykk kompasset nede til venstre for å få nord opp igjen.");
+}, 6500);
+}
+var KV = "https://cache.kartverket.no/v1/wmts/1.0.0/";
+var kvFarge = L.tileLayer(KV+"topo/default/webmercator/{z}/{y}/{x}.png", {maxNativeZoom:18, maxZoom:19, attribution:"© Kartverket"});
+var kvGraa = L.tileLayer(KV+"topograatone/default/webmercator/{z}/{y}/{x}.png", {maxNativeZoom:18, maxZoom:19, attribution:"© Kartverket"});
+kvFarge.addTo(map);
+L.control.layers({"Kartverket farge":kvFarge, "Kartverket gråtone":kvGraa}, null, {position:"topright", collapsed:true}).addTo(map);
+// Grupper dører som deler (nesten) samme koordinat = flere boenheter på samme punkt.
+var __stacks = {};
+DATA.forEach(function(d){
+var key = d.lat.toFixed(5)+","+d.lon.toFixed(5);
+(__stacks[key] = __stacks[key] || []).push(d);
+});
+DATA.forEach(function(d){
+var s = __stacks[d.lat.toFixed(5)+","+d.lon.toFixed(5)];
+d._stack = s; d._stackN = s.length;
+if(s.length > 1){
+var i = s.indexOf(d), ang = (2*Math.PI*i/s.length) - Math.PI/2;
+d._ox = Math.cos(ang); d._oy = Math.sin(ang);
+} else { d._ox = 0; d._oy = 0; }
+});
+var group = L.layerGroup().addTo(map);
+DATA.forEach(function(d){
+var g = GROUPS[d.grp] || GROUPS["Kun mobil"];
+var m = L.circleMarker([d.lat, d.lon], {radius:8, color:"#ffffff", weight:2, fillColor:g.raw, fillOpacity:1});
+m.on("click", function(){ openSheet(d); });
+d._m = m;
+});
+// Vifte ut overlappende markører i pikselrom, så hver boenhet blir en egen prikk på alle zoom-nivåer.
+var STACK_PX = 15;
+function layoutStacks(){
+if(!map._loaded) return;
+DATA.forEach(function(d){
+if(d._stackN > 1){
+try{
+var base = map.latLngToLayerPoint([d.lat, d.lon]);
+d._m.setLatLng(map.layerPointToLatLng(L.point(base.x + d._ox*STACK_PX, base.y + d._oy*STACK_PX)));
+}catch(e){}
+}
+});
+}
+map.on("zoomend", layoutStacks);
+function fitB(b){ var tb=document.querySelector(".topbar"); var th=tb?tb.getBoundingClientRect().height:0; map.fitBounds(b, {paddingTopLeft:[40, th+30+((typeof showRounds!=="undefined" && showRounds && typeof ROUNDS!=="undefined" && ROUNDS.length) ? 36 : 0)], paddingBottomRight:[40,40], maxZoom:16}); }
+function bounds(pred){
+var pts = DATA.filter(pred).map(function(d){ return [d.lat, d.lon]; });
+return pts.length ? L.latLngBounds(pts) : null;
+}
+function visible(d){
+if(!activeGroups.has(d.grp)) return false;
+if(area !== "alle" && d.area !== area) return false;
+if(done.has(d.bnr) && !showDone && !appts[d.bnr]) return false;
+return true;
+}
+function refresh(){
+DATA.forEach(function(d){
+var m = d._m, on = visible(d);
+if(on){
+if(!group.hasLayer(m)) group.addLayer(m);
+if(appts[d.bnr]){ m.setStyle({color:"#e8a90c", weight:3, fillOpacity:1}); m.bringToFront(); }
+else { m.setStyle({color:"#ffffff", fillOpacity: done.has(d.bnr) ? 0.30 : 1, weight: done.has(d.bnr) ? 1 : 2}); }
+} else { if(group.hasLayer(m)) group.removeLayer(m); }
+});
+updateCounts();
+}
+function updateCounts(){
+var rem = 0;
+Object.keys(GROUPS).forEach(function(k){
+var n = DATA.filter(function(d){ return d.grp===k && !done.has(d.bnr) && (area==="alle" || d.area===area); }).length;
+var el = document.getElementById("cnt-"+cssKey(k));
+if(el) el.textContent = n;
+if(activeGroups.has(k)) rem += n;
+});
+document.getElementById("remN").textContent = rem;
+var na = DATA.filter(function(d){ return appts[d.bnr]; }).length;
+var al = document.getElementById("apptline");
+if(na>0){
+al.hidden=false;
+al.innerHTML='<button id="apptZoom">📅 '+na+' avtale'+(na>1?'r':'')+'</button>';
+document.getElementById("apptZoom").onclick=openApptList;
+} else { al.hidden=true; al.innerHTML=""; }
+}
+function cssKey(k){ return k.replace(/[^a-zA-Z]/g,""); }
+// Omraadefaner (bare hvis mer enn ett omraade)
+var tabs = document.getElementById("areatabs");
+function setArea(a, btn){
+area = a;
+tabs.querySelectorAll("button").forEach(function(x){ x.classList.remove("on"); });
+if(btn) btn.classList.add("on");
+var bb = bounds(function(d){ return area==="alle" || d.area===area; });
+if(bb) fitB(bb);
+refresh();
+}
+if(AREAS.length > 1){
+var mk = function(label, val){
+var b=document.createElement("button"); b.textContent=label;
+b.addEventListener("click", function(){ setArea(val, b); });
+tabs.appendChild(b); return b;
+};
+var allBtn = mk("Alle","alle"); allBtn.classList.add("on");
+AREAS.forEach(function(a){ mk(a, a); });
+} else {
+tabs.style.display = "none";
+}
+var chips = document.getElementById("chips");
+Object.keys(GROUPS).forEach(function(k){
+var g = GROUPS[k];
+var c = document.createElement("div"); c.className = "chip";
+c.innerHTML = '<span class="dot" style="background:'+g.raw+'"></span>'+g.label+' <span class="n" id="cnt-'+cssKey(k)+'">0</span>';
+c.addEventListener("click", function(){
+if(activeGroups.has(k)){ activeGroups.delete(k); c.classList.add("off"); }
+else { activeGroups.add(k); c.classList.remove("off"); }
+refresh();
+});
+chips.appendChild(c);
+});
+document.getElementById("showdone").addEventListener("change", function(e){ showDone = e.target.checked; refresh(); });
+var sheet = document.getElementById("sheet"), scrim = document.getElementById("scrim");
+function pad2(n){ return (n<10?"0":"")+n; }
+function fmtWhen(a){ var p=a.date.split("-"); return p[2]+"."+p[1]+"."+p[0].slice(2)+" kl "+a.time; }
+function escH(s){ return (""+s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];}); }
+function apptSorted(){
+var arr=DATA.filter(function(d){ return appts[d.bnr]; }).map(function(d){ return {d:d, a:appts[d.bnr]}; });
+arr.sort(function(x,y){ var kx=x.a.date+"T"+x.a.time, ky=y.a.date+"T"+y.a.time; return kx<ky?-1:(kx>ky?1:0); });
+return arr;
+}
+function openApptList(){
+closeSheet();
+var arr=apptSorted(), body=document.getElementById("apptListBody"), now=Date.now();
+if(!arr.length){ body.innerHTML='<div class="appt-empty">Ingen avtaler ennå.</div>'; }
+else {
+body.innerHTML=arr.map(function(it,i){
+var g=GROUPS[it.d.grp]||GROUPS["Kun mobil"];
+var t=new Date(it.a.date+"T"+it.a.time).getTime();
+var past=(!isNaN(t) && t<now) ? " past" : "";
+return '<button class="appt-item" data-i="'+i+'">'+
+'<span class="appt-dot" style="background:'+g.raw+'"></span>'+
+'<span class="appt-item-main"><span class="appt-item-addr">'+escH(it.d.navn)+'</span>'+
+'<span class="appt-item-sub">'+escH(it.d.adr)+'</span></span>'+
+'<span class="appt-item-when'+past+'">'+fmtWhen(it.a)+'</span></button>';
+}).join("");
+Array.prototype.forEach.call(body.querySelectorAll(".appt-item"), function(btn){
+btn.addEventListener("click", function(){ var it=arr[+btn.getAttribute("data-i")]; goToAppt(it.d); });
+});
+}
+document.getElementById("apptSheet").classList.add("open");
+scrim.classList.add("open");
+}
+function closeApptList(){ document.getElementById("apptSheet").classList.remove("open"); scrim.classList.remove("open"); }
+function goToAppt(d){ closeApptList(); map.setView([d.lat,d.lon], 18, {animate:true}); openSheet(d); }
+// Adressesøk
+function renderSearch(q){
+var box=document.getElementById("searchResults");
+q=(q||"").trim().toLowerCase();
+if(q.length<2){ box.hidden=true; box.innerHTML=""; return; }
+var hits=DATA.filter(function(d){ return (d.navn+" "+d.adr).toLowerCase().indexOf(q)>=0; });
+hits.sort(function(a,b){
+var ai=a.navn.toLowerCase().indexOf(q)===0?0:1, bi=b.navn.toLowerCase().indexOf(q)===0?0:1;
+if(ai!==bi) return ai-bi;
+return a.navn.localeCompare(b.navn,"no");
+});
+hits=hits.slice(0,8);
+if(!hits.length){ box.hidden=false; box.innerHTML='<div class="search-empty">Ingen treff</div>'; return; }
+box.hidden=false;
+box.innerHTML=hits.map(function(d){
+var g=GROUPS[d.grp]||GROUPS["Kun mobil"];
+var ssub = escH(d.adr) + (d._stackN>1 ? ' · Bolig '+escH(d.bol) : '');
+return '<button class="search-item" data-bnr="'+escH(d.bnr)+'"><span class="appt-dot" style="background:'+g.raw+'"></span><span class="search-main"><span class="search-addr">'+escH(d.navn)+'</span><span class="search-sub">'+ssub+'</span></span></button>';
+}).join("");
+Array.prototype.forEach.call(box.querySelectorAll(".search-item"), function(btn){
+btn.addEventListener("click", function(){
+var bnr=btn.getAttribute("data-bnr"), d=null;
+for(var i=0;i<DATA.length;i++){ if(String(DATA[i].bnr)===String(bnr)){ d=DATA[i]; break; } }
+if(d) goToSearchDoor(d);
+});
+});
+}
+function hideSearch(){ var box=document.getElementById("searchResults"); if(box) box.hidden=true; }
+function goToSearchDoor(d){
+hideSearch();
+if(d._m && !group.hasLayer(d._m)) group.addLayer(d._m);
+map.setView([d.lat, d.lon], 18, {animate:true});
+openSheet(d);
+}
+(function(){
+var si=document.getElementById("searchInput"); if(!si) return;
+var sc=document.getElementById("searchClear"), wrap=si.parentNode;
+si.addEventListener("input", function(){ sc.hidden = !si.value; renderSearch(si.value); });
+si.addEventListener("focus", function(){ if(si.value.trim().length>=2) renderSearch(si.value); });
+sc.addEventListener("click", function(){ si.value=""; sc.hidden=true; hideSearch(); si.focus(); });
+document.addEventListener("click", function(e){ if(!wrap.contains(e.target)) hideSearch(); });
+})();
+// Hold Leaflet-kontrollen (lag-velger) under topbaren uansett topbar-høyde
+function fitTopbar(){
+var tb=document.querySelector(".topbar"); if(!tb) return;
+var el=document.querySelector(".leaflet-top.leaflet-right");
+if(el) el.style.marginTop=(tb.getBoundingClientRect().height + 10)+"px";
+}
+window.addEventListener("resize", fitTopbar);
+function icsUri(d,a){
+var dt=a.date.replace(/-/g,""), tm=a.time.replace(":","")+"00", start=dt+"T"+tm;
+var sfurl = d.sfid ? (SF_BASE+"/lightning/r/"+d.sfid+"/view") : "";
+var sum="Besøk: "+d.navn;
+var desc="Electi dørsalg. Besøksnr "+d.bnr+(sfurl?" — "+sfurl:"");
+if(ICS_ENDPOINT){
+return ICS_ENDPOINT+(ICS_ENDPOINT.indexOf("?")>=0?"&":"?")+"start="+start+"&dur=30&uid="+encodeURIComponent(d.bnr+"-"+start)+"&sum="+encodeURIComponent(sum)+"&loc="+encodeURIComponent(d.adr)+"&desc="+encodeURIComponent(desc);
+}
+var hh=parseInt(a.time.slice(0,2),10), mm=parseInt(a.time.slice(3,5),10);
+var em=mm+30, eh=hh+Math.floor(em/60); em=em%60; eh=eh%24;
+var end=dt+"T"+pad2(eh)+pad2(em)+"00";
+var n=new Date(), stamp=n.getUTCFullYear()+pad2(n.getUTCMonth()+1)+pad2(n.getUTCDate())+"T"+pad2(n.getUTCHours())+pad2(n.getUTCMinutes())+pad2(n.getUTCSeconds())+"Z";
+function esc(s){ return (""+s).replace(/([,;\\])/g,"\\$1").replace(/\n/g,"\\n"); }
+var L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Electi//Dorkart//NO","METHOD:PUBLISH","CALSCALE:GREGORIAN","BEGIN:VEVENT",
+"UID:"+d.bnr+"-"+start+"@electi-dorkart","DTSTAMP:"+stamp,"DTSTART:"+start,"DTEND:"+end,
+"SUMMARY:"+esc(sum),"LOCATION:"+esc(d.adr),"DESCRIPTION:"+esc(desc),
+"BEGIN:VALARM","TRIGGER:-PT15M","ACTION:DISPLAY","DESCRIPTION:"+esc("Besøk om 15 min: "+d.navn),"END:VALARM",
+"END:VEVENT","END:VCALENDAR"];
+var ics=L.join("\r\n");
+try{ if(window.__apptBlob) URL.revokeObjectURL(window.__apptBlob); }catch(e){}
+try{ window.__apptBlob = URL.createObjectURL(new Blob([ics], {type:"text/calendar;charset=utf-8"})); return window.__apptBlob; }
+catch(e){ return "data:text/calendar;charset=utf-8,"+encodeURIComponent(ics); }
+}
+function renderAppt(d){
+var box=document.getElementById("sAppt"), a=appts[d.bnr];
+if(a){
+box.className="apptbox has";
+box.innerHTML='<div class="appt-row"><div class="appt-title">📅 Avtale <span class="appt-when">'+fmtWhen(a)+'</span></div></div>'+
+'<div class="appt-actions"><a class="appt-cal" id="aCal" target="_blank" rel="noopener">Legg i kalender</a><button class="appt-open" id="aEdit">Endre</button><button class="appt-del" id="aDel">Fjern avtale</button></div>';
+document.getElementById("aCal").href=icsUri(d,a);
+document.getElementById("aEdit").onclick=function(){ showApptForm(d,a); };
+document.getElementById("aDel").onclick=function(){ delete appts[d.bnr]; saveAppts(); renderAppt(d); refresh(); };
+} else {
+box.className="apptbox";
+box.innerHTML='<div class="appt-row"><div class="appt-title">📅 Avtale</div><button class="appt-open" id="aAdd" style="margin-left:auto">+ Sett tid</button></div>';
+document.getElementById("aAdd").onclick=function(){ showApptForm(d,null); };
+}
+}
+function showApptForm(d,a){
+var box=document.getElementById("sAppt");
+var today=new Date(); var todayStr=today.getFullYear()+"-"+pad2(today.getMonth()+1)+"-"+pad2(today.getDate());
+var dv=a?a.date:todayStr, tv=a?a.time:"17:00";
+box.className="apptbox";
+box.innerHTML='<div class="appt-title">📅 Sett avtale</div>'+
+'<div class="appt-form"><input type="date" id="aDate" value="'+dv+'"><input type="time" id="aTime" value="'+tv+'"></div>'+
+'<div class="appt-actions"><button class="appt-save" id="aSave">Lagre avtale</button><button class="appt-open" id="aCancel">Avbryt</button></div>';
+document.getElementById("aSave").onclick=function(){
+var dd=document.getElementById("aDate").value, tt=document.getElementById("aTime").value;
+if(!dd||!tt) return;
+appts[d.bnr]={date:dd,time:tt}; saveAppts(); renderAppt(d); refresh();
+};
+document.getElementById("aCancel").onclick=function(){ renderAppt(d); };
+}
+var cur = null;
+function openSheet(d){
+cur = d;
+document.getElementById("sAddr").textContent = d.navn;
+document.getElementById("sSub").textContent = d.adr;
+var g = GROUPS[d.grp] || GROUPS["Kun mobil"];
+var badges = '<span class="badge" style="background:'+g.raw+'">'+g.label+'</span>' + '<span class="badge status">'+d.st+'</span>';
+var rr0 = (d.r && typeof roundOf==="function") ? roundOf(d.r) : null;
+if(rr0) badges += '<span class="badge rnd" style="color:'+rr0.c+'">Runde '+d.r+'</span>';
+if(done.has(d.bnr)) badges += '<span class="badge done-badge">Fullført</span>';
+document.getElementById("sBadges").innerHTML = badges;
+if(d.sfid){
+document.getElementById("sMeta").innerHTML = '<a class="sflink" href="' + SF_BASE + '/lightning/r/' + d.sfid + '/view" target="_blank" rel="noopener">Besøksnr ' + d.bnr + ' ↗</a> · Bolig ' + d.bol;
+} else {
+document.getElementById("sMeta").textContent = "Besøksnr " + d.bnr + " · Bolig " + d.bol;
+}
+var stackBox = document.getElementById("sStack");
+if(d._stackN > 1){
+stackBox.hidden = false;
+var sameNavn = d._stack.every(function(s){ return s.navn === d.navn; });
+var sibs = d._stack.slice().sort(function(a,b){ return (""+a.bol).localeCompare(""+b.bol,"no"); });
+stackBox.innerHTML = '<div class="stack-head">🏠 '+d._stackN+' boenheter her</div>' + sibs.map(function(sd){
+var g2 = GROUPS[sd.grp] || GROUPS["Kun mobil"];
+var isCur = String(sd.bnr) === String(d.bnr);
+var chk = done.has(sd.bnr) ? ' <span class="stack-check">✓</span>' : '';
+var primary = (sameNavn ? "" : escH(sd.navn)+" · ") + "Bolig " + escH(sd.bol) + (isCur ? " (denne)" : "") + chk;
+var link = sd.sfid ? '<a class="mini" href="'+SF_BASE+'/lightning/r/'+sd.sfid+'/view" target="_blank" rel="noopener">Besøk ↗</a>' : '';
+return '<button class="stack-item'+(isCur?' cur':'')+'" data-bnr="'+escH(sd.bnr)+'">'+
+'<span class="appt-dot" style="background:'+g2.raw+'"></span>'+
+'<span class="stack-main"><span class="stack-bol">'+primary+'</span>'+
+'<span class="stack-sub">'+escH(sd.grp)+' · '+escH(sd.st)+'</span></span>'+link+'</button>';
+}).join("");
+Array.prototype.forEach.call(stackBox.querySelectorAll(".stack-item"), function(btn){
+btn.addEventListener("click", function(ev){
+if(ev.target.closest("a")) return;
+var bnr = btn.getAttribute("data-bnr"), nd = null;
+for(var i=0;i<DATA.length;i++){ if(String(DATA[i].bnr)===String(bnr)){ nd = DATA[i]; break; } }
+if(nd && !(cur && String(nd.bnr)===String(cur.bnr))) openSheet(nd);
+});
+});
+} else { stackBox.hidden = true; stackBox.innerHTML = ""; }
+renderAppt(d);
+document.getElementById("sNav").href = "https://www.google.com/maps/dir/?api=1&destination=" + d.lat + "," + d.lon;
+var db = document.getElementById("sDone");
+if(done.has(d.bnr)){ db.textContent = "Angre"; db.className = "btn-undo"; }
+else { db.textContent = "Ferdig – fjern"; db.className = "btn-done"; }
+sheet.classList.add("open"); scrim.classList.add("open");
+}
+function closeSheet(){ sheet.classList.remove("open"); scrim.classList.remove("open"); cur = null; }
+document.getElementById("sheetClose").addEventListener("click", closeSheet);
+document.getElementById("apptClose").addEventListener("click", closeApptList);
+scrim.addEventListener("click", function(){ closeSheet(); closeApptList(); });
+document.getElementById("sDone").addEventListener("click", function(){
+if(!cur) return;
+if(done.has(cur.bnr)) done.delete(cur.bnr); else done.add(cur.bnr);
+saveDone(); refresh(); closeSheet();
+});
+// Min posisjon (GPS)
+var meDot=null, meCirc=null, locBtn=document.getElementById("locate");
+var toastEl=document.getElementById("toast"), toastT=null;
+function toast(msg){ toastEl.textContent=msg; toastEl.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(function(){ toastEl.classList.remove("show"); }, 4500); }
+locBtn.addEventListener("click", function(){
+if(!navigator.geolocation){ toast("Nettleseren støtter ikke posisjon."); return; }
+if(meDot){ map.setView(meDot.getLatLng(), Math.max(map.getZoom(), 17)); return; }
+toast("Henter posisjon …");
+navigator.geolocation.watchPosition(function(pos){
+var ll=[pos.coords.latitude, pos.coords.longitude], acc=pos.coords.accuracy || 30;
+if(!meDot){
+meCirc = L.circle(ll, {radius:acc, color:"#ff2d78", weight:1, fillColor:"#ff2d78", fillOpacity:0.12, interactive:false}).addTo(map);
+meDot = L.marker(ll, {icon:L.divIcon({className:"me-icon", html:'<div class="me-pulse"></div><div class="me-core"></div>', iconSize:[20,20], iconAnchor:[10,10]}), interactive:false, keyboard:false, zIndexOffset:1000}).addTo(map);
+map.setView(ll, 17); locBtn.classList.add("on"); toastEl.classList.remove("show");
+} else { meDot.setLatLng(ll); meCirc.setLatLng(ll).setRadius(acc); }
+}, function(err){
+if(err && err.code===1) toast("Posisjon avslått – tillat posisjon for denne siden i nettleseren.");
+else toast("Fikk ikke posisjon. Krever https-lenke og at GPS er på.");
+}, {enableHighAccuracy:true, maximumAge:4000, timeout:20000});
+});
+// Runder: én runde per salgsdag (balansert på HP/HC/HC Vula, kun mobil i tillegg). Tapp et nummer = dagens runde.
+var ROUNDS = [{"n":1,"c":"#000089","s":40,"m":0,"h":[[[69.682241,18.770195],[69.683005,18.77046],[69.683093,18.770628],[69.683152,18.77088],[69.683433,18.772114],[69.683453,18.772411],[69.683433,18.772708],[69.682229,18.783758],[69.68217,18.78401],[69.682082,18.784178],[69.681978,18.784237],[69.681874,18.784178],[69.681786,18.78401],[69.681727,18.783758],[69.680875,18.772885],[69.681148,18.771782],[69.681196,18.771811],[69.681369,18.770924],[69.681472,18.771085],[69.681558,18.771043],[69.68181,18.771169],[69.681872,18.770842],[69.681985,18.770733]]],"b":[[69.683453,18.772411]],"g":["Midtgårdvegen","Langeidvegen","Mikkelmyra"]},{"n":2,"c":"#7b2cbf","s":40,"m":0,"h":[[[69.679146,18.767869],[69.679258,18.767213],[69.679346,18.767045],[69.67945,18.766986],[69.679599,18.767053],[69.681993,18.769339],[69.682159,18.769624],[69.682218,18.769876],[69.682236,18.770204],[69.681985,18.770733],[69.681872,18.770842],[69.68181,18.771169],[69.681558,18.771043],[69.681472,18.771085],[69.681369,18.770924],[69.681196,18.771811],[69.681148,18.771782],[69.680851,18.772983],[69.680105,18.77359],[69.679242,18.773319],[69.679143,18.773105],[69.679133,18.772015],[69.678944,18.771781],[69.678881,18.771172],[69.678993,18.77065],[69.678967,18.769799],[69.679247,18.769948],[69.67927,18.768846],[69.679068,18.768657]]],"b":[[69.682236,18.770204]],"g":["Finnsetervegen","Midtgårdvegen"]},{"n":3,"c":"#0b7285","s":29,"m":0,"h":[[[69.677311,18.764455],[69.677907,18.765638],[69.678731,18.767499],[69.678662,18.768276],[69.67927,18.768846],[69.679247,18.769948],[69.678967,18.769799],[69.678993,18.77065],[69.678771,18.771488],[69.678792,18.771595],[69.679133,18.772015],[69.679143,18.773098],[69.679036,18.773349],[69.678286,18.773835],[69.678182,18.773776],[69.677541,18.772771],[69.676277,18.769512],[69.676218,18.76926],[69.676167,18.768676],[69.676434,18.767926],[69.676514,18.76796],[69.676892,18.767451],[69.677022,18.767478],[69.677061,18.767342],[69.677132,18.766602],[69.676922,18.766011],[69.676836,18.766011],[69.676634,18.76515],[69.676789,18.764854],[69.677001,18.765194]],[[69.676025,18.767053],[69.67603,18.76654],[69.676123,18.766217],[69.676431,18.766843],[69.676386,18.767689]]],"b":[[69.67927,18.768846]],"g":["Åslandvegen","Midtgårdvegen","Eidvegen"]},{"n":4,"c":"#a61e4d","s":32,"m":0,"h":[[[69.676668,18.761338],[69.676756,18.761506],[69.676815,18.761758],[69.677311,18.764455],[69.677001,18.765194],[69.676726,18.764753],[69.676646,18.764898],[69.676621,18.765093],[69.676836,18.766011],[69.676922,18.766011],[69.677132,18.766602],[69.677117,18.766753],[69.677066,18.766974],[69.676679,18.767683],[69.676513,18.76796],[69.676434,18.767926],[69.676287,18.768338],[69.676176,18.768524],[69.676072,18.768583],[69.675695,18.768269],[69.675607,18.768101],[69.674929,18.766224],[69.674039,18.762913],[69.67398,18.762661],[69.67396,18.762364],[69.674262,18.759379],[69.674321,18.759127],[69.674409,18.758959],[69.674513,18.7589],[69.674903,18.759291],[69.674984,18.759966],[69.675266,18.760351],[69.675305,18.760599],[69.675581,18.760997],[69.67579,18.760812],[69.676108,18.760688]]],"b":[[69.677311,18.764455]],"g":["Åslandvegen","Eidhaugsvingen","Eidkjosvegen"]},{"n":5,"c":"#343a40","s":30,"m":0,"h":[[[69.674125,18.760054],[69.673828,18.759889],[69.67374,18.759721],[69.673681,18.759469],[69.673661,18.759172],[69.673681,18.758875],[69.676364,18.742128],[69.676423,18.741876],[69.676511,18.741708],[69.676615,18.741649],[69.677131,18.741755],[69.677219,18.741923],[69.677278,18.742175],[69.677298,18.742472],[69.67686,18.754979],[69.6766,18.757678],[69.676039,18.760715],[69.67568,18.76091],[69.675422,18.760768],[69.675305,18.760599],[69.675266,18.760351],[69.674984,18.759966],[69.674834,18.758718],[69.674337,18.758348],[69.674179,18.759833]],[[69.67077,18.744379],[69.670858,18.744547],[69.670917,18.744799],[69.670937,18.745096],[69.670917,18.745393],[69.670858,18.745645],[69.67077,18.745813],[69.6703,18.746169],[69.670196,18.74611],[69.670108,18.745942],[69.670049,18.74569],[69.670029,18.745393],[69.670049,18.745096],[69.670108,18.744844],[69.670196,18.744676],[69.670562,18.744379],[69.670666,18.74432]]],"b":[[69.677298,18.742472],[69.670937,18.745096]],"g":["Eidkjosvegen","Jensvollvegen","Eidvegen"]}];
+var RUNDER_KEY = APPT_KEY.replace("dorkart_appt_", "dorkart_runder_");
+var roundLayer = L.layerGroup(), roundPolys = {}, roundBadges = {};
+var showRounds = true, focusRound = 0, tipTimer = null;
+try{ if(localStorage.getItem(RUNDER_KEY)==="0") showRounds = false; focusRound = parseInt(localStorage.getItem(RUNDER_KEY+"_fokus")||"0",10) || 0; }catch(e){}
+function roundOf(n){ for(var i=0;i<ROUNDS.length;i++){ if(ROUNDS[i].n===n) return ROUNDS[i]; } return null; }
+if(!roundOf(focusRound)) focusRound = 0;
+function roundBounds(n){ return bounds(function(d){ return d.r===n; }); }
+function applyRounds(){
+if(ROUNDS.length && showRounds){ if(!map.hasLayer(roundLayer)) roundLayer.addTo(map); }
+else if(map.hasLayer(roundLayer)) map.removeLayer(roundLayer);
+}
+function applyFocus(){
+var f = (ROUNDS.length && showRounds && focusRound) ? focusRound : 0;
+DATA.forEach(function(d){ if(!d._m) return; if(f && d.r!==f) d._m.setStyle({fillOpacity:0.2, opacity:0.35}); else d._m.setStyle({opacity:1}); });
+Object.keys(roundPolys).forEach(function(k){ var on = !f || +k===f; roundPolys[k].forEach(function(p){ p.setStyle({opacity: on ? 0.9 : 0.25, fillOpacity: on ? (f ? 0.13 : 0.08) : 0.02}); }); });
+Object.keys(roundBadges).forEach(function(k){ roundBadges[k].forEach(function(b){ var el = b.getElement ? b.getElement() : null, inner = el ? el.querySelector(".rbadge") : null; if(inner){ inner.classList.toggle("focus", +k===f); inner.style.opacity = (!f || +k===f) ? "1" : "0.55"; } }); });
+var rs = document.getElementById("remRound");
+if(f){ document.getElementById("remN").textContent = DATA.filter(function(d){ return d.r===f && activeGroups.has(d.grp) && !done.has(d.bnr); }).length; if(rs) rs.textContent = " i runde "+f; }
+else if(rs) rs.textContent = "";
+}
+var refresh0 = refresh;
+refresh = function(){ refresh0(); applyFocus(); };
+function setFocus(n){
+focusRound = n; if(tipTimer){ clearTimeout(tipTimer); tipTimer = null; } try{ localStorage.setItem(RUNDER_KEY+"_fokus", String(n)); }catch(e){}
+refresh();
+if(n){ var r = roundOf(n), bb = roundBounds(n); if(bb) fitB(bb); toast("Runde "+n+" valgt: "+r.s+" HP/HC/Vula"+(r.m ? " + "+r.m+" kun mobil" : "")+". Trykk nummeret igjen for å se alle runder."); }
+else { var ab = bounds(function(d){ return !!d.r; }); if(ab) fitB(ab); toast("Alle runder vises."); }
+}
+if(ROUNDS.length){
+map.createPane("rounds"); map.getPane("rounds").style.zIndex = 350;
+ROUNDS.forEach(function(r){
+r.h.forEach(function(poly){ var p = L.polygon(poly, {pane:"rounds", color:r.c, weight:3, opacity:0.9, fillColor:r.c, fillOpacity:0.08, interactive:false}).addTo(roundLayer); (roundPolys[r.n] = roundPolys[r.n] || []).push(p); });
+r.b.forEach(function(pt){
+var bm = L.marker(pt, {icon:L.divIcon({className:"rbadge-icon", html:'<div class="rbadge" style="background:'+r.c+'">'+r.n+'</div>', iconSize:[28,28], iconAnchor:[14,31]}), keyboard:false, zIndexOffset:500, title:"Runde "+r.n});
+bm.on("click", function(){ setFocus(focusRound===r.n ? 0 : r.n); });
+bm.addTo(roundLayer); (roundBadges[r.n] = roundBadges[r.n] || []).push(bm);
+});
+});
+document.getElementById("roundsToggle").hidden = false;
+var rcb = document.getElementById("showrounds"); rcb.checked = showRounds;
+rcb.addEventListener("change", function(e){ showRounds = e.target.checked; try{ localStorage.setItem(RUNDER_KEY, showRounds ? "1" : "0"); }catch(err){} applyRounds(); refresh(); });
+}
+applyRounds();
+if(ROUNDS.length && showRounds){
+var seen = false; try{ seen = localStorage.getItem(RUNDER_KEY+"_tips")==="1"; localStorage.setItem(RUNDER_KEY+"_tips","1"); }catch(e){}
+if(!seen) tipTimer = setTimeout(function(){ tipTimer = null; toast("Én runde per salgsdag. Trykk et rundenummer for å velge dagens runde."); }, 1500);
+}
+var all = (ROUNDS.length && showRounds && focusRound ? roundBounds(focusRound) : null) || (ROUNDS.length ? bounds(function(d){ return !!d.r; }) : null) || bounds(function(){ return true; });
+if(all) fitB(all);
+refresh();
+layoutStacks(); setTimeout(layoutStacks, 300);
+fitTopbar(); window.addEventListener("load", fitTopbar); setTimeout(fitTopbar, 400);
+</script>
+</body>
+</html>
