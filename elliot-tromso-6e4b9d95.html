@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Dørkart Elliot 30.11.26</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://electi1.github.io/dorkart/leaflet-rotate.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap">
+<style>
+:root{
+--hp:#2f9e57; --hc:#2f6fe0; --vula:#e07d2f; --mobil:#6b7683;
+--electi:#000089; --electi-dark:#000063; --electi-tint:#ecedf7;
+--bg:#ffffff; --ink:#12181f; --muted:#5c6773; --line:#e4e8ee;
+--shadow:0 6px 24px rgba(10,20,40,.18);
+--font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+--font-display: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0; height:100%; font-family:var(--font); color:var(--ink); background:var(--bg);}
+#map{position:absolute; inset:0; z-index:0;}
+.topbar{ position:absolute; top:0; left:0; right:0; z-index:1000; }
+.brandbar{
+background:var(--electi); color:#fff;
+padding:calc(env(safe-area-inset-top,0) + 9px) 13px 9px;
+display:flex; align-items:center; justify-content:space-between; gap:10px;
+box-shadow:0 2px 12px rgba(0,0,90,.30);
+}
+.controls{
+background:rgba(255,255,255,.96); backdrop-filter:saturate(1.4) blur(6px);
+border-bottom:1px solid var(--line);
+padding:8px 12px;
+}
+.brand{display:flex; align-items:center; gap:11px; min-width:0;}
+.brand .logo{height:38px; width:auto; flex:none; display:block;}
+.brand .vr{width:1px; align-self:stretch; background:rgba(255,255,255,.28); margin:4px 0;}
+.brandtext{min-width:0; display:flex; flex-direction:column; justify-content:center;}
+.title{font-family:var(--font-display); font-weight:700; font-size:15.5px; letter-spacing:.2px; color:#fff; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.brandtext .date{font-size:11.5px; color:rgba(255,255,255,.72); font-weight:600; letter-spacing:.4px;}
+.remaining{font-family:var(--font-display); font-size:12px; font-weight:700; color:var(--electi); background:#fff; white-space:nowrap; padding:6px 12px; border-radius:999px; letter-spacing:.2px; box-shadow:0 1px 6px rgba(0,0,50,.30);}
+.remaining b{font-size:14px; font-weight:800; margin-right:1px;}
+.areatabs{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;}
+.areatabs button{
+flex:1 1 auto; min-width:70px; padding:8px 8px; font-size:13px; font-weight:600; font-family:inherit;
+border:1px solid var(--line); background:#f3f5f8; color:var(--muted);
+border-radius:9px; cursor:pointer;
+}
+.areatabs button.on{background:var(--electi); color:#fff; border-color:var(--electi);}
+.chips{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;}
+.chip{
+display:inline-flex; align-items:center; gap:6px;
+padding:6px 10px; border-radius:999px; font-size:12.5px; font-weight:600;
+border:1.5px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; user-select:none;
+}
+.chip .dot{width:11px; height:11px; border-radius:50%; flex:none;}
+.chip .n{color:var(--muted); font-weight:600;}
+.chip.off{opacity:.4; text-decoration:line-through;}
+.showdone{margin-top:8px; display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--muted);}
+.showdone input{width:17px; height:17px;}
+.searchwrap{position:relative; margin-top:8px;}
+.searchwrap input{width:100%; font:inherit; font-size:15px; padding:11px 36px 11px 12px; border:1.5px solid var(--line); border-radius:10px; background:#fff; color:var(--ink);}
+.searchwrap input::placeholder{color:var(--muted);}
+.searchwrap input:focus{outline:none; border-color:var(--electi);}
+.search-clear{position:absolute; top:9px; right:6px; border:none; background:none; font-size:19px; color:var(--muted); cursor:pointer; line-height:1; padding:6px 8px;}
+.searchresults{position:absolute; top:calc(100% + 5px); left:0; right:0; background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); z-index:1400; max-height:min(52vh,340px); overflow-y:auto; -webkit-overflow-scrolling:touch;}
+.search-item{display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:#fff; border:none; border-bottom:1px solid var(--line); padding:11px 12px; cursor:pointer; font:inherit;}
+.search-item:last-child{border-bottom:none;}
+.search-item:active{background:#f5f7fb;}
+.search-main{display:flex; flex-direction:column; min-width:0;}
+.search-addr{font-weight:700; font-size:14.5px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.search-sub{font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.search-empty{padding:12px; color:var(--muted); font-size:13.5px;}
+.sheet{
+position:absolute; left:0; right:0; bottom:0; z-index:1200;
+background:#fff; border-radius:18px 18px 0 0; box-shadow:var(--shadow);
+padding:16px 16px calc(env(safe-area-inset-bottom,0) + 16px);
+transform:translateY(120%); transition:transform .22s ease; max-width:640px; margin:0 auto;
+}
+.sheet.open{transform:translateY(0);}
+.sheet .grab{width:40px; height:4px; border-radius:3px; background:#d7dde5; margin:0 auto 12px;}
+.sheet .addr{font-family:var(--font-display); font-size:19px; font-weight:700; line-height:1.25;}
+.sheet .sub{font-size:13.5px; color:var(--muted); margin-top:3px;}
+.badges{display:flex; gap:7px; flex-wrap:wrap; margin:12px 0 4px;}
+.badge{font-size:12.5px; font-weight:700; color:#fff; padding:4px 10px; border-radius:999px;}
+.badge.status{background:#eef1f5; color:var(--ink);}
+.sheet .meta{font-size:13px; color:var(--muted); margin-top:8px;}
+.actions{display:flex; gap:10px; margin-top:16px;}
+.actions a, .actions button{
+flex:1; text-align:center; padding:14px 8px; border-radius:12px;
+font-size:15px; font-weight:700; font-family:inherit; cursor:pointer; border:none; text-decoration:none;
+}
+.btn-nav{background:var(--electi); color:#fff;}
+.btn-done{background:var(--ink); color:#fff;}
+.btn-undo{background:#f3f5f8; color:var(--ink); border:1px solid var(--line);}
+.sheet .close{position:absolute; top:12px; right:14px; font-size:22px; color:var(--muted); background:none; border:none; cursor:pointer; line-height:1;}
+.scrim{position:absolute; inset:0; background:rgba(10,20,40,.28); z-index:1150; opacity:0; pointer-events:none; transition:opacity .2s;}
+.scrim.open{opacity:1; pointer-events:auto;}
+.leaflet-top.leaflet-right{margin-top:172px;}
+.done-badge{background:#eef1f5; color:var(--muted);}
+.meta a.sflink{color:var(--electi); font-weight:700; text-decoration:none;}
+.meta a.mini{color:var(--electi); font-weight:700; text-decoration:none; white-space:nowrap;}
+.stackbox{margin-top:12px; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:#fff;}
+.stack-head{font-size:12.5px; font-weight:700; color:var(--electi); background:var(--electi-tint); padding:9px 12px;}
+.stack-item{display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:#fff; border:none; border-top:1px solid var(--line); padding:11px 12px; cursor:pointer; font:inherit;}
+.stack-item:active{background:#f5f7fb;}
+.stack-item.cur{background:#f3f5fb; cursor:default;}
+.stack-main{display:flex; flex-direction:column; min-width:0; flex:1;}
+.stack-bol{font-weight:700; font-size:14px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.stack-sub{font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.stack-item .mini{flex:none;}
+.stack-check{color:var(--hp); font-weight:800;}
+.apptbox{margin-top:12px; border:1px solid var(--line); border-radius:12px; padding:11px 12px; background:#f8f9fc;}
+.apptbox.has{background:#fff7e6; border-color:#f0d488;}
+.appt-row{display:flex; align-items:center; gap:8px;}
+.appt-title{font-weight:700; font-size:14px; display:flex; align-items:center; gap:7px;}
+.appt-when{font-family:var(--font-display); font-weight:800; color:#8a6d1a;}
+.appt-form{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
+.appt-form input{font:inherit; padding:10px 11px; border:1px solid var(--line); border-radius:9px; flex:1 1 130px; min-width:120px; background:#fff;}
+.appt-actions{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
+.appt-actions button, .appt-actions a{font:inherit; font-weight:700; font-size:13.5px; padding:10px 13px; border-radius:9px; cursor:pointer; border:none; text-decoration:none; text-align:center;}
+.appt-save{background:var(--electi); color:#fff;}
+.appt-cal{background:#e8a90c; color:#3a2c00;}
+.appt-open{background:#eef1f6; color:var(--electi);}
+.appt-del{background:#eef1f6; color:#b3261e;}
+.apptline{margin-top:9px;}
+.apptline button{font:inherit; font-weight:700; font-size:12.5px; color:#8a6d1a; background:#fff7e6; border:1px solid #f0d488; border-radius:999px; padding:6px 12px; cursor:pointer;}
+.apptsheet{max-height:min(72vh, 540px); display:flex; flex-direction:column;}
+.apptsheet .apptsheet-title{font-family:var(--font-display); font-size:19px; font-weight:800; color:var(--electi);}
+.apptsheet .apptsheet-hint{font-size:12.5px; color:var(--muted); margin:2px 0 10px;}
+.appt-list{flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; margin:0 -2px; padding:2px 2px 0;}
+.appt-item{display:flex; align-items:center; gap:11px; width:100%; text-align:left; background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 13px; margin-bottom:9px; cursor:pointer; font:inherit;}
+.appt-item:active{background:#f5f7fb;}
+.appt-dot{width:13px; height:13px; border-radius:50%; flex:none; box-shadow:0 0 0 2px #fff, 0 0 0 3px rgba(0,0,0,.10);}
+.appt-item-main{display:flex; flex-direction:column; min-width:0; flex:1;}
+.appt-item-addr{font-weight:700; font-size:15px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.appt-item-sub{font-size:12.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.appt-item-when{font-family:var(--font-display); font-weight:800; font-size:13px; color:#8a6d1a; background:#fff7e6; border:1px solid #f0d488; border-radius:999px; padding:5px 10px; flex:none; white-space:nowrap;}
+.appt-item-when.past{color:var(--muted); background:#eef1f5; border-color:var(--line);}
+.appt-empty{color:var(--muted); font-size:14px; padding:10px 2px;}
+.locate{
+position:absolute; right:12px; bottom:calc(env(safe-area-inset-bottom,0) + 40px); z-index:1100;
+width:48px; height:48px; border-radius:50%; border:1px solid var(--line);
+background:#fff; color:var(--electi); box-shadow:var(--shadow); cursor:pointer;
+display:flex; align-items:center; justify-content:center; padding:0;
+}
+.locate.on{background:var(--electi); color:#fff; border-color:var(--electi);}
+.toast{
+position:absolute; left:50%; transform:translateX(-50%);
+bottom:calc(env(safe-area-inset-bottom,0) + 100px); z-index:1300;
+background:rgba(18,24,31,.92); color:#fff; font-size:13px; font-weight:600;
+padding:10px 14px; border-radius:10px; max-width:80%; text-align:center;
+opacity:0; pointer-events:none; transition:opacity .2s;
+}
+.toast.show{opacity:1;}
+.me-icon{background:transparent!important; border:0!important;}
+.me-core{position:absolute; left:50%; top:50%; width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:50%; background:#ff2d78; border:3px solid #fff; box-shadow:0 1px 5px rgba(0,0,0,.5); box-sizing:border-box;}
+.me-pulse{position:absolute; left:50%; top:50%; width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:50%; background:#ff2d78; opacity:.55; animation:mepulse 1.8s ease-out infinite;}
+@keyframes mepulse{0%{transform:scale(1); opacity:.55;} 70%{transform:scale(3.4); opacity:0;} 100%{transform:scale(3.4); opacity:0;}}
+.togglerow{display:flex; gap:18px; flex-wrap:wrap; align-items:center;}
+#roundsToggle[hidden]{display:none!important;}
+.rbadge-icon{background:transparent!important; border:0!important;}
+.rbadge{width:28px; height:28px; border-radius:50%; color:#fff; font-family:var(--font-display); font-weight:800; font-size:13px; line-height:23px; text-align:center; border:2.5px solid #fff; box-shadow:0 1px 6px rgba(0,0,0,.45); box-sizing:border-box; cursor:pointer; transition:transform .15s;}
+.rbadge.focus{transform:scale(1.25); box-shadow:0 0 0 3px rgba(255,255,255,.95), 0 2px 10px rgba(0,0,0,.55);}
+.badge.rnd{background:#fff; border:2px solid currentColor; padding:2px 9px;}
+.compass{position:absolute; left:12px; bottom:calc(env(safe-area-inset-bottom,0) + 40px); z-index:1100; width:48px; height:48px; border-radius:50%; border:1px solid var(--line); background:#fff; color:var(--electi); box-shadow:var(--shadow); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0;}
+.compass[hidden]{display:none!important;}
+.compass svg{display:block; transform-origin:50% 50%;}
+.compass:active{background:var(--electi-tint);}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="topbar">
+<div class="brandbar">
+<div class="brand">
+<img class="logo" src="https://electi1.github.io/dorkart/electi_logo_white.png" alt="Electi Business Partner">
+<div class="vr"></div>
+<div class="brandtext">
+<div class="title">Elliot</div>
+<div class="date">30.11.26</div>
+</div>
+</div>
+<div class="remaining"><b id="remN">0</b> igjen<span id="remRound"></span></div>
+</div>
+<div class="controls">
+<div class="areatabs" id="areatabs"></div>
+<div class="chips" id="chips"></div>
+<div class="searchwrap">
+<input id="searchInput" type="text" inputmode="search" autocomplete="off" placeholder="Søk adresse…">
+<button class="search-clear" id="searchClear" hidden aria-label="Tøm søk">×</button>
+<div class="searchresults" id="searchResults" hidden></div>
+</div>
+<div class="togglerow"><label class="showdone"><input type="checkbox" id="showdone"> Vis fullførte dører</label><label class="showdone" id="roundsToggle" hidden><input type="checkbox" id="showrounds" checked> Vis runder</label></div>
+<div class="apptline" id="apptline" hidden></div>
+</div>
+</div>
+<button class="locate" id="locate" title="Min posisjon" aria-label="Min posisjon">
+<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
+</button>
+<button class="compass" id="compass" hidden title="Nord opp" aria-label="Nord opp"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="10.3" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".28"/><path d="M12 2.4 L15.4 12 L8.6 12 Z" fill="#e0352b"/><path d="M12 21.6 L8.6 12 L15.4 12 Z" fill="currentColor" opacity=".55"/></svg></button>
+<div class="toast" id="toast"></div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet">
+<div class="grab"></div>
+<button class="close" id="sheetClose">×</button>
+<div class="addr" id="sAddr"></div>
+<div class="sub" id="sSub"></div>
+<div class="badges" id="sBadges"></div>
+<div class="meta" id="sMeta"></div>
+<div class="stackbox" id="sStack" hidden></div>
+<div class="apptbox" id="sAppt"></div>
+<div class="actions">
+<a class="btn-nav" id="sNav" target="_blank" rel="noopener">Naviger</a>
+<button class="btn-done" id="sDone"></button>
+</div>
+</div>
+<div class="sheet apptsheet" id="apptSheet">
+<div class="grab"></div>
+<button class="close" id="apptClose">×</button>
+<div class="apptsheet-title">📅 Avtaler</div>
+<div class="apptsheet-hint">Sortert etter tid — trykk en avtale for å gå til døra</div>
+<div class="appt-list" id="apptListBody"></div>
+</div>
+<script>
+var DATA = [{"navn": "Dortheavegen 2", "grp": "HP", "lat": 69.53789, "lon": 19.63841, "adr": "Dortheavegen 2, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11028218", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GqijMAC", "r": 3}, {"navn": "Skarmokkvegen 184", "grp": "HP", "lat": 69.55618, "lon": 19.66229, "adr": "Skarmokkvegen 184, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11028258", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GqjNMAS", "r": 4}, {"navn": "Jøvikvegen 1273", "grp": "HC", "lat": 69.58535, "lon": 19.75848, "adr": "Jøvikvegen 1273, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11028351", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GqksMAC", "r": 5}, {"navn": "Jøvikvegen 1709", "grp": "HP", "lat": 69.60796, "lon": 19.76746, "adr": "Jøvikvegen 1709, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11028570", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GqoPMAS", "r": 5}, {"navn": "Lakselvbuktvegen 655", "grp": "HP", "lat": 69.4374, "lon": 19.64712, "adr": "Lakselvbuktvegen 655, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11028622", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GqpFMAS", "r": 2}, {"navn": "Stordalstrandvegen 60", "grp": "HC Vula", "lat": 69.53685, "lon": 19.63996, "adr": "Stordalstrandvegen 60, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11028879", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GqtOMAS", "r": 3}, {"navn": "Sørstraumvegen 486", "grp": "HP", "lat": 69.39844, "lon": 19.52103, "adr": "Sørstraumvegen 486, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11029022", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GqvhMAC", "r": 1}, {"navn": "Sørstraumvegen 477", "grp": "HP", "lat": 69.39772, "lon": 19.52047, "adr": "Sørstraumvegen 477, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11029049", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gqw8MAC", "r": 1}, {"navn": "Jøvikvegen 2137", "grp": "HP", "lat": 69.59945, "lon": 19.85189, "adr": "Jøvikvegen 2137, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11029620", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gr5LMAS", "r": 5}, {"navn": "Skarmokkvegen 196", "grp": "HP", "lat": 69.55714, "lon": 19.66489, "adr": "Skarmokkvegen 196, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11029630", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gr5VMAS", "r": 4}, {"navn": "Jøvikvegen 1313", "grp": "HP", "lat": 69.58901, "lon": 19.7599, "adr": "Jøvikvegen 1313, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11029778", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gr7tMAC", "r": 5}, {"navn": "Skarmokkvegen 278", "grp": "HP", "lat": 69.56286, "lon": 19.67831, "adr": "Skarmokkvegen 278, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11029869", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gr9MMAS", "r": 4}, {"navn": "Jøvikvegen 1925", "grp": "HC", "lat": 69.60449, "lon": 19.80824, "adr": "Jøvikvegen 1925, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11030054", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrCLMA0", "r": 5}, {"navn": "Lakselvbuktvegen 435", "grp": "HC", "lat": 69.42006, "lon": 19.66463, "adr": "Lakselvbuktvegen 435, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11030475", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrJ8MAK", "r": 2}, {"navn": "Djupenvegen 56", "grp": "HP", "lat": 69.40291, "lon": 19.64623, "adr": "Djupenvegen 56, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11030539", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrKAMA0", "r": 1}, {"navn": "Skarmokkvegen 496", "grp": "HP", "lat": 69.5799, "lon": 19.6904, "adr": "Skarmokkvegen 496, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11030549", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrKKMA0", "r": 4}, {"navn": "Jøvikvegen 1491", "grp": "HC", "lat": 69.60191, "lon": 19.73894, "adr": "Jøvikvegen 1491, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11030960", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrQxMAK", "r": 5}, {"navn": "Stordalstrandvegen 1011", "grp": "HP", "lat": 69.46404, "lon": 19.63425, "adr": "Stordalstrandvegen 1011, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11031027", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrS2MAK", "r": 2}, {"navn": "Stordalstrandvegen 135", "grp": "HC", "lat": 69.53011, "lon": 19.63682, "adr": "Stordalstrandvegen 135, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11031099", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrTCMA0", "r": 3}, {"navn": "Stordalstrandvegen 649", "grp": "HP", "lat": 69.48954, "lon": 19.65541, "adr": "Stordalstrandvegen 649, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11031135", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrTmMAK", "r": 3}, {"navn": "Stordalstrandvegen 669", "grp": "HP", "lat": 69.48914, "lon": 19.6611, "adr": "Stordalstrandvegen 669, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11031146", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrTxMAK", "r": 3}, {"navn": "Stordalstrandvegen 1431", "grp": "HC", "lat": 69.43746, "lon": 19.56087, "adr": "Stordalstrandvegen 1431, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11031153", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrU4MAK", "r": 2}, {"navn": "Lakselvbuktvegen 625", "grp": "Kun mobil", "lat": 69.43588, "lon": 19.64644, "adr": "Lakselvbuktvegen 625, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11031329", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrWuMAK", "r": 2}, {"navn": "Stordalstrandvegen 1393", "grp": "Kun mobil", "lat": 69.43951, "lon": 19.56819, "adr": "Stordalstrandvegen 1393, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11031349", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrXEMA0", "r": 2}, {"navn": "Skarmokkvegen 656", "grp": "Kun mobil", "lat": 69.59388, "lon": 19.70286, "adr": "Skarmokkvegen 656, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11031375", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrXeMAK", "r": 5}, {"navn": "Stordalstrandvegen 1405", "grp": "Kun mobil", "lat": 69.43891, "lon": 19.56655, "adr": "Stordalstrandvegen 1405, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11031481", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrZMMA0", "r": 2}, {"navn": "Lakselvdalvegen 366", "grp": "Kun mobil", "lat": 69.37844, "lon": 19.61621, "adr": "Lakselvdalvegen 366, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11031529", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gra8MAC", "r": 1}, {"navn": "Lakselvbuktvegen 531", "grp": "Kun mobil", "lat": 69.42836, "lon": 19.65583, "adr": "Lakselvbuktvegen 531, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11031575", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrasMAC", "r": 2}, {"navn": "Lakselvdalvegen 772", "grp": "Kun mobil", "lat": 69.34616, "lon": 19.60856, "adr": "Lakselvdalvegen 772, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11031576", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GratMAC", "r": 1}, {"navn": "Sørstraumvegen 262", "grp": "Kun mobil", "lat": 69.3915, "lon": 19.47223, "adr": "Sørstraumvegen 262, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11031602", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrbJMAS", "r": 1}, {"navn": "Jøvikvegen 1102", "grp": "Kun mobil", "lat": 69.57065, "lon": 19.74815, "adr": "Jøvikvegen 1102, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11031625", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GrbgMAC", "r": 4}, {"navn": "Sørstraumvegen 187", "grp": "Kun mobil", "lat": 69.38899, "lon": 19.45406, "adr": "Sørstraumvegen 187, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11031769", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gre0MAC", "r": 1}, {"navn": "Jøvikvegen 687", "grp": "Kun mobil", "lat": 69.53808, "lon": 19.73669, "adr": "Jøvikvegen 687, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11031775", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gre6MAC", "r": 4}, {"navn": "Jøvikvegen 1689", "grp": "HP", "lat": 69.60692, "lon": 19.76403, "adr": "Jøvikvegen 1689, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11033388", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gs4uMAC", "r": 5}, {"navn": "Lakselvdalvegen 481", "grp": "HC Vula", "lat": 69.36891, "lon": 19.61962, "adr": "Lakselvdalvegen 481, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11033513", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gs6vMAC", "r": 1}, {"navn": "Skarmokkvegen 490", "grp": "HC", "lat": 69.5784, "lon": 19.68829, "adr": "Skarmokkvegen 490, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11033545", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gs7RMAS", "r": 4}, {"navn": "Jøvikvegen 929", "grp": "HP", "lat": 69.55757, "lon": 19.72587, "adr": "Jøvikvegen 929, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11034169", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsHMMA0", "r": 4}, {"navn": "Jøvikvegen 895", "grp": "HP", "lat": 69.55486, "lon": 19.72182, "adr": "Jøvikvegen 895, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11034246", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsIbMAK", "r": 4}, {"navn": "Lakselvbuktvegen 493", "grp": "HP", "lat": 69.42555, "lon": 19.65892, "adr": "Lakselvbuktvegen 493, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11034385", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsKqMAK", "r": 2}, {"navn": "Jøvikvegen 1004", "grp": "HP", "lat": 69.56285, "lon": 19.73406, "adr": "Jøvikvegen 1004, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11034419", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsLOMA0", "r": 4}, {"navn": "Nakkevegen 7", "grp": "HP", "lat": 69.36841, "lon": 19.61638, "adr": "Nakkevegen 7, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11034463", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsM6MAK", "r": 1}, {"navn": "Lakselvdalvegen 552", "grp": "HP", "lat": 69.36283, "lon": 19.62818, "adr": "Lakselvdalvegen 552, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11034509", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsMuMAK", "r": 1}, {"navn": "Lakselvdalvegen 747", "grp": "HP", "lat": 69.34798, "lon": 19.61167, "adr": "Lakselvdalvegen 747, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11034630", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsOrMAK", "r": 1}, {"navn": "Stordalstrandvegen 1179", "grp": "HP", "lat": 69.45244, "lon": 19.60764, "adr": "Stordalstrandvegen 1179, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11035503", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GscwMAC", "r": 2}, {"navn": "Skarmokkvegen 270", "grp": "HP", "lat": 69.56202, "lon": 19.67695, "adr": "Skarmokkvegen 270, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11035516", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gsd9MAC", "r": 4}, {"navn": "Stordalstrandvegen 87", "grp": "HP", "lat": 69.53437, "lon": 19.63982, "adr": "Stordalstrandvegen 87, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11035548", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsdfMAC", "r": 3}, {"navn": "Lakselvbuktvegen 1055", "grp": "HP", "lat": 69.46759, "lon": 19.69444, "adr": "Lakselvbuktvegen 1055, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11035636", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gsf5MAC", "r": 2}, {"navn": "Sjursnesvegen 1431", "grp": "HP", "lat": 69.54591, "lon": 19.5924, "adr": "Sjursnesvegen 1431, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11035778", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GshNMAS", "r": 3}, {"navn": "Jøvikvegen 994", "grp": "HP", "lat": 69.56241, "lon": 19.73512, "adr": "Jøvikvegen 994, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11035912", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsjXMAS", "r": 4}, {"navn": "Lakselvbuktvegen 8", "grp": "HP", "lat": 69.42816, "lon": 19.6286, "adr": "Lakselvbuktvegen 8, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11035972", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GskVMAS", "r": 2}, {"navn": "Djupenvegen 342", "grp": "HP", "lat": 69.37904, "lon": 19.63388, "adr": "Djupenvegen 342, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11036167", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsneMAC", "r": 1}, {"navn": "Lakselvbuktvegen 619", "grp": "HC Vula", "lat": 69.43497, "lon": 19.64373, "adr": "Lakselvbuktvegen 619, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11036400", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsrPMAS", "r": 2}, {"navn": "Jøvikvegen 1969", "grp": "HP", "lat": 69.60409, "lon": 19.82, "adr": "Jøvikvegen 1969, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11036537", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GstcMAC", "r": 5}, {"navn": "Jøvikvegen 1090", "grp": "HP", "lat": 69.57005, "lon": 19.74616, "adr": "Jøvikvegen 1090, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11036600", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsudMAC", "r": 4}, {"navn": "Sørstraumvegen 113", "grp": "HP", "lat": 69.38926, "lon": 19.43444, "adr": "Sørstraumvegen 113, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11036606", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GsujMAC", "r": 1}, {"navn": "Lakselvbuktvegen 802", "grp": "HP", "lat": 69.45051, "lon": 19.65725, "adr": "Lakselvbuktvegen 802, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11036704", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GswJMAS", "r": 2}, {"navn": "Jøvikvegen 1285", "grp": "HP", "lat": 69.58633, "lon": 19.75873, "adr": "Jøvikvegen 1285, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11036889", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GszIMAS", "r": 5}, {"navn": "Jøvikvegen 1929", "grp": "HP", "lat": 69.6044, "lon": 19.80945, "adr": "Jøvikvegen 1929, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11037080", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gt2NMAS", "r": 5}, {"navn": "Stordalstrandvegen 283", "grp": "HC", "lat": 69.51657, "lon": 19.63099, "adr": "Stordalstrandvegen 283, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11037231", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gt4oMAC", "r": 3}, {"navn": "Dortheavegen 8", "grp": "HP", "lat": 69.53735, "lon": 19.63733, "adr": "Dortheavegen 8, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11037462", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gt8XMAS", "r": 3}, {"navn": "Sørstraumvegen 371", "grp": "HP", "lat": 69.39252, "lon": 19.49819, "adr": "Sørstraumvegen 371, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11037510", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gt9JMAS", "r": 1}, {"navn": "Jøvikvegen 2303", "grp": "HP", "lat": 69.59688, "lon": 19.89007, "adr": "Jøvikvegen 2303, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11037549", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gt9wMAC", "r": 5}, {"navn": "Sjursnesvegen 1508", "grp": "HC", "lat": 69.54461, "lon": 19.6116, "adr": "Sjursnesvegen 1508, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11037762", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtDNMA0", "r": 3}, {"navn": "Lakselvbuktvegen 173", "grp": "HP", "lat": 69.41508, "lon": 19.64086, "adr": "Lakselvbuktvegen 173, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11037809", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtE8MAK", "r": 2}, {"navn": "Jøvikvegen 1987", "grp": "HC", "lat": 69.60468, "lon": 19.82377, "adr": "Jøvikvegen 1987, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11037835", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtEYMA0", "r": 5}, {"navn": "Lakselvdalvegen 209", "grp": "HC", "lat": 69.39182, "lon": 19.61995, "adr": "Lakselvdalvegen 209, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11037895", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtFWMA0", "r": 1}, {"navn": "Jøvikvegen 847", "grp": "HP", "lat": 69.55091, "lon": 19.72277, "adr": "Jøvikvegen 847, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11038320", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtMNMA0", "r": 4}, {"navn": "Lakselvbuktvegen 1108", "grp": "HP", "lat": 69.47239, "lon": 19.70211, "adr": "Lakselvbuktvegen 1108, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11038761", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtTUMA0", "r": 2}, {"navn": "Sjøvassbotn 175", "grp": "HP", "lat": 69.39567, "lon": 19.46685, "adr": "Sjøvassbotn 175, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11038799", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtU6MAK", "r": 1}, {"navn": "Sjøvassbotn 22", "grp": "HC", "lat": 69.39081, "lon": 19.42892, "adr": "Sjøvassbotn 22, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11038812", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtUJMA0", "r": 1}, {"navn": "Lakselvdalvegen 190", "grp": "HC", "lat": 69.39339, "lon": 19.62181, "adr": "Lakselvdalvegen 190, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11038846", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtUrMAK", "r": 1}, {"navn": "Stordalstrandvegen 385", "grp": "HP", "lat": 69.50937, "lon": 19.63324, "adr": "Stordalstrandvegen 385, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11038948", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtWVMA0", "r": 3}, {"navn": "Dortheavegen 4", "grp": "HP", "lat": 69.53763, "lon": 19.63794, "adr": "Dortheavegen 4, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11038953", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtWaMAK", "r": 3}, {"navn": "Skarmokkvegen 474", "grp": "HC", "lat": 69.57862, "lon": 19.69367, "adr": "Skarmokkvegen 474, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11039008", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtXTMA0", "r": 4}, {"navn": "Nakkevegen 109", "grp": "HC", "lat": 69.35948, "lon": 19.61737, "adr": "Nakkevegen 109, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11039033", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtXsMAK", "r": 1}, {"navn": "Stordalstrandvegen 441", "grp": "HP", "lat": 69.50523, "lon": 19.63351, "adr": "Stordalstrandvegen 441, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11039327", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtccMAC", "r": 3}, {"navn": "Jøvikvegen 866", "grp": "HP", "lat": 69.55232, "lon": 19.7191, "adr": "Jøvikvegen 866, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11039373", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtdMMAS", "r": 4}, {"navn": "Stordalstrandvegen 1321", "grp": "HC", "lat": 69.4434, "lon": 19.58145, "adr": "Stordalstrandvegen 1321, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11039420", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gte7MAC", "r": 2}, {"navn": "Stordalstrandvegen 279", "grp": "HP", "lat": 69.51741, "lon": 19.63076, "adr": "Stordalstrandvegen 279, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11039866", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtlJMAS", "r": 3}, {"navn": "Dortheavegen 15", "grp": "HC", "lat": 69.53886, "lon": 19.636, "adr": "Dortheavegen 15, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11039984", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtnDMAS", "r": 3}, {"navn": "Skarmokkvegen 220", "grp": "HC Vula", "lat": 69.55886, "lon": 19.66758, "adr": "Skarmokkvegen 220, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11040193", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtqaMAC", "r": 4}, {"navn": "Lakselvdalvegen 33", "grp": "HP", "lat": 69.40569, "lon": 19.63684, "adr": "Lakselvdalvegen 33, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11040499", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtvWMAS", "r": 1}, {"navn": "Sørstraumvegen 333", "grp": "HP", "lat": 69.39154, "lon": 19.48969, "adr": "Sørstraumvegen 333, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11040520", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtvrMAC", "r": 1}, {"navn": "Lakselvdalvegen 427", "grp": "HC Vula", "lat": 69.37329, "lon": 19.61521, "adr": "Lakselvdalvegen 427, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11040535", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gtw6MAC", "r": 1}, {"navn": "Jøvikvegen 209", "grp": "HC", "lat": 69.49991, "lon": 19.71205, "adr": "Jøvikvegen 209, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11040775", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GtzyMAC", "r": 3}, {"navn": "Sjursnesvegen 1600", "grp": "HP", "lat": 69.54758, "lon": 19.63512, "adr": "Sjursnesvegen 1600, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11041107", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gu5KMAS", "r": 3}, {"navn": "Stordalstrandvegen 50", "grp": "HP", "lat": 69.53765, "lon": 19.63951, "adr": "Stordalstrandvegen 50, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11041361", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gu9QMAS", "r": 3}, {"navn": "Jøvikvegen 1016", "grp": "HC Vula", "lat": 69.56389, "lon": 19.738, "adr": "Jøvikvegen 1016, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11041518", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuBxMAK", "r": 4}, {"navn": "Lakselvbuktvegen 965", "grp": "HC Vula", "lat": 69.46285, "lon": 19.67599, "adr": "Lakselvbuktvegen 965, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11041698", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuErMAK", "r": 2}, {"navn": "Skarmokkvegen 346", "grp": "HP", "lat": 69.56886, "lon": 19.6892, "adr": "Skarmokkvegen 346, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11041804", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuGZMA0", "r": 4}, {"navn": "Sørstraumvegen 159", "grp": "HC", "lat": 69.38805, "lon": 19.44611, "adr": "Sørstraumvegen 159, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11042001", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuJkMAK", "r": 1}, {"navn": "Lakselvdalvegen 195", "grp": "HP", "lat": 69.39303, "lon": 19.62028, "adr": "Lakselvdalvegen 195, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11042066", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuKnMAK", "r": 1}, {"navn": "Jøvikvegen 980", "grp": "HP", "lat": 69.56196, "lon": 19.73301, "adr": "Jøvikvegen 980, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11042461", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuRAMA0", "r": 4}, {"navn": "Skarmokkvegen 145", "grp": "HP", "lat": 69.55295, "lon": 19.65863, "adr": "Skarmokkvegen 145, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11042993", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuZkMAK", "r": 4}, {"navn": "Jøvikvegen 2281", "grp": "HP", "lat": 69.59758, "lon": 19.88492, "adr": "Jøvikvegen 2281, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11043093", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GubMMAS", "r": 5}, {"navn": "Sørstraumvegen 334", "grp": "HC Vula", "lat": 69.39276, "lon": 19.48875, "adr": "Sørstraumvegen 334, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11043132", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GubzMAC", "r": 1}, {"navn": "Jøvikvegen 2277", "grp": "HC Vula", "lat": 69.59779, "lon": 19.88327, "adr": "Jøvikvegen 2277, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11043201", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gud6MAC", "r": 5}, {"navn": "Lakselvbuktvegen 545", "grp": "HC Vula", "lat": 69.42967, "lon": 19.65447, "adr": "Lakselvbuktvegen 545, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11043358", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GufdMAC", "r": 2}, {"navn": "Sjursnesvegen 1620", "grp": "HC Vula", "lat": 69.54486, "lon": 19.64229, "adr": "Sjursnesvegen 1620, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11043789", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GumaMAC", "r": 3}, {"navn": "Lakselvdalvegen 394", "grp": "HC Vula", "lat": 69.37609, "lon": 19.61363, "adr": "Lakselvdalvegen 394, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11044076", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GurDMAS", "r": 1}, {"navn": "Stordalstrandvegen 1419", "grp": "HP", "lat": 69.43811, "lon": 19.56347, "adr": "Stordalstrandvegen 1419, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11044199", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GutCMAS", "r": 2}, {"navn": "Lakselvbuktvegen 942", "grp": "HP", "lat": 69.46159, "lon": 19.67216, "adr": "Lakselvbuktvegen 942, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11044212", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GutPMAS", "r": 2}, {"navn": "Lakselvbuktvegen 1048", "grp": "HP", "lat": 69.46793, "lon": 19.69254, "adr": "Lakselvbuktvegen 1048, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11044362", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuvpMAC", "r": 2}, {"navn": "Lakselvbuktvegen 183", "grp": "HP", "lat": 69.41454, "lon": 19.64085, "adr": "Lakselvbuktvegen 183, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11044571", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuzCMAS", "r": 2}, {"navn": "Jøvikvegen 1399", "grp": "HP", "lat": 69.59665, "lon": 19.75603, "adr": "Jøvikvegen 1399, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11044581", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GuzMMAS", "r": 5}, {"navn": "Skarmokkvegen 426", "grp": "HC", "lat": 69.57566, "lon": 19.69612, "adr": "Skarmokkvegen 426, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11044759", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gv2EMAS", "r": 4}, {"navn": "Stordalstrandvegen 545", "grp": "HC", "lat": 69.49611, "lon": 19.63879, "adr": "Stordalstrandvegen 545, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11044778", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gv2XMAS", "r": 3}, {"navn": "Lakselvbuktvegen 559", "grp": "HP", "lat": 69.43129, "lon": 19.65332, "adr": "Lakselvbuktvegen 559, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11044826", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gv3JMAS", "r": 2}, {"navn": "Sjursnesvegen 1587", "grp": "HP", "lat": 69.54455, "lon": 19.63245, "adr": "Sjursnesvegen 1587, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11044940", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gv59MAC", "r": 3}, {"navn": "Jøvikvegen 1361", "grp": "HP", "lat": 69.59302, "lon": 19.75827, "adr": "Jøvikvegen 1361, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11045131", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gv8EMAS", "r": 5}, {"navn": "Skarmokkvegen 500", "grp": "HP", "lat": 69.58026, "lon": 19.69002, "adr": "Skarmokkvegen 500, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11045169", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gv8qMAC", "r": 4}, {"navn": "Jøvikvegen 191", "grp": "HC Vula", "lat": 69.50029, "lon": 19.714, "adr": "Jøvikvegen 191, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11045185", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gv96MAC", "r": 3}, {"navn": "Djupenvegen 86", "grp": "HC", "lat": 69.40037, "lon": 19.64624, "adr": "Djupenvegen 86, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11045534", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvEjMAK", "r": 1}, {"navn": "Lakselvdalvegen 45", "grp": "HC Vula", "lat": 69.40501, "lon": 19.63552, "adr": "Lakselvdalvegen 45, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11045555", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvF4MAK", "r": 1}, {"navn": "Djupenvegen 44", "grp": "HP", "lat": 69.40411, "lon": 19.64662, "adr": "Djupenvegen 44, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11045700", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvHPMA0", "r": 1}, {"navn": "Skarmokkvegen 734", "grp": "HP", "lat": 69.60032, "lon": 19.70758, "adr": "Skarmokkvegen 734, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11045735", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvHyMAK", "r": 5}, {"navn": "Sjøvassbotn 34", "grp": "HC Vula", "lat": 69.39302, "lon": 19.43433, "adr": "Sjøvassbotn 34, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11045882", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvKLMA0", "r": 1}, {"navn": "Skarmokkvegen 131", "grp": "HP", "lat": 69.55214, "lon": 19.65611, "adr": "Skarmokkvegen 131, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11046241", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvQ8MAK", "r": 4}, {"navn": "Stordalstrandvegen 1319", "grp": "HC Vula", "lat": 69.44366, "lon": 19.5824, "adr": "Stordalstrandvegen 1319, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11046381", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvSOMA0", "r": 2}, {"navn": "Stordalstrandvegen 1079", "grp": "HP", "lat": 69.46, "lon": 19.62457, "adr": "Stordalstrandvegen 1079, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11046613", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvW8MAK", "r": 2}, {"navn": "Skarmokkvegen 336", "grp": "HP", "lat": 69.56771, "lon": 19.68754, "adr": "Skarmokkvegen 336, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11046637", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvWWMA0", "r": 4}, {"navn": "Jøvikvegen 1401", "grp": "HP", "lat": 69.5967, "lon": 19.75664, "adr": "Jøvikvegen 1401, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11047146", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvejMAC", "r": 5}, {"navn": "Lakselvdalvegen 185", "grp": "HC", "lat": 69.3942, "lon": 19.62092, "adr": "Lakselvdalvegen 185, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11047388", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvidMAC", "r": 1}, {"navn": "Jøvikvegen 754", "grp": "HP", "lat": 69.54217, "lon": 19.7249, "adr": "Jøvikvegen 754, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11047437", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvjQMAS", "r": 4}, {"navn": "Stordalstrandvegen 1511", "grp": "HC Vula", "lat": 69.43108, "lon": 19.55274, "adr": "Stordalstrandvegen 1511, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11047449", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvjcMAC", "r": 2}, {"navn": "Nakkevegen 169", "grp": "HP", "lat": 69.3541, "lon": 19.61726, "adr": "Nakkevegen 169, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11047511", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvkcMAC", "r": 1}, {"navn": "Sørstraumvegen 177", "grp": "HC", "lat": 69.38896, "lon": 19.4516, "adr": "Sørstraumvegen 177, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11047639", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvmgMAC", "r": 1}, {"navn": "Lakselvbuktvegen 1118", "grp": "HC", "lat": 69.4714, "lon": 19.70544, "adr": "Lakselvbuktvegen 1118, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11047907", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gvr0MAC", "r": 2}, {"navn": "Sørstraumvegen 155", "grp": "HC Vula", "lat": 69.38882, "lon": 19.44532, "adr": "Sørstraumvegen 155, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11047940", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvrXMAS", "r": 1}, {"navn": "Lakselvbuktvegen 958", "grp": "HC Vula", "lat": 69.46274, "lon": 19.67405, "adr": "Lakselvbuktvegen 958, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11047990", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvsLMAS", "r": 2}, {"navn": "Skarmokkvegen 208", "grp": "HP", "lat": 69.55818, "lon": 19.66646, "adr": "Skarmokkvegen 208, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11048219", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gvw2MAC", "r": 4}, {"navn": "Jøvikvegen 1906", "grp": "HC", "lat": 69.60595, "lon": 19.8046, "adr": "Jøvikvegen 1906, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11048276", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvwxMAC", "r": 5}, {"navn": "Lakselvbuktvegen 738", "grp": "HC Vula", "lat": 69.44537, "lon": 19.64997, "adr": "Lakselvbuktvegen 738, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11048341", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gvy0MAC", "r": 2}, {"navn": "Jøvikvegen 1047", "grp": "HC", "lat": 69.56657, "lon": 19.74258, "adr": "Jøvikvegen 1047, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11048357", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvyGMAS", "r": 4}, {"navn": "Lakselvbuktvegen 511", "grp": "HP", "lat": 69.42691, "lon": 19.65707, "adr": "Lakselvbuktvegen 511, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11048394", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GvyrMAC", "r": 2}, {"navn": "Stordalstrandvegen 149", "grp": "HP", "lat": 69.52922, "lon": 19.63551, "adr": "Stordalstrandvegen 149, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11049002", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gw8fMAC", "r": 3}, {"navn": "Jøvikvegen 1683", "grp": "HC", "lat": 69.60662, "lon": 19.76138, "adr": "Jøvikvegen 1683, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11049699", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwJuMAK", "r": 5}, {"navn": "Jøvikvegen 715", "grp": "HP", "lat": 69.53977, "lon": 19.73578, "adr": "Jøvikvegen 715, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11049776", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwL9MAK", "r": 4}, {"navn": "Lakselvdalvegen 459", "grp": "HC Vula", "lat": 69.37067, "lon": 19.61832, "adr": "Lakselvdalvegen 459, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11049792", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwLPMA0", "r": 1}, {"navn": "Skarmokkvegen 318", "grp": "HP", "lat": 69.56547, "lon": 19.6846, "adr": "Skarmokkvegen 318, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11049812", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwLjMAK", "r": 4}, {"navn": "Jøvikvegen 1917", "grp": "HP", "lat": 69.60442, "lon": 19.80484, "adr": "Jøvikvegen 1917, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11049955", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwO2MAK", "r": 5}, {"navn": "Jøvikvegen 1325", "grp": "HP", "lat": 69.59027, "lon": 19.76061, "adr": "Jøvikvegen 1325, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11050408", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwVLMA0", "r": 5}, {"navn": "Jøvikvegen 823", "grp": "HC Vula", "lat": 69.54871, "lon": 19.72339, "adr": "Jøvikvegen 823, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11050462", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwWDMA0", "r": 4}, {"navn": "Jøvikvegen 829", "grp": "HC Vula", "lat": 69.54894, "lon": 19.72223, "adr": "Jøvikvegen 829, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11050608", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwYZMA0", "r": 4}, {"navn": "Sjursnesvegen 1215", "grp": "HC Vula", "lat": 69.55687, "lon": 19.55153, "adr": "Sjursnesvegen 1215, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11050683", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwZmMAK", "r": 3}, {"navn": "Jøvikvegen 333", "grp": "HP", "lat": 69.51078, "lon": 19.71214, "adr": "Jøvikvegen 333, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11050808", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwbnMAC", "r": 3}, {"navn": "Lakselvdalvegen 92", "grp": "HP", "lat": 69.40099, "lon": 19.63351, "adr": "Lakselvdalvegen 92, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11050827", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gwc6MAC", "r": 1}, {"navn": "Stordalstrandvegen 383", "grp": "HP", "lat": 69.5097, "lon": 19.63237, "adr": "Stordalstrandvegen 383, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11050839", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwcIMAS", "r": 3}, {"navn": "Jøvikvegen 357", "grp": "HC Vula", "lat": 69.51177, "lon": 19.71338, "adr": "Jøvikvegen 357, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11050926", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwdhMAC", "r": 3}, {"navn": "Lakselvbuktvegen 998", "grp": "HP", "lat": 69.46513, "lon": 19.68114, "adr": "Lakselvbuktvegen 998, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11051038", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwfVMAS", "r": 2}, {"navn": "Stordalstrandvegen 547", "grp": "HP", "lat": 69.49573, "lon": 19.63971, "adr": "Stordalstrandvegen 547, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11051234", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwifMAC", "r": 3}, {"navn": "Skarmokkvegen 853", "grp": "HP", "lat": 69.60862, "lon": 19.71483, "adr": "Skarmokkvegen 853, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11051393", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwlEMAS", "r": 5}, {"navn": "Jøvikvegen 1686", "grp": "HP", "lat": 69.60715, "lon": 19.76251, "adr": "Jøvikvegen 1686, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11051657", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwpUMAS", "r": 5}, {"navn": "Stordalstrandvegen 31", "grp": "HC Vula", "lat": 69.53924, "lon": 19.63725, "adr": "Stordalstrandvegen 31, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11051988", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gwy3MAC", "r": 3}, {"navn": "Lakselvbuktvegen 146", "grp": "HP", "lat": 69.41779, "lon": 19.64288, "adr": "Lakselvbuktvegen 146, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11052006", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwyLMAS", "r": 2}, {"navn": "Lakselvbuktvegen 1034", "grp": "HP", "lat": 69.46769, "lon": 19.68703, "adr": "Lakselvbuktvegen 1034, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11052093", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GwzkMAC", "r": 2}, {"navn": "Jøvikvegen 1163", "grp": "HP", "lat": 69.576, "lon": 19.75217, "adr": "Jøvikvegen 1163, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11052347", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gx3qMAC", "r": 5}, {"navn": "Stordalstrandvegen 195", "grp": "HC", "lat": 69.52525, "lon": 19.63253, "adr": "Stordalstrandvegen 195, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11052400", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gx4hMAC", "r": 3}, {"navn": "Jøvikvegen 1927", "grp": "HP", "lat": 69.6043, "lon": 19.80876, "adr": "Jøvikvegen 1927, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11052720", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxBTMA0", "r": 5}, {"navn": "Nakkevegen 176", "grp": "HP", "lat": 69.3535, "lon": 19.61642, "adr": "Nakkevegen 176, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11052861", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxDkMAK", "r": 1}, {"navn": "Jøvikvegen 770", "grp": "HP", "lat": 69.54443, "lon": 19.72275, "adr": "Jøvikvegen 770, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11052904", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxERMA0", "r": 4}, {"navn": "Lakselvbuktvegen 774", "grp": "HP", "lat": 69.44817, "lon": 19.65424, "adr": "Lakselvbuktvegen 774, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11052970", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxFVMA0", "r": 2}, {"navn": "Sjursnesvegen 1635", "grp": "HP", "lat": 69.54333, "lon": 19.63887, "adr": "Sjursnesvegen 1635, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11053242", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxLVMA0", "r": 3}, {"navn": "Skarmokkvegen 188", "grp": "HP", "lat": 69.55662, "lon": 19.66347, "adr": "Skarmokkvegen 188, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11053569", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxQmMAK", "r": 4}, {"navn": "Jøvikvegen 860", "grp": "HP", "lat": 69.55198, "lon": 19.71977, "adr": "Jøvikvegen 860, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11053746", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxTdMAK", "r": 4}, {"navn": "Lakselvbuktvegen 427", "grp": "HP", "lat": 69.41977, "lon": 19.66219, "adr": "Lakselvbuktvegen 427, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11053843", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxVCMA0", "r": 2}, {"navn": "Jøvikvegen 998", "grp": "HP", "lat": 69.56268, "lon": 19.73564, "adr": "Jøvikvegen 998, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11053846", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxVFMA0", "r": 4}, {"navn": "Stordalstrandvegen 730", "grp": "HC Vula", "lat": 69.48551, "lon": 19.67156, "adr": "Stordalstrandvegen 730, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11053974", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxXJMA0", "r": 3}, {"navn": "Stordalstrandvegen 1433", "grp": "HC", "lat": 69.43708, "lon": 19.5599, "adr": "Stordalstrandvegen 1433, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11053990", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxXZMA0", "r": 2}, {"navn": "Dortheavegen 13", "grp": "HC", "lat": 69.53856, "lon": 19.63617, "adr": "Dortheavegen 13, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11054021", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxY4MAK", "r": 3}, {"navn": "Stordalstrandvegen 1293", "grp": "HP", "lat": 69.44526, "lon": 19.58796, "adr": "Stordalstrandvegen 1293, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11054466", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxfFMAS", "r": 2}, {"navn": "Lakselvbuktvegen 1030", "grp": "HP", "lat": 69.46713, "lon": 19.68935, "adr": "Lakselvbuktvegen 1030, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11055194", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxqzMAC", "r": 2}, {"navn": "Lakselvbuktvegen 1032", "grp": "HP", "lat": 69.46762, "lon": 19.68794, "adr": "Lakselvbuktvegen 1032, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11055471", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GxvSMAS", "r": 2}, {"navn": "Lakselvbuktvegen 189", "grp": "HP", "lat": 69.41421, "lon": 19.6407, "adr": "Lakselvbuktvegen 189, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11055966", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gy3RMAS", "r": 2}, {"navn": "Skarmokkvegen 148", "grp": "HP", "lat": 69.55356, "lon": 19.65753, "adr": "Skarmokkvegen 148, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11056144", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gy6JMAS", "r": 4}, {"navn": "Skarmokkvegen 139", "grp": "HP", "lat": 69.55257, "lon": 19.65714, "adr": "Skarmokkvegen 139, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11056487", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyBqMAK", "r": 4}, {"navn": "Stordalstrandvegen 57", "grp": "HP", "lat": 69.53715, "lon": 19.63922, "adr": "Stordalstrandvegen 57, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11056590", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyDVMA0", "r": 3}, {"navn": "Djupenvegen 349", "grp": "HP", "lat": 69.3772, "lon": 19.63249, "adr": "Djupenvegen 349, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11056861", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyHsMAK", "r": 1}, {"navn": "Djupenvegen 4", "grp": "HC Vula", "lat": 69.40678, "lon": 19.65204, "adr": "Djupenvegen 4, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11056949", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyJIMA0", "r": 1}, {"navn": "Lakselvbuktvegen 315", "grp": "HP", "lat": 69.41016, "lon": 19.6564, "adr": "Lakselvbuktvegen 315, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11056993", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyK0MAK", "r": 2}, {"navn": "Lakselvdalvegen 57", "grp": "HC Vula", "lat": 69.404, "lon": 19.63423, "adr": "Lakselvdalvegen 57, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11057108", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyLrMAK", "r": 1}, {"navn": "Stordalstrandvegen 623", "grp": "HC", "lat": 69.49085, "lon": 19.64901, "adr": "Stordalstrandvegen 623, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11057146", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyMTMA0", "r": 3}, {"navn": "Jøvikvegen 1977", "grp": "HP", "lat": 69.6043, "lon": 19.82145, "adr": "Jøvikvegen 1977, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11057238", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyNxMAK", "r": 5}, {"navn": "Jøvikvegen 2110", "grp": "HP", "lat": 69.60036, "lon": 19.84702, "adr": "Jøvikvegen 2110, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11057249", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyO8MAK", "r": 5}, {"navn": "Stordalstrandvegen 114", "grp": "HC Vula", "lat": 69.5319, "lon": 19.63942, "adr": "Stordalstrandvegen 114, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11057323", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyPKMA0", "r": 3}, {"navn": "Skarmokkvegen 314", "grp": "HP", "lat": 69.56501, "lon": 19.68349, "adr": "Skarmokkvegen 314, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11057358", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyPtMAK", "r": 4}, {"navn": "Skarmokkvegen 638", "grp": "HP", "lat": 69.59214, "lon": 19.69974, "adr": "Skarmokkvegen 638, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11057623", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyUAMA0", "r": 5}, {"navn": "Jøvikvegen 1699", "grp": "HP", "lat": 69.60688, "lon": 19.76598, "adr": "Jøvikvegen 1699, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11057679", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyV4MAK", "r": 5}, {"navn": "Sørstraumvegen 693", "grp": "HC", "lat": 69.41289, "lon": 19.55546, "adr": "Sørstraumvegen 693, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11057896", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyYZMA0", "r": 1}, {"navn": "Stordalstrandvegen 1475", "grp": "HP", "lat": 69.43434, "lon": 19.55494, "adr": "Stordalstrandvegen 1475, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11057958", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyZZMA0", "r": 2}, {"navn": "Jøvikvegen 1697", "grp": "HP", "lat": 69.60711, "lon": 19.76642, "adr": "Jøvikvegen 1697, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11058101", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GybsMAC", "r": 5}, {"navn": "Sjursnesvegen 1626", "grp": "HC", "lat": 69.5463, "lon": 19.64402, "adr": "Sjursnesvegen 1626, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11058357", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gyg0MAC", "r": 3}, {"navn": "Sørstraumvegen 671", "grp": "HC Vula", "lat": 69.41125, "lon": 19.55168, "adr": "Sørstraumvegen 671, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11058670", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Gyl3MAC", "r": 1}, {"navn": "Jøvikvegen 271", "grp": "HP", "lat": 69.50498, "lon": 19.71078, "adr": "Jøvikvegen 271, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11058835", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyniMAC", "r": 3}, {"navn": "Lakselvbuktvegen 971", "grp": "HP", "lat": 69.46338, "lon": 19.67686, "adr": "Lakselvbuktvegen 971, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11058846", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyntMAC", "r": 2}, {"navn": "Stordalstrandvegen 1513", "grp": "HC Vula", "lat": 69.43076, "lon": 19.55283, "adr": "Stordalstrandvegen 1513, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11058930", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GypFMAS", "r": 2}, {"navn": "Jøvikvegen 1025", "grp": "HC Vula", "lat": 69.56453, "lon": 19.74017, "adr": "Jøvikvegen 1025, 9043 Jøvika", "area": "Jøvika", "bnr": "V-11059087", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyrmMAC", "r": 4}, {"navn": "Skarmokkvegen 230", "grp": "HP", "lat": 69.55983, "lon": 19.66965, "adr": "Skarmokkvegen 230, 9030 Sjursnes", "area": "Sjursnes", "bnr": "V-11059242", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyuHMAS", "r": 4}, {"navn": "Lakselvbuktvegen 233", "grp": "HP", "lat": 69.41048, "lon": 19.63852, "adr": "Lakselvbuktvegen 233, 9045 Lakselvbukt", "area": "Lakselvbukt", "bnr": "V-11059302", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GyvFMAS", "r": 1}];
+var AREAS = ["Lakselvbukt", "Sjursnes", "Jøvika"];
+var STORE_KEY = "dorkart_Elliot_30.11.26";
+var SF_BASE = "https://cview.lightning.force.com";
+var SF_OBJECT = "Visit__c";
+var APPT_KEY = "dorkart_appt_Elliot";
+var ICS_ENDPOINT = "https://electi-ics.daniel-kolstad.workers.dev/";
+var GROUPS = {
+"HP": {raw:"#2f9e57", label:"HP"},
+"HC": {raw:"#2f6fe0", label:"HC"},
+"HC Vula": {raw:"#e07d2f", label:"HC Vula"},
+"Kun mobil":{raw:"#6b7683", label:"Kun mobil"}
+};
+function loadDone(){ try{ return new Set(JSON.parse(localStorage.getItem(STORE_KEY)||"[]")); }catch(e){ return new Set(); } }
+function saveDone(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(Array.from(done))); }catch(e){} }
+var done = loadDone();
+function loadAppts(){ try{ return JSON.parse(localStorage.getItem(APPT_KEY)||"{}") || {}; }catch(e){ return {}; } }
+function saveAppts(){ try{ localStorage.setItem(APPT_KEY, JSON.stringify(appts)); }catch(e){} }
+var appts = loadAppts();
+var activeGroups = new Set(Object.keys(GROUPS));
+var area = "alle";
+var showDone = false;
+// Rotasjon (leaflet-rotate): to-finger-rotasjon med dødsone, så en vanlig pinch-zoom ikke vrir kartet ved et uhell.
+var ROT_DEADZONE = 12, ROT_MINDIST = 50, ROT_SNAP = 4;
+function rotNorm(d){ d = d % 360; if(d > 180) d -= 360; if(d <= -180) d += 360; return d; }
+if(L.Map.TouchGestures){
+var __tg = L.Map.TouchGestures.prototype, __tgStart = __tg._onTouchStart, __tgMove = __tg._onTouchMove, __tgEnd = __tg._onTouchEnd;
+L.Map.TouchGestures.include({
+_onTouchStart: function(e){
+this._rotEngaged = false;
+__tgStart.call(this, e);
+if(this._rotating && e.touches && e.touches.length === 2){
+var p1 = this._map.mouseEventToContainerPoint(e.touches[0]), p2 = this._map.mouseEventToContainerPoint(e.touches[1]);
+this._rotStartFlip = (p1.y - p2.y) < 0 ? 180 : 0;
+}
+},
+_onTouchMove: function(e){
+if(this._rotating && !this._rotEngaged && e.touches && e.touches.length === 2){
+var map = this._map, p1 = map.mouseEventToContainerPoint(e.touches[0]), p2 = map.mouseEventToContainerPoint(e.touches[1]), v = p1.subtract(p2);
+var theta = Math.atan(v.x / v.y), d = (theta - this._startTheta) * L.DomUtil.RAD_TO_DEG;
+if(v.y < 0) d += 180;
+d = rotNorm(d - this._rotStartFlip);
+if(Math.abs(d) < ROT_DEADZONE || p1.distanceTo(p2) < ROT_MINDIST){
+this._rotating = false;
+try{ __tgMove.call(this, e); } finally{ this._rotating = true; }
+return;
+}
+// dreiningen starter her, uten hopp: bare vridningen ut over dødsonen følger fingrene
+this._rotEngaged = true;
+this._startTheta = theta - (d - Math.sign(d) * ROT_DEADZONE) * L.DomUtil.DEG_TO_RAD;
+this._startBearing = map.getBearing() + (v.y < 0 ? 180 : 0);
+}
+__tgMove.call(this, e);
+},
+_onTouchEnd: function(e){
+var moved = this._moved, active = this._zooming || this._rotating, map = this._map;
+this._rotEngaged = false;
+if(!moved || !active){
+this._zooming = false; this._rotating = false;
+L.DomEvent.off(document, "touchmove", this._onTouchMove, this).off(document, "touchend touchcancel", this._onTouchEnd, this);
+return;
+}
+__tgEnd.call(this, e);
+if(map._rotate){ var b = rotNorm(map.getBearing()); if(b && Math.abs(b) <= ROT_SNAP) animateBearing(0, 180); }
+}
+});
+}
+var map = L.map("map", {zoomControl:true, tap:true, rotate:true, bearing:0, touchRotate:true, rotateControl:false});
+var compassBtn = document.getElementById("compass"), rotAnim = null, rotGuard = null;
+function animateBearing(target, ms){
+if(!map._rotate) return;
+var b0 = map.getBearing(), d = rotNorm(target - b0), t0 = null;
+if(rotAnim){ cancelAnimationFrame(rotAnim); rotAnim = null; }
+if(rotGuard){ clearTimeout(rotGuard); rotGuard = null; }
+if(!d){ map.setBearing(target); return; }
+function step(ts){
+if(t0 === null) t0 = ts;
+var k = Math.min(1, (ts - t0) / ms), ease = 1 - Math.pow(1 - k, 3);
+map.setBearing(k < 1 ? b0 + d * ease : target);
+rotAnim = k < 1 ? requestAnimationFrame(step) : null;
+}
+rotAnim = requestAnimationFrame(step);
+// vakt: fullfør uansett (requestAnimationFrame står stille i en skjult fane)
+rotGuard = setTimeout(function(){ rotGuard = null; if(rotAnim){ cancelAnimationFrame(rotAnim); rotAnim = null; map.setBearing(target); } }, ms + 250);
+}
+function updateCompass(){
+if(!compassBtn) return;
+var b = map._rotate ? map.getBearing() : 0;
+compassBtn.hidden = Math.abs(rotNorm(b)) <= 0.5;
+var svg = compassBtn.querySelector("svg"); if(svg) svg.style.transform = "rotate(" + b + "deg)";
+}
+if(map._rotate){
+// egne paneler (f.eks. runde-omrissene) skal rotere med kartet
+var __createPane = map.createPane;
+map.createPane = function(name, container){ return __createPane.call(this, name, container || this._rotatePane); };
+// fitBounds-padding (topp-feltet) skal gjelde i skjermretning også når kartet er dreid
+map._getBoundsCenterZoom = function(bounds, options){
+options = options || {};
+bounds = bounds.getBounds ? bounds.getBounds() : L.latLngBounds(bounds);
+var paddingTL = L.point(options.paddingTopLeft || options.padding || [0, 0]), paddingBR = L.point(options.paddingBottomRight || options.padding || [0, 0]);
+var zoom = this.getBoundsZoom(bounds, false, paddingTL.add(paddingBR));
+zoom = (typeof options.maxZoom === "number") ? Math.min(options.maxZoom, zoom) : zoom;
+if(zoom === Infinity) return {center: bounds.getCenter(), zoom: zoom};
+var paddingOffset = paddingBR.subtract(paddingTL).divideBy(2);
+if(this._bearing) paddingOffset = paddingOffset.rotate(-this._bearing);
+var swPoint = this.project(bounds.getSouthWest(), zoom), nePoint = this.project(bounds.getNorthEast(), zoom);
+return {center: this.unproject(swPoint.add(nePoint).divideBy(2).add(paddingOffset), zoom), zoom: zoom};
+};
+map.on("rotate", updateCompass);
+if(compassBtn) compassBtn.addEventListener("click", function(){ animateBearing(0, 260); });
+updateCompass();
+if(L.Browser.touch) setTimeout(function(){
+var seen = false; try{ seen = localStorage.getItem("dorkart_rotatetips") === "1"; localStorage.setItem("dorkart_rotatetips", "1"); }catch(e){}
+if(!seen && typeof toast === "function") toast("Nytt: drei kartet med to fingre. Trykk kompasset nede til venstre for å få nord opp igjen.");
+}, 6500);
+}
+var KV = "https://cache.kartverket.no/v1/wmts/1.0.0/";
+var kvFarge = L.tileLayer(KV+"topo/default/webmercator/{z}/{y}/{x}.png", {maxNativeZoom:18, maxZoom:19, attribution:"© Kartverket"});
+var kvGraa = L.tileLayer(KV+"topograatone/default/webmercator/{z}/{y}/{x}.png", {maxNativeZoom:18, maxZoom:19, attribution:"© Kartverket"});
+kvFarge.addTo(map);
+L.control.layers({"Kartverket farge":kvFarge, "Kartverket gråtone":kvGraa}, null, {position:"topright", collapsed:true}).addTo(map);
+// Grupper dører som deler (nesten) samme koordinat = flere boenheter på samme punkt.
+var __stacks = {};
+DATA.forEach(function(d){
+var key = d.lat.toFixed(5)+","+d.lon.toFixed(5);
+(__stacks[key] = __stacks[key] || []).push(d);
+});
+DATA.forEach(function(d){
+var s = __stacks[d.lat.toFixed(5)+","+d.lon.toFixed(5)];
+d._stack = s; d._stackN = s.length;
+if(s.length > 1){
+var i = s.indexOf(d), ang = (2*Math.PI*i/s.length) - Math.PI/2;
+d._ox = Math.cos(ang); d._oy = Math.sin(ang);
+} else { d._ox = 0; d._oy = 0; }
+});
+var group = L.layerGroup().addTo(map);
+DATA.forEach(function(d){
+var g = GROUPS[d.grp] || GROUPS["Kun mobil"];
+var m = L.circleMarker([d.lat, d.lon], {radius:8, color:"#ffffff", weight:2, fillColor:g.raw, fillOpacity:1});
+m.on("click", function(){ openSheet(d); });
+d._m = m;
+});
+// Vifte ut overlappende markører i pikselrom, så hver boenhet blir en egen prikk på alle zoom-nivåer.
+var STACK_PX = 15;
+function layoutStacks(){
+if(!map._loaded) return;
+DATA.forEach(function(d){
+if(d._stackN > 1){
+try{
+var base = map.latLngToLayerPoint([d.lat, d.lon]);
+d._m.setLatLng(map.layerPointToLatLng(L.point(base.x + d._ox*STACK_PX, base.y + d._oy*STACK_PX)));
+}catch(e){}
+}
+});
+}
+map.on("zoomend", layoutStacks);
+function fitB(b){ var tb=document.querySelector(".topbar"); var th=tb?tb.getBoundingClientRect().height:0; map.fitBounds(b, {paddingTopLeft:[40, th+30+((typeof showRounds!=="undefined" && showRounds && typeof ROUNDS!=="undefined" && ROUNDS.length) ? 36 : 0)], paddingBottomRight:[40,40], maxZoom:16}); }
+function bounds(pred){
+var pts = DATA.filter(pred).map(function(d){ return [d.lat, d.lon]; });
+return pts.length ? L.latLngBounds(pts) : null;
+}
+function visible(d){
+if(!activeGroups.has(d.grp)) return false;
+if(area !== "alle" && d.area !== area) return false;
+if(done.has(d.bnr) && !showDone && !appts[d.bnr]) return false;
+return true;
+}
+function refresh(){
+DATA.forEach(function(d){
+var m = d._m, on = visible(d);
+if(on){
+if(!group.hasLayer(m)) group.addLayer(m);
+if(appts[d.bnr]){ m.setStyle({color:"#e8a90c", weight:3, fillOpacity:1}); m.bringToFront(); }
+else { m.setStyle({color:"#ffffff", fillOpacity: done.has(d.bnr) ? 0.30 : 1, weight: done.has(d.bnr) ? 1 : 2}); }
+} else { if(group.hasLayer(m)) group.removeLayer(m); }
+});
+updateCounts();
+}
+function updateCounts(){
+var rem = 0;
+Object.keys(GROUPS).forEach(function(k){
+var n = DATA.filter(function(d){ return d.grp===k && !done.has(d.bnr) && (area==="alle" || d.area===area); }).length;
+var el = document.getElementById("cnt-"+cssKey(k));
+if(el) el.textContent = n;
+if(activeGroups.has(k)) rem += n;
+});
+document.getElementById("remN").textContent = rem;
+var na = DATA.filter(function(d){ return appts[d.bnr]; }).length;
+var al = document.getElementById("apptline");
+if(na>0){
+al.hidden=false;
+al.innerHTML='<button id="apptZoom">📅 '+na+' avtale'+(na>1?'r':'')+'</button>';
+document.getElementById("apptZoom").onclick=openApptList;
+} else { al.hidden=true; al.innerHTML=""; }
+}
+function cssKey(k){ return k.replace(/[^a-zA-Z]/g,""); }
+// Omraadefaner (bare hvis mer enn ett omraade)
+var tabs = document.getElementById("areatabs");
+function setArea(a, btn){
+area = a;
+tabs.querySelectorAll("button").forEach(function(x){ x.classList.remove("on"); });
+if(btn) btn.classList.add("on");
+var bb = bounds(function(d){ return area==="alle" || d.area===area; });
+if(bb) fitB(bb);
+refresh();
+}
+if(AREAS.length > 1){
+var mk = function(label, val){
+var b=document.createElement("button"); b.textContent=label;
+b.addEventListener("click", function(){ setArea(val, b); });
+tabs.appendChild(b); return b;
+};
+var allBtn = mk("Alle","alle"); allBtn.classList.add("on");
+AREAS.forEach(function(a){ mk(a, a); });
+} else {
+tabs.style.display = "none";
+}
+var chips = document.getElementById("chips");
+Object.keys(GROUPS).forEach(function(k){
+var g = GROUPS[k];
+var c = document.createElement("div"); c.className = "chip";
+c.innerHTML = '<span class="dot" style="background:'+g.raw+'"></span>'+g.label+' <span class="n" id="cnt-'+cssKey(k)+'">0</span>';
+c.addEventListener("click", function(){
+if(activeGroups.has(k)){ activeGroups.delete(k); c.classList.add("off"); }
+else { activeGroups.add(k); c.classList.remove("off"); }
+refresh();
+});
+chips.appendChild(c);
+});
+document.getElementById("showdone").addEventListener("change", function(e){ showDone = e.target.checked; refresh(); });
+var sheet = document.getElementById("sheet"), scrim = document.getElementById("scrim");
+function pad2(n){ return (n<10?"0":"")+n; }
+function fmtWhen(a){ var p=a.date.split("-"); return p[2]+"."+p[1]+"."+p[0].slice(2)+" kl "+a.time; }
+function escH(s){ return (""+s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];}); }
+function apptSorted(){
+var arr=DATA.filter(function(d){ return appts[d.bnr]; }).map(function(d){ return {d:d, a:appts[d.bnr]}; });
+arr.sort(function(x,y){ var kx=x.a.date+"T"+x.a.time, ky=y.a.date+"T"+y.a.time; return kx<ky?-1:(kx>ky?1:0); });
+return arr;
+}
+function openApptList(){
+closeSheet();
+var arr=apptSorted(), body=document.getElementById("apptListBody"), now=Date.now();
+if(!arr.length){ body.innerHTML='<div class="appt-empty">Ingen avtaler ennå.</div>'; }
+else {
+body.innerHTML=arr.map(function(it,i){
+var g=GROUPS[it.d.grp]||GROUPS["Kun mobil"];
+var t=new Date(it.a.date+"T"+it.a.time).getTime();
+var past=(!isNaN(t) && t<now) ? " past" : "";
+return '<button class="appt-item" data-i="'+i+'">'+
+'<span class="appt-dot" style="background:'+g.raw+'"></span>'+
+'<span class="appt-item-main"><span class="appt-item-addr">'+escH(it.d.navn)+'</span>'+
+'<span class="appt-item-sub">'+escH(it.d.adr)+'</span></span>'+
+'<span class="appt-item-when'+past+'">'+fmtWhen(it.a)+'</span></button>';
+}).join("");
+Array.prototype.forEach.call(body.querySelectorAll(".appt-item"), function(btn){
+btn.addEventListener("click", function(){ var it=arr[+btn.getAttribute("data-i")]; goToAppt(it.d); });
+});
+}
+document.getElementById("apptSheet").classList.add("open");
+scrim.classList.add("open");
+}
+function closeApptList(){ document.getElementById("apptSheet").classList.remove("open"); scrim.classList.remove("open"); }
+function goToAppt(d){ closeApptList(); map.setView([d.lat,d.lon], 18, {animate:true}); openSheet(d); }
+// Adressesøk
+function renderSearch(q){
+var box=document.getElementById("searchResults");
+q=(q||"").trim().toLowerCase();
+if(q.length<2){ box.hidden=true; box.innerHTML=""; return; }
+var hits=DATA.filter(function(d){ return (d.navn+" "+d.adr).toLowerCase().indexOf(q)>=0; });
+hits.sort(function(a,b){
+var ai=a.navn.toLowerCase().indexOf(q)===0?0:1, bi=b.navn.toLowerCase().indexOf(q)===0?0:1;
+if(ai!==bi) return ai-bi;
+return a.navn.localeCompare(b.navn,"no");
+});
+hits=hits.slice(0,8);
+if(!hits.length){ box.hidden=false; box.innerHTML='<div class="search-empty">Ingen treff</div>'; return; }
+box.hidden=false;
+box.innerHTML=hits.map(function(d){
+var g=GROUPS[d.grp]||GROUPS["Kun mobil"];
+var ssub = escH(d.adr) + (d._stackN>1 ? ' · Bolig '+escH(d.bol) : '');
+return '<button class="search-item" data-bnr="'+escH(d.bnr)+'"><span class="appt-dot" style="background:'+g.raw+'"></span><span class="search-main"><span class="search-addr">'+escH(d.navn)+'</span><span class="search-sub">'+ssub+'</span></span></button>';
+}).join("");
+Array.prototype.forEach.call(box.querySelectorAll(".search-item"), function(btn){
+btn.addEventListener("click", function(){
+var bnr=btn.getAttribute("data-bnr"), d=null;
+for(var i=0;i<DATA.length;i++){ if(String(DATA[i].bnr)===String(bnr)){ d=DATA[i]; break; } }
+if(d) goToSearchDoor(d);
+});
+});
+}
+function hideSearch(){ var box=document.getElementById("searchResults"); if(box) box.hidden=true; }
+function goToSearchDoor(d){
+hideSearch();
+if(d._m && !group.hasLayer(d._m)) group.addLayer(d._m);
+map.setView([d.lat, d.lon], 18, {animate:true});
+openSheet(d);
+}
+(function(){
+var si=document.getElementById("searchInput"); if(!si) return;
+var sc=document.getElementById("searchClear"), wrap=si.parentNode;
+si.addEventListener("input", function(){ sc.hidden = !si.value; renderSearch(si.value); });
+si.addEventListener("focus", function(){ if(si.value.trim().length>=2) renderSearch(si.value); });
+sc.addEventListener("click", function(){ si.value=""; sc.hidden=true; hideSearch(); si.focus(); });
+document.addEventListener("click", function(e){ if(!wrap.contains(e.target)) hideSearch(); });
+})();
+// Hold Leaflet-kontrollen (lag-velger) under topbaren uansett topbar-høyde
+function fitTopbar(){
+var tb=document.querySelector(".topbar"); if(!tb) return;
+var el=document.querySelector(".leaflet-top.leaflet-right");
+if(el) el.style.marginTop=(tb.getBoundingClientRect().height + 10)+"px";
+}
+window.addEventListener("resize", fitTopbar);
+function icsUri(d,a){
+var dt=a.date.replace(/-/g,""), tm=a.time.replace(":","")+"00", start=dt+"T"+tm;
+var sfurl = d.sfid ? (SF_BASE+"/lightning/r/"+d.sfid+"/view") : "";
+var sum="Besøk: "+d.navn;
+var desc="Electi dørsalg. Besøksnr "+d.bnr+(sfurl?" — "+sfurl:"");
+if(ICS_ENDPOINT){
+return ICS_ENDPOINT+(ICS_ENDPOINT.indexOf("?")>=0?"&":"?")+"start="+start+"&dur=30&uid="+encodeURIComponent(d.bnr+"-"+start)+"&sum="+encodeURIComponent(sum)+"&loc="+encodeURIComponent(d.adr)+"&desc="+encodeURIComponent(desc);
+}
+var hh=parseInt(a.time.slice(0,2),10), mm=parseInt(a.time.slice(3,5),10);
+var em=mm+30, eh=hh+Math.floor(em/60); em=em%60; eh=eh%24;
+var end=dt+"T"+pad2(eh)+pad2(em)+"00";
+var n=new Date(), stamp=n.getUTCFullYear()+pad2(n.getUTCMonth()+1)+pad2(n.getUTCDate())+"T"+pad2(n.getUTCHours())+pad2(n.getUTCMinutes())+pad2(n.getUTCSeconds())+"Z";
+function esc(s){ return (""+s).replace(/([,;\\])/g,"\\$1").replace(/\n/g,"\\n"); }
+var L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Electi//Dorkart//NO","METHOD:PUBLISH","CALSCALE:GREGORIAN","BEGIN:VEVENT",
+"UID:"+d.bnr+"-"+start+"@electi-dorkart","DTSTAMP:"+stamp,"DTSTART:"+start,"DTEND:"+end,
+"SUMMARY:"+esc(sum),"LOCATION:"+esc(d.adr),"DESCRIPTION:"+esc(desc),
+"BEGIN:VALARM","TRIGGER:-PT15M","ACTION:DISPLAY","DESCRIPTION:"+esc("Besøk om 15 min: "+d.navn),"END:VALARM",
+"END:VEVENT","END:VCALENDAR"];
+var ics=L.join("\r\n");
+try{ if(window.__apptBlob) URL.revokeObjectURL(window.__apptBlob); }catch(e){}
+try{ window.__apptBlob = URL.createObjectURL(new Blob([ics], {type:"text/calendar;charset=utf-8"})); return window.__apptBlob; }
+catch(e){ return "data:text/calendar;charset=utf-8,"+encodeURIComponent(ics); }
+}
+function renderAppt(d){
+var box=document.getElementById("sAppt"), a=appts[d.bnr];
+if(a){
+box.className="apptbox has";
+box.innerHTML='<div class="appt-row"><div class="appt-title">📅 Avtale <span class="appt-when">'+fmtWhen(a)+'</span></div></div>'+
+'<div class="appt-actions"><a class="appt-cal" id="aCal" target="_blank" rel="noopener">Legg i kalender</a><button class="appt-open" id="aEdit">Endre</button><button class="appt-del" id="aDel">Fjern avtale</button></div>';
+document.getElementById("aCal").href=icsUri(d,a);
+document.getElementById("aEdit").onclick=function(){ showApptForm(d,a); };
+document.getElementById("aDel").onclick=function(){ delete appts[d.bnr]; saveAppts(); renderAppt(d); refresh(); };
+} else {
+box.className="apptbox";
+box.innerHTML='<div class="appt-row"><div class="appt-title">📅 Avtale</div><button class="appt-open" id="aAdd" style="margin-left:auto">+ Sett tid</button></div>';
+document.getElementById("aAdd").onclick=function(){ showApptForm(d,null); };
+}
+}
+function showApptForm(d,a){
+var box=document.getElementById("sAppt");
+var today=new Date(); var todayStr=today.getFullYear()+"-"+pad2(today.getMonth()+1)+"-"+pad2(today.getDate());
+var dv=a?a.date:todayStr, tv=a?a.time:"17:00";
+box.className="apptbox";
+box.innerHTML='<div class="appt-title">📅 Sett avtale</div>'+
+'<div class="appt-form"><input type="date" id="aDate" value="'+dv+'"><input type="time" id="aTime" value="'+tv+'"></div>'+
+'<div class="appt-actions"><button class="appt-save" id="aSave">Lagre avtale</button><button class="appt-open" id="aCancel">Avbryt</button></div>';
+document.getElementById("aSave").onclick=function(){
+var dd=document.getElementById("aDate").value, tt=document.getElementById("aTime").value;
+if(!dd||!tt) return;
+appts[d.bnr]={date:dd,time:tt}; saveAppts(); renderAppt(d); refresh();
+};
+document.getElementById("aCancel").onclick=function(){ renderAppt(d); };
+}
+var cur = null;
+function openSheet(d){
+cur = d;
+document.getElementById("sAddr").textContent = d.navn;
+document.getElementById("sSub").textContent = d.adr;
+var g = GROUPS[d.grp] || GROUPS["Kun mobil"];
+var badges = '<span class="badge" style="background:'+g.raw+'">'+g.label+'</span>' + '<span class="badge status">'+d.st+'</span>';
+var rr0 = (d.r && typeof roundOf==="function") ? roundOf(d.r) : null;
+if(rr0) badges += '<span class="badge rnd" style="color:'+rr0.c+'">Runde '+d.r+'</span>';
+if(done.has(d.bnr)) badges += '<span class="badge done-badge">Fullført</span>';
+document.getElementById("sBadges").innerHTML = badges;
+if(d.sfid){
+document.getElementById("sMeta").innerHTML = '<a class="sflink" href="' + SF_BASE + '/lightning/r/' + d.sfid + '/view" target="_blank" rel="noopener">Besøksnr ' + d.bnr + ' ↗</a> · Bolig ' + d.bol;
+} else {
+document.getElementById("sMeta").textContent = "Besøksnr " + d.bnr + " · Bolig " + d.bol;
+}
+var stackBox = document.getElementById("sStack");
+if(d._stackN > 1){
+stackBox.hidden = false;
+var sameNavn = d._stack.every(function(s){ return s.navn === d.navn; });
+var sibs = d._stack.slice().sort(function(a,b){ return (""+a.bol).localeCompare(""+b.bol,"no"); });
+stackBox.innerHTML = '<div class="stack-head">🏠 '+d._stackN+' boenheter her</div>' + sibs.map(function(sd){
+var g2 = GROUPS[sd.grp] || GROUPS["Kun mobil"];
+var isCur = String(sd.bnr) === String(d.bnr);
+var chk = done.has(sd.bnr) ? ' <span class="stack-check">✓</span>' : '';
+var primary = (sameNavn ? "" : escH(sd.navn)+" · ") + "Bolig " + escH(sd.bol) + (isCur ? " (denne)" : "") + chk;
+var link = sd.sfid ? '<a class="mini" href="'+SF_BASE+'/lightning/r/'+sd.sfid+'/view" target="_blank" rel="noopener">Besøk ↗</a>' : '';
+return '<button class="stack-item'+(isCur?' cur':'')+'" data-bnr="'+escH(sd.bnr)+'">'+
+'<span class="appt-dot" style="background:'+g2.raw+'"></span>'+
+'<span class="stack-main"><span class="stack-bol">'+primary+'</span>'+
+'<span class="stack-sub">'+escH(sd.grp)+' · '+escH(sd.st)+'</span></span>'+link+'</button>';
+}).join("");
+Array.prototype.forEach.call(stackBox.querySelectorAll(".stack-item"), function(btn){
+btn.addEventListener("click", function(ev){
+if(ev.target.closest("a")) return;
+var bnr = btn.getAttribute("data-bnr"), nd = null;
+for(var i=0;i<DATA.length;i++){ if(String(DATA[i].bnr)===String(bnr)){ nd = DATA[i]; break; } }
+if(nd && !(cur && String(nd.bnr)===String(cur.bnr))) openSheet(nd);
+});
+});
+} else { stackBox.hidden = true; stackBox.innerHTML = ""; }
+renderAppt(d);
+document.getElementById("sNav").href = "https://www.google.com/maps/dir/?api=1&destination=" + d.lat + "," + d.lon;
+var db = document.getElementById("sDone");
+if(done.has(d.bnr)){ db.textContent = "Angre"; db.className = "btn-undo"; }
+else { db.textContent = "Ferdig – fjern"; db.className = "btn-done"; }
+sheet.classList.add("open"); scrim.classList.add("open");
+}
+function closeSheet(){ sheet.classList.remove("open"); scrim.classList.remove("open"); cur = null; }
+document.getElementById("sheetClose").addEventListener("click", closeSheet);
+document.getElementById("apptClose").addEventListener("click", closeApptList);
+scrim.addEventListener("click", function(){ closeSheet(); closeApptList(); });
+document.getElementById("sDone").addEventListener("click", function(){
+if(!cur) return;
+if(done.has(cur.bnr)) done.delete(cur.bnr); else done.add(cur.bnr);
+saveDone(); refresh(); closeSheet();
+});
+// Min posisjon (GPS)
+var meDot=null, meCirc=null, locBtn=document.getElementById("locate");
+var toastEl=document.getElementById("toast"), toastT=null;
+function toast(msg){ toastEl.textContent=msg; toastEl.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(function(){ toastEl.classList.remove("show"); }, 4500); }
+locBtn.addEventListener("click", function(){
+if(!navigator.geolocation){ toast("Nettleseren støtter ikke posisjon."); return; }
+if(meDot){ map.setView(meDot.getLatLng(), Math.max(map.getZoom(), 17)); return; }
+toast("Henter posisjon …");
+navigator.geolocation.watchPosition(function(pos){
+var ll=[pos.coords.latitude, pos.coords.longitude], acc=pos.coords.accuracy || 30;
+if(!meDot){
+meCirc = L.circle(ll, {radius:acc, color:"#ff2d78", weight:1, fillColor:"#ff2d78", fillOpacity:0.12, interactive:false}).addTo(map);
+meDot = L.marker(ll, {icon:L.divIcon({className:"me-icon", html:'<div class="me-pulse"></div><div class="me-core"></div>', iconSize:[20,20], iconAnchor:[10,10]}), interactive:false, keyboard:false, zIndexOffset:1000}).addTo(map);
+map.setView(ll, 17); locBtn.classList.add("on"); toastEl.classList.remove("show");
+} else { meDot.setLatLng(ll); meCirc.setLatLng(ll).setRadius(acc); }
+}, function(err){
+if(err && err.code===1) toast("Posisjon avslått – tillat posisjon for denne siden i nettleseren.");
+else toast("Fikk ikke posisjon. Krever https-lenke og at GPS er på.");
+}, {enableHighAccuracy:true, maximumAge:4000, timeout:20000});
+});
+// Runder: én runde per salgsdag (balansert på HP/HC/HC Vula, kun mobil i tillegg). Tapp et nummer = dagens runde.
+var ROUNDS = [{"n":1,"c":"#000089","s":39,"m":4,"h":[[[69.39303,19.618227],[69.394477,19.619023],[69.410757,19.636623],[69.410992,19.637068],[69.411149,19.637734],[69.411204,19.63852],[69.411149,19.639306],[69.410992,19.639972],[69.407292,19.653492],[69.407057,19.653937],[69.40678,19.654093],[69.362553,19.630077],[69.347703,19.613567],[69.345648,19.610012],[69.345491,19.609346],[69.345436,19.60856],[69.345491,19.607774],[69.345648,19.607108],[69.345883,19.606663],[69.34616,19.606507],[69.37609,19.611577]],[[69.390871,19.490476],[69.387326,19.44611],[69.387381,19.445324],[69.388591,19.433654],[69.388748,19.432988],[69.390298,19.427468],[69.390533,19.427023],[69.39081,19.426867],[69.391087,19.427023],[69.391322,19.427468],[69.393532,19.432878],[69.393689,19.433544],[69.396339,19.466064],[69.399164,19.52103],[69.399109,19.521816],[69.398952,19.522482],[69.398717,19.522927],[69.39844,19.523083],[69.398163,19.522927],[69.397443,19.522367],[69.397208,19.521922],[69.391851,19.498976]],[[69.411527,19.549783],[69.411762,19.550228],[69.413402,19.554008],[69.413559,19.554674],[69.413614,19.55546],[69.413559,19.556246],[69.413402,19.556912],[69.413167,19.557357],[69.41289,19.557513],[69.412613,19.557357],[69.412378,19.556912],[69.410738,19.553132],[69.410581,19.552466],[69.410526,19.55168],[69.410581,19.550894],[69.410738,19.550228],[69.410973,19.549783],[69.41125,19.549627]]],"b":[[69.411204,19.63852],[69.399164,19.52103],[69.413614,19.55546]],"g":["Lakselvdalvegen","Sørstraumvegen","Djupenvegen"]},{"n":2,"c":"#7b2cbf","s":41,"m":4,"h":[[[69.413698,19.639248],[69.413933,19.638803],[69.427883,19.626703],[69.42816,19.626547],[69.428437,19.626703],[69.445647,19.648073],[69.461867,19.670263],[69.463017,19.672153],[69.463252,19.672598],[69.468202,19.685578],[69.472902,19.700658],[69.473059,19.701324],[69.473114,19.70211],[69.473059,19.702896],[69.472902,19.703562],[69.471912,19.706892],[69.471677,19.707337],[69.4714,19.707493],[69.471123,19.707337],[69.419783,19.666527],[69.409883,19.658297],[69.409648,19.657852],[69.409491,19.657186],[69.409436,19.6564],[69.409491,19.655614],[69.411535,19.647635],[69.411759,19.647667],[69.41185,19.646412]],[[69.464709,19.633464],[69.464764,19.63425],[69.464709,19.635036],[69.464552,19.635702],[69.464317,19.636147],[69.46404,19.636303],[69.463763,19.636147],[69.463528,19.635702],[69.451928,19.609092],[69.430248,19.554282],[69.430091,19.553616],[69.430036,19.55283],[69.430091,19.552044],[69.430248,19.551378],[69.430483,19.550933],[69.43108,19.550687],[69.434617,19.553043],[69.437592,19.558448],[69.437972,19.559418],[69.464552,19.632798]]],"b":[[69.473114,19.70211],[69.464764,19.63425]],"g":["Lakselvbuktvegen","Stordalstrandvegen"]},{"n":3,"c":"#0b7285","s":38,"m":0,"h":[[[69.548249,19.635906],[69.546969,19.644806],[69.546812,19.645472],[69.546577,19.645917],[69.48551,19.673613],[69.485233,19.673457],[69.484998,19.673012],[69.484841,19.672346],[69.484786,19.67156],[69.484841,19.670774],[69.490338,19.647558],[69.495833,19.636893],[69.545633,19.590503],[69.54591,19.590347],[69.546187,19.590503],[69.546422,19.590948],[69.546579,19.591614],[69.546634,19.5924],[69.548304,19.63512]],[[69.500013,19.715897],[69.499778,19.715452],[69.499621,19.714786],[69.499241,19.712836],[69.499186,19.71205],[69.499241,19.711264],[69.499398,19.710598],[69.499633,19.710153],[69.49991,19.709997],[69.50498,19.708727],[69.51078,19.710087],[69.511057,19.710243],[69.512047,19.711483],[69.512282,19.711928],[69.512439,19.712594],[69.512494,19.71338],[69.512439,19.714166],[69.512282,19.714832],[69.512047,19.715277],[69.51177,19.715433],[69.50029,19.716053]],[[69.557147,19.549633],[69.557382,19.550078],[69.557539,19.550744],[69.557594,19.55153],[69.557539,19.552316],[69.557382,19.552982],[69.557147,19.553427],[69.55687,19.553583],[69.556593,19.553427],[69.556358,19.552982],[69.556201,19.552316],[69.556146,19.55153],[69.556201,19.550744],[69.556358,19.550078],[69.556593,19.549633],[69.55687,19.549477]]],"b":[[69.548304,19.63512],[69.512494,19.71338],[69.557594,19.55153]],"g":["Stordalstrandvegen","Sjursnesvegen","Dortheavegen"]},{"n":4,"c":"#a61e4d","s":39,"m":2,"h":[[[69.565193,19.686497],[69.552438,19.660082],[69.551628,19.657562],[69.551471,19.656896],[69.551416,19.65611],[69.551471,19.655324],[69.551628,19.654658],[69.551863,19.654213],[69.55214,19.654057],[69.552417,19.654213],[69.553837,19.655633],[69.580537,19.688123],[69.580772,19.688568],[69.580929,19.689234],[69.580984,19.69002],[69.580929,19.690806],[69.580772,19.691472],[69.579132,19.695122],[69.578897,19.695567],[69.575937,19.698017],[69.57566,19.698173],[69.575383,19.698017],[69.568583,19.691097]],[[69.537803,19.738587],[69.537568,19.738142],[69.537411,19.737476],[69.537356,19.73669],[69.537411,19.735904],[69.537568,19.735238],[69.541658,19.723448],[69.541893,19.723003],[69.544153,19.720853],[69.55232,19.717047],[69.552597,19.717203],[69.555137,19.719923],[69.557847,19.723973],[69.563127,19.732163],[69.570562,19.744708],[69.571162,19.746698],[69.571319,19.747364],[69.571374,19.74815],[69.571319,19.748936],[69.571162,19.749602],[69.570927,19.750047],[69.57065,19.750203],[69.53808,19.738743]]],"b":[[69.580984,19.69002],[69.571374,19.74815]],"g":["Skarmokkvegen","Jøvikvegen"]},{"n":5,"c":"#343a40","s":31,"m":1,"h":[[[69.591628,19.698288],[69.591863,19.697843],[69.59214,19.697687],[69.592417,19.697843],[69.608897,19.712933],[69.609132,19.713378],[69.609289,19.714044],[69.609344,19.71483],[69.608684,19.76746],[69.606674,19.8046],[69.605349,19.824556],[69.598459,19.884056],[69.597549,19.890856],[69.597392,19.891522],[69.597157,19.891967],[69.59688,19.892123],[69.596603,19.891967],[69.596368,19.891522],[69.596211,19.890856],[69.575331,19.752956],[69.575276,19.75217],[69.575331,19.751384],[69.575488,19.750718],[69.583452,19.72485],[69.583827,19.724536],[69.583889,19.723429]]],"b":[[69.609344,19.71483]],"g":["Jøvikvegen","Skarmokkvegen"]}];
+var RUNDER_KEY = APPT_KEY.replace("dorkart_appt_", "dorkart_runder_");
+var roundLayer = L.layerGroup(), roundPolys = {}, roundBadges = {};
+var showRounds = true, focusRound = 0, tipTimer = null;
+try{ if(localStorage.getItem(RUNDER_KEY)==="0") showRounds = false; focusRound = parseInt(localStorage.getItem(RUNDER_KEY+"_fokus")||"0",10) || 0; }catch(e){}
+function roundOf(n){ for(var i=0;i<ROUNDS.length;i++){ if(ROUNDS[i].n===n) return ROUNDS[i]; } return null; }
+if(!roundOf(focusRound)) focusRound = 0;
+function roundBounds(n){ return bounds(function(d){ return d.r===n; }); }
+function applyRounds(){
+if(ROUNDS.length && showRounds){ if(!map.hasLayer(roundLayer)) roundLayer.addTo(map); }
+else if(map.hasLayer(roundLayer)) map.removeLayer(roundLayer);
+}
+function applyFocus(){
+var f = (ROUNDS.length && showRounds && focusRound) ? focusRound : 0;
+DATA.forEach(function(d){ if(!d._m) return; if(f && d.r!==f) d._m.setStyle({fillOpacity:0.2, opacity:0.35}); else d._m.setStyle({opacity:1}); });
+Object.keys(roundPolys).forEach(function(k){ var on = !f || +k===f; roundPolys[k].forEach(function(p){ p.setStyle({opacity: on ? 0.9 : 0.25, fillOpacity: on ? (f ? 0.13 : 0.08) : 0.02}); }); });
+Object.keys(roundBadges).forEach(function(k){ roundBadges[k].forEach(function(b){ var el = b.getElement ? b.getElement() : null, inner = el ? el.querySelector(".rbadge") : null; if(inner){ inner.classList.toggle("focus", +k===f); inner.style.opacity = (!f || +k===f) ? "1" : "0.55"; } }); });
+var rs = document.getElementById("remRound");
+if(f){ document.getElementById("remN").textContent = DATA.filter(function(d){ return d.r===f && activeGroups.has(d.grp) && !done.has(d.bnr); }).length; if(rs) rs.textContent = " i runde "+f; }
+else if(rs) rs.textContent = "";
+}
+var refresh0 = refresh;
+refresh = function(){ refresh0(); applyFocus(); };
+function setFocus(n){
+focusRound = n; if(tipTimer){ clearTimeout(tipTimer); tipTimer = null; } try{ localStorage.setItem(RUNDER_KEY+"_fokus", String(n)); }catch(e){}
+refresh();
+if(n){ var r = roundOf(n), bb = roundBounds(n); if(bb) fitB(bb); toast("Runde "+n+" valgt: "+r.s+" HP/HC/Vula"+(r.m ? " + "+r.m+" kun mobil" : "")+". Trykk nummeret igjen for å se alle runder."); }
+else { var ab = bounds(function(d){ return !!d.r; }); if(ab) fitB(ab); toast("Alle runder vises."); }
+}
+if(ROUNDS.length){
+map.createPane("rounds"); map.getPane("rounds").style.zIndex = 350;
+ROUNDS.forEach(function(r){
+r.h.forEach(function(poly){ var p = L.polygon(poly, {pane:"rounds", color:r.c, weight:3, opacity:0.9, fillColor:r.c, fillOpacity:0.08, interactive:false}).addTo(roundLayer); (roundPolys[r.n] = roundPolys[r.n] || []).push(p); });
+r.b.forEach(function(pt){
+var bm = L.marker(pt, {icon:L.divIcon({className:"rbadge-icon", html:'<div class="rbadge" style="background:'+r.c+'">'+r.n+'</div>', iconSize:[28,28], iconAnchor:[14,31]}), keyboard:false, zIndexOffset:500, title:"Runde "+r.n});
+bm.on("click", function(){ setFocus(focusRound===r.n ? 0 : r.n); });
+bm.addTo(roundLayer); (roundBadges[r.n] = roundBadges[r.n] || []).push(bm);
+});
+});
+document.getElementById("roundsToggle").hidden = false;
+var rcb = document.getElementById("showrounds"); rcb.checked = showRounds;
+rcb.addEventListener("change", function(e){ showRounds = e.target.checked; try{ localStorage.setItem(RUNDER_KEY, showRounds ? "1" : "0"); }catch(err){} applyRounds(); refresh(); });
+}
+applyRounds();
+if(ROUNDS.length && showRounds){
+var seen = false; try{ seen = localStorage.getItem(RUNDER_KEY+"_tips")==="1"; localStorage.setItem(RUNDER_KEY+"_tips","1"); }catch(e){}
+if(!seen) tipTimer = setTimeout(function(){ tipTimer = null; toast("Én runde per salgsdag. Trykk et rundenummer for å velge dagens runde."); }, 1500);
+}
+var all = (ROUNDS.length && showRounds && focusRound ? roundBounds(focusRound) : null) || (ROUNDS.length ? bounds(function(d){ return !!d.r; }) : null) || bounds(function(){ return true; });
+if(all) fitB(all);
+refresh();
+layoutStacks(); setTimeout(layoutStacks, 300);
+fitTopbar(); window.addEventListener("load", fitTopbar); setTimeout(fitTopbar, 400);
+</script>
+</body>
+</html>
