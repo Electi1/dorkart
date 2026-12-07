@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Dørkart Markus 07.12.26</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://electi1.github.io/dorkart/leaflet-rotate.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap">
+<style>
+:root{
+--hp:#2f9e57; --hc:#2f6fe0; --vula:#e07d2f; --mobil:#6b7683;
+--electi:#000089; --electi-dark:#000063; --electi-tint:#ecedf7;
+--bg:#ffffff; --ink:#12181f; --muted:#5c6773; --line:#e4e8ee;
+--shadow:0 6px 24px rgba(10,20,40,.18);
+--font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+--font-display: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0; height:100%; font-family:var(--font); color:var(--ink); background:var(--bg);}
+#map{position:absolute; inset:0; z-index:0;}
+.topbar{ position:absolute; top:0; left:0; right:0; z-index:1000; }
+.brandbar{
+background:var(--electi); color:#fff;
+padding:calc(env(safe-area-inset-top,0) + 9px) 13px 9px;
+display:flex; align-items:center; justify-content:space-between; gap:10px;
+box-shadow:0 2px 12px rgba(0,0,90,.30);
+}
+.controls{
+background:rgba(255,255,255,.96); backdrop-filter:saturate(1.4) blur(6px);
+border-bottom:1px solid var(--line);
+padding:8px 12px;
+}
+.brand{display:flex; align-items:center; gap:11px; min-width:0;}
+.brand .logo{height:38px; width:auto; flex:none; display:block;}
+.brand .vr{width:1px; align-self:stretch; background:rgba(255,255,255,.28); margin:4px 0;}
+.brandtext{min-width:0; display:flex; flex-direction:column; justify-content:center;}
+.title{font-family:var(--font-display); font-weight:700; font-size:15.5px; letter-spacing:.2px; color:#fff; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.brandtext .date{font-size:11.5px; color:rgba(255,255,255,.72); font-weight:600; letter-spacing:.4px;}
+.remaining{font-family:var(--font-display); font-size:12px; font-weight:700; color:var(--electi); background:#fff; white-space:nowrap; padding:6px 12px; border-radius:999px; letter-spacing:.2px; box-shadow:0 1px 6px rgba(0,0,50,.30);}
+.remaining b{font-size:14px; font-weight:800; margin-right:1px;}
+.areatabs{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;}
+.areatabs button{
+flex:1 1 auto; min-width:70px; padding:8px 8px; font-size:13px; font-weight:600; font-family:inherit;
+border:1px solid var(--line); background:#f3f5f8; color:var(--muted);
+border-radius:9px; cursor:pointer;
+}
+.areatabs button.on{background:var(--electi); color:#fff; border-color:var(--electi);}
+.chips{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;}
+.chip{
+display:inline-flex; align-items:center; gap:6px;
+padding:6px 10px; border-radius:999px; font-size:12.5px; font-weight:600;
+border:1.5px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; user-select:none;
+}
+.chip .dot{width:11px; height:11px; border-radius:50%; flex:none;}
+.chip .n{color:var(--muted); font-weight:600;}
+.chip.off{opacity:.4; text-decoration:line-through;}
+.showdone{margin-top:8px; display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--muted);}
+.showdone input{width:17px; height:17px;}
+.searchwrap{position:relative; margin-top:8px;}
+.searchwrap input{width:100%; font:inherit; font-size:15px; padding:11px 36px 11px 12px; border:1.5px solid var(--line); border-radius:10px; background:#fff; color:var(--ink);}
+.searchwrap input::placeholder{color:var(--muted);}
+.searchwrap input:focus{outline:none; border-color:var(--electi);}
+.search-clear{position:absolute; top:9px; right:6px; border:none; background:none; font-size:19px; color:var(--muted); cursor:pointer; line-height:1; padding:6px 8px;}
+.searchresults{position:absolute; top:calc(100% + 5px); left:0; right:0; background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); z-index:1400; max-height:min(52vh,340px); overflow-y:auto; -webkit-overflow-scrolling:touch;}
+.search-item{display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:#fff; border:none; border-bottom:1px solid var(--line); padding:11px 12px; cursor:pointer; font:inherit;}
+.search-item:last-child{border-bottom:none;}
+.search-item:active{background:#f5f7fb;}
+.search-main{display:flex; flex-direction:column; min-width:0;}
+.search-addr{font-weight:700; font-size:14.5px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.search-sub{font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.search-empty{padding:12px; color:var(--muted); font-size:13.5px;}
+.sheet{
+position:absolute; left:0; right:0; bottom:0; z-index:1200;
+background:#fff; border-radius:18px 18px 0 0; box-shadow:var(--shadow);
+padding:16px 16px calc(env(safe-area-inset-bottom,0) + 16px);
+transform:translateY(120%); transition:transform .22s ease; max-width:640px; margin:0 auto;
+}
+.sheet.open{transform:translateY(0);}
+.sheet .grab{width:40px; height:4px; border-radius:3px; background:#d7dde5; margin:0 auto 12px;}
+.sheet .addr{font-family:var(--font-display); font-size:19px; font-weight:700; line-height:1.25;}
+.sheet .sub{font-size:13.5px; color:var(--muted); margin-top:3px;}
+.badges{display:flex; gap:7px; flex-wrap:wrap; margin:12px 0 4px;}
+.badge{font-size:12.5px; font-weight:700; color:#fff; padding:4px 10px; border-radius:999px;}
+.badge.status{background:#eef1f5; color:var(--ink);}
+.sheet .meta{font-size:13px; color:var(--muted); margin-top:8px;}
+.actions{display:flex; gap:10px; margin-top:16px;}
+.actions a, .actions button{
+flex:1; text-align:center; padding:14px 8px; border-radius:12px;
+font-size:15px; font-weight:700; font-family:inherit; cursor:pointer; border:none; text-decoration:none;
+}
+.btn-nav{background:var(--electi); color:#fff;}
+.btn-done{background:var(--ink); color:#fff;}
+.btn-undo{background:#f3f5f8; color:var(--ink); border:1px solid var(--line);}
+.sheet .close{position:absolute; top:12px; right:14px; font-size:22px; color:var(--muted); background:none; border:none; cursor:pointer; line-height:1;}
+.scrim{position:absolute; inset:0; background:rgba(10,20,40,.28); z-index:1150; opacity:0; pointer-events:none; transition:opacity .2s;}
+.scrim.open{opacity:1; pointer-events:auto;}
+.leaflet-top.leaflet-right{margin-top:172px;}
+.done-badge{background:#eef1f5; color:var(--muted);}
+.meta a.sflink{color:var(--electi); font-weight:700; text-decoration:none;}
+.meta a.mini{color:var(--electi); font-weight:700; text-decoration:none; white-space:nowrap;}
+.stackbox{margin-top:12px; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:#fff;}
+.stack-head{font-size:12.5px; font-weight:700; color:var(--electi); background:var(--electi-tint); padding:9px 12px;}
+.stack-item{display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:#fff; border:none; border-top:1px solid var(--line); padding:11px 12px; cursor:pointer; font:inherit;}
+.stack-item:active{background:#f5f7fb;}
+.stack-item.cur{background:#f3f5fb; cursor:default;}
+.stack-main{display:flex; flex-direction:column; min-width:0; flex:1;}
+.stack-bol{font-weight:700; font-size:14px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.stack-sub{font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.stack-item .mini{flex:none;}
+.stack-check{color:var(--hp); font-weight:800;}
+.apptbox{margin-top:12px; border:1px solid var(--line); border-radius:12px; padding:11px 12px; background:#f8f9fc;}
+.apptbox.has{background:#fff7e6; border-color:#f0d488;}
+.appt-row{display:flex; align-items:center; gap:8px;}
+.appt-title{font-weight:700; font-size:14px; display:flex; align-items:center; gap:7px;}
+.appt-when{font-family:var(--font-display); font-weight:800; color:#8a6d1a;}
+.appt-form{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
+.appt-form input{font:inherit; padding:10px 11px; border:1px solid var(--line); border-radius:9px; flex:1 1 130px; min-width:120px; background:#fff;}
+.appt-actions{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
+.appt-actions button, .appt-actions a{font:inherit; font-weight:700; font-size:13.5px; padding:10px 13px; border-radius:9px; cursor:pointer; border:none; text-decoration:none; text-align:center;}
+.appt-save{background:var(--electi); color:#fff;}
+.appt-cal{background:#e8a90c; color:#3a2c00;}
+.appt-open{background:#eef1f6; color:var(--electi);}
+.appt-del{background:#eef1f6; color:#b3261e;}
+.apptline{margin-top:9px;}
+.apptline button{font:inherit; font-weight:700; font-size:12.5px; color:#8a6d1a; background:#fff7e6; border:1px solid #f0d488; border-radius:999px; padding:6px 12px; cursor:pointer;}
+.apptsheet{max-height:min(72vh, 540px); display:flex; flex-direction:column;}
+.apptsheet .apptsheet-title{font-family:var(--font-display); font-size:19px; font-weight:800; color:var(--electi);}
+.apptsheet .apptsheet-hint{font-size:12.5px; color:var(--muted); margin:2px 0 10px;}
+.appt-list{flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; margin:0 -2px; padding:2px 2px 0;}
+.appt-item{display:flex; align-items:center; gap:11px; width:100%; text-align:left; background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 13px; margin-bottom:9px; cursor:pointer; font:inherit;}
+.appt-item:active{background:#f5f7fb;}
+.appt-dot{width:13px; height:13px; border-radius:50%; flex:none; box-shadow:0 0 0 2px #fff, 0 0 0 3px rgba(0,0,0,.10);}
+.appt-item-main{display:flex; flex-direction:column; min-width:0; flex:1;}
+.appt-item-addr{font-weight:700; font-size:15px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.appt-item-sub{font-size:12.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.appt-item-when{font-family:var(--font-display); font-weight:800; font-size:13px; color:#8a6d1a; background:#fff7e6; border:1px solid #f0d488; border-radius:999px; padding:5px 10px; flex:none; white-space:nowrap;}
+.appt-item-when.past{color:var(--muted); background:#eef1f5; border-color:var(--line);}
+.appt-empty{color:var(--muted); font-size:14px; padding:10px 2px;}
+.locate{
+position:absolute; right:12px; bottom:calc(env(safe-area-inset-bottom,0) + 40px); z-index:1100;
+width:48px; height:48px; border-radius:50%; border:1px solid var(--line);
+background:#fff; color:var(--electi); box-shadow:var(--shadow); cursor:pointer;
+display:flex; align-items:center; justify-content:center; padding:0;
+}
+.locate.on{background:var(--electi); color:#fff; border-color:var(--electi);}
+.toast{
+position:absolute; left:50%; transform:translateX(-50%);
+bottom:calc(env(safe-area-inset-bottom,0) + 100px); z-index:1300;
+background:rgba(18,24,31,.92); color:#fff; font-size:13px; font-weight:600;
+padding:10px 14px; border-radius:10px; max-width:80%; text-align:center;
+opacity:0; pointer-events:none; transition:opacity .2s;
+}
+.toast.show{opacity:1;}
+.me-icon{background:transparent!important; border:0!important;}
+.me-core{position:absolute; left:50%; top:50%; width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:50%; background:#ff2d78; border:3px solid #fff; box-shadow:0 1px 5px rgba(0,0,0,.5); box-sizing:border-box;}
+.me-pulse{position:absolute; left:50%; top:50%; width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:50%; background:#ff2d78; opacity:.55; animation:mepulse 1.8s ease-out infinite;}
+@keyframes mepulse{0%{transform:scale(1); opacity:.55;} 70%{transform:scale(3.4); opacity:0;} 100%{transform:scale(3.4); opacity:0;}}
+.togglerow{display:flex; gap:18px; flex-wrap:wrap; align-items:center;}
+#roundsToggle[hidden]{display:none!important;}
+.rbadge-icon{background:transparent!important; border:0!important;}
+.rbadge{width:28px; height:28px; border-radius:50%; color:#fff; font-family:var(--font-display); font-weight:800; font-size:13px; line-height:23px; text-align:center; border:2.5px solid #fff; box-shadow:0 1px 6px rgba(0,0,0,.45); box-sizing:border-box; cursor:pointer; transition:transform .15s;}
+.rbadge.focus{transform:scale(1.25); box-shadow:0 0 0 3px rgba(255,255,255,.95), 0 2px 10px rgba(0,0,0,.55);}
+.badge.rnd{background:#fff; border:2px solid currentColor; padding:2px 9px;}
+.compass{position:absolute; left:12px; bottom:calc(env(safe-area-inset-bottom,0) + 40px); z-index:1100; width:48px; height:48px; border-radius:50%; border:1px solid var(--line); background:#fff; color:var(--electi); box-shadow:var(--shadow); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0;}
+.compass[hidden]{display:none!important;}
+.compass svg{display:block; transform-origin:50% 50%;}
+.compass:active{background:var(--electi-tint);}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="topbar">
+<div class="brandbar">
+<div class="brand">
+<img class="logo" src="https://electi1.github.io/dorkart/electi_logo_white.png" alt="Electi Business Partner">
+<div class="vr"></div>
+<div class="brandtext">
+<div class="title">Markus</div>
+<div class="date">07.12.26</div>
+</div>
+</div>
+<div class="remaining"><b id="remN">0</b> igjen<span id="remRound"></span></div>
+</div>
+<div class="controls">
+<div class="areatabs" id="areatabs"></div>
+<div class="chips" id="chips"></div>
+<div class="searchwrap">
+<input id="searchInput" type="text" inputmode="search" autocomplete="off" placeholder="Søk adresse…">
+<button class="search-clear" id="searchClear" hidden aria-label="Tøm søk">×</button>
+<div class="searchresults" id="searchResults" hidden></div>
+</div>
+<div class="togglerow"><label class="showdone"><input type="checkbox" id="showdone"> Vis fullførte dører</label><label class="showdone" id="roundsToggle" hidden><input type="checkbox" id="showrounds" checked> Vis runder</label></div>
+<div class="apptline" id="apptline" hidden></div>
+</div>
+</div>
+<button class="locate" id="locate" title="Min posisjon" aria-label="Min posisjon">
+<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
+</button>
+<button class="compass" id="compass" hidden title="Nord opp" aria-label="Nord opp"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="10.3" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".28"/><path d="M12 2.4 L15.4 12 L8.6 12 Z" fill="#e0352b"/><path d="M12 21.6 L8.6 12 L15.4 12 Z" fill="currentColor" opacity=".55"/></svg></button>
+<div class="toast" id="toast"></div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet">
+<div class="grab"></div>
+<button class="close" id="sheetClose">×</button>
+<div class="addr" id="sAddr"></div>
+<div class="sub" id="sSub"></div>
+<div class="badges" id="sBadges"></div>
+<div class="meta" id="sMeta"></div>
+<div class="stackbox" id="sStack" hidden></div>
+<div class="apptbox" id="sAppt"></div>
+<div class="actions">
+<a class="btn-nav" id="sNav" target="_blank" rel="noopener">Naviger</a>
+<button class="btn-done" id="sDone"></button>
+</div>
+</div>
+<div class="sheet apptsheet" id="apptSheet">
+<div class="grab"></div>
+<button class="close" id="apptClose">×</button>
+<div class="apptsheet-title">📅 Avtaler</div>
+<div class="apptsheet-hint">Sortert etter tid — trykk en avtale for å gå til døra</div>
+<div class="appt-list" id="apptListBody"></div>
+</div>
+<script>
+var DATA = [{"navn": "Rabben 3", "grp": "Kun mobil", "lat": 62.578963, "lon": 7.782349, "adr": "Rabben 3, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10970789", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Fz3bMAC", "r": 2}, {"navn": "Rønningsvegen 25", "grp": "Kun mobil", "lat": 62.58002, "lon": 7.789314, "adr": "Rønningsvegen 25, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10970896", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Fz5KMAS", "r": 3}, {"navn": "Toklevegen 6", "grp": "Kun mobil", "lat": 62.578769, "lon": 7.779652, "adr": "Toklevegen 6, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10970904", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Fz5SMAS", "r": 2}, {"navn": "Toklevegen 88", "grp": "Kun mobil", "lat": 62.578662, "lon": 7.762352, "adr": "Toklevegen 88, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10971126", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Fz92MAC", "r": 1}, {"navn": "Ørjavegen 3", "grp": "Kun mobil", "lat": 62.578965, "lon": 7.784646, "adr": "Ørjavegen 3, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10971256", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FzB8MAK", "r": 3}, {"navn": "Langhaugan 26", "grp": "Kun mobil", "lat": 62.583312, "lon": 7.800568, "adr": "Langhaugan 26, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10971356", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FzCkMAK", "r": 5}, {"navn": "Toklevegen 4", "grp": "Kun mobil", "lat": 62.578512, "lon": 7.781064, "adr": "Toklevegen 4, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10972035", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FzNhMAK", "r": 2}, {"navn": "Toklevegen 90 B", "grp": "Kun mobil", "lat": 62.577975, "lon": 7.763634, "adr": "Toklevegen 90 B, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10972076", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FzOMMA0", "r": 1}, {"navn": "Veg 7020 2 C", "grp": "Kun mobil", "lat": 62.584312, "lon": 7.796128, "adr": "Veg 7020 2 C, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10972259", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000FzRJMA0", "r": 5}, {"navn": "Veg 7019 20", "grp": "Kun mobil", "lat": 62.583995, "lon": 7.79924, "adr": "Veg 7019 20, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10972464", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FzUcMAK", "r": 5}, {"navn": "Toklevegen 2", "grp": "Kun mobil", "lat": 62.578513, "lon": 7.781258, "adr": "Toklevegen 2, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10972849", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FzapMAC", "r": 2}, {"navn": "Rønningsvegen 4", "grp": "Kun mobil", "lat": 62.578459, "lon": 7.78529, "adr": "Rønningsvegen 4, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10973422", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Fzk4MAC", "r": 3}, {"navn": "Rønningsvegen 23", "grp": "Kun mobil", "lat": 62.579879, "lon": 7.788638, "adr": "Rønningsvegen 23, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10973572", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FzmUMAS", "r": 3}, {"navn": "Hensvegen 164", "grp": "Kun mobil", "lat": 62.578169, "lon": 7.78499, "adr": "Hensvegen 164, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10974052", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FzuEMAS", "r": 3}, {"navn": "Toklevegen 44", "grp": "Kun mobil", "lat": 62.578686, "lon": 7.771188, "adr": "Toklevegen 44, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10974063", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FzuPMAS", "r": 2}, {"navn": "Toklevegen 116", "grp": "Kun mobil", "lat": 62.578121, "lon": 7.757119, "adr": "Toklevegen 116, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10974069", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FzuVMAS", "r": 1}, {"navn": "Brauta 17", "grp": "Kun mobil", "lat": 62.578508, "lon": 7.792042, "adr": "Brauta 17, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10974264", "bol": "U0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FzxeMAC", "r": 4}, {"navn": "Nordsidevegen 736", "grp": "Kun mobil", "lat": 62.57701, "lon": 7.768435, "adr": "Nordsidevegen 736, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10974529", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G01vMAC", "r": 1}, {"navn": "Langhaugan 20", "grp": "Kun mobil", "lat": 62.583153, "lon": 7.802313, "adr": "Langhaugan 20, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10974808", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G06QMAS", "r": 5}, {"navn": "Brauta 5 A", "grp": "Kun mobil", "lat": 62.578325, "lon": 7.791777, "adr": "Brauta 5 A, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10974982", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G09EMAS", "r": 4}, {"navn": "Bolstadbakken 10", "grp": "Kun mobil", "lat": 62.578689, "lon": 7.788064, "adr": "Bolstadbakken 10, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10975204", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0CoMAK", "r": 4}, {"navn": "Langhaugan 15", "grp": "Kun mobil", "lat": 62.582941, "lon": 7.801321, "adr": "Langhaugan 15, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10975212", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0CwMAK", "r": 5}, {"navn": "Brauta 1 A", "grp": "Kun mobil", "lat": 62.578071, "lon": 7.792001, "adr": "Brauta 1 A, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10975214", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0CyMAK", "r": 4}, {"navn": "Brauta 21", "grp": "Kun mobil", "lat": 62.578585, "lon": 7.791794, "adr": "Brauta 21, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10975475", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0HBMA0", "r": 4}, {"navn": "Langhaugan 6", "grp": "Kun mobil", "lat": 62.5817, "lon": 7.799933, "adr": "Langhaugan 6, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10975712", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0L0MAK", "r": 5}, {"navn": "Rønningsvegen 8", "grp": "Kun mobil", "lat": 62.579577, "lon": 7.788773, "adr": "Rønningsvegen 8, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10975863", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000G0NRMA0", "r": 3}, {"navn": "Rønningsvegen 2 B", "grp": "Kun mobil", "lat": 62.5784, "lon": 7.784786, "adr": "Rønningsvegen 2 B, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10976004", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0PiMAK", "r": 3}, {"navn": "Toklevegen 14", "grp": "Kun mobil", "lat": 62.5782, "lon": 7.777281, "adr": "Toklevegen 14, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10976056", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0QYMA0", "r": 2}, {"navn": "Hensvegen 134", "grp": "Kun mobil", "lat": 62.578319, "lon": 7.790979, "adr": "Hensvegen 134, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10976359", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0VRMA0", "r": 4}, {"navn": "Langhaugan 24", "grp": "Kun mobil", "lat": 62.583209, "lon": 7.801174, "adr": "Langhaugan 24, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10976445", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0YQMA0", "r": 5}, {"navn": "Langhaugan 12", "grp": "Kun mobil", "lat": 62.58224, "lon": 7.800756, "adr": "Langhaugan 12, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10976567", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0aOMAS", "r": 5}, {"navn": "Langhaugan 16", "grp": "Kun mobil", "lat": 62.582444, "lon": 7.801738, "adr": "Langhaugan 16, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10976623", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0bIMAS", "r": 5}, {"navn": "Rønningsvegen 11", "grp": "Kun mobil", "lat": 62.578671, "lon": 7.78386, "adr": "Rønningsvegen 11, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10977175", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0kCMAS", "r": 3}, {"navn": "Einagata 9", "grp": "Kun mobil", "lat": 62.580031, "lon": 7.787483, "adr": "Einagata 9, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10977325", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0mcMAC", "r": 3}, {"navn": "Bolstadbakken 14", "grp": "Kun mobil", "lat": 62.578762, "lon": 7.787126, "adr": "Bolstadbakken 14, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10977460", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0onMAC", "r": 3}, {"navn": "Langhaugan 14", "grp": "Kun mobil", "lat": 62.582365, "lon": 7.801234, "adr": "Langhaugan 14, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10977684", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0sPMAS", "r": 5}, {"navn": "Langhaugan 32", "grp": "Kun mobil", "lat": 62.582761, "lon": 7.800287, "adr": "Langhaugan 32, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10977996", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0xRMAS", "r": 5}, {"navn": "Hensvegen 172", "grp": "Kun mobil", "lat": 62.578142, "lon": 7.783921, "adr": "Hensvegen 172, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10978109", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000G0zGMAS", "r": 2}, {"navn": "Toklevegen 64", "grp": "Kun mobil", "lat": 62.578001, "lon": 7.767829, "adr": "Toklevegen 64, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10978317", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G12cMAC", "r": 1}, {"navn": "Toklevegen 188", "grp": "Kun mobil", "lat": 62.580467, "lon": 7.74828, "adr": "Toklevegen 188, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10978327", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G12mMAC", "r": 1}, {"navn": "Rønningsvegen 7", "grp": "Kun mobil", "lat": 62.578599, "lon": 7.782812, "adr": "Rønningsvegen 7, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10978648", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G19YMAS", "r": 2}, {"navn": "Langhaugan 13", "grp": "Kun mobil", "lat": 62.582774, "lon": 7.802048, "adr": "Langhaugan 13, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10978713", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1AbMAK", "r": 5}, {"navn": "Rabben 6", "grp": "Kun mobil", "lat": 62.579275, "lon": 7.781052, "adr": "Rabben 6, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10978726", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1AoMAK", "r": 2}, {"navn": "Hensvegen 168", "grp": "Kun mobil", "lat": 62.578173, "lon": 7.784445, "adr": "Hensvegen 168, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10978914", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1DqMAK", "r": 3}, {"navn": "Veg 7020 1 A", "grp": "Kun mobil", "lat": 62.584242, "lon": 7.795066, "adr": "Veg 7020 1 A, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10978917", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1DtMAK", "r": 5}, {"navn": "Hensvegen 132", "grp": "Kun mobil", "lat": 62.578153, "lon": 7.791021, "adr": "Hensvegen 132, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10979650", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1PiMAK", "r": 4}, {"navn": "Langhaugan 2", "grp": "Kun mobil", "lat": 62.581763, "lon": 7.80104, "adr": "Langhaugan 2, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10979969", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1WSMA0", "r": 5}, {"navn": "Hensvegen 174", "grp": "Kun mobil", "lat": 62.578137, "lon": 7.783376, "adr": "Hensvegen 174, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10980563", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1g2MAC", "r": 2}, {"navn": "Hensvegen 183", "grp": "Kun mobil", "lat": 62.577653, "lon": 7.781469, "adr": "Hensvegen 183, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10980861", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1kqMAC", "r": 2}, {"navn": "Heinålivegen 12", "grp": "Kun mobil", "lat": 62.582001, "lon": 7.79605, "adr": "Heinålivegen 12, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10981022", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1nRMAS", "r": 5}, {"navn": "Ørjavegen 14", "grp": "Kun mobil", "lat": 62.579268, "lon": 7.785432, "adr": "Ørjavegen 14, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10981149", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1pUMAS", "r": 3}, {"navn": "Einagata 3", "grp": "Kun mobil", "lat": 62.580105, "lon": 7.788843, "adr": "Einagata 3, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10981518", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1vRMAS", "r": 3}, {"navn": "Toklevegen 93", "grp": "Kun mobil", "lat": 62.57761, "lon": 7.763232, "adr": "Toklevegen 93, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10981688", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1yBMAS", "r": 1}, {"navn": "Hensvegen 154", "grp": "Kun mobil", "lat": 62.578163, "lon": 7.787404, "adr": "Hensvegen 154, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10981695", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1yIMAS", "r": 4}, {"navn": "Langhaugan 22", "grp": "Kun mobil", "lat": 62.58319, "lon": 7.801623, "adr": "Langhaugan 22, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10981703", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1yQMAS", "r": 5}, {"navn": "Langhaugan 30", "grp": "Kun mobil", "lat": 62.582972, "lon": 7.800292, "adr": "Langhaugan 30, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10981743", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1z4MAC", "r": 5}, {"navn": "Langhaugan 5", "grp": "Kun mobil", "lat": 62.582337, "lon": 7.799595, "adr": "Langhaugan 5, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10981744", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1z5MAC", "r": 5}, {"navn": "Toklevegen 20", "grp": "Kun mobil", "lat": 62.578197, "lon": 7.775918, "adr": "Toklevegen 20, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10981852", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G20pMAC", "r": 2}, {"navn": "Knutstien 3", "grp": "Kun mobil", "lat": 62.579708, "lon": 7.78446, "adr": "Knutstien 3, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10981948", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G22NMAS", "r": 3}, {"navn": "Toklevegen 34", "grp": "Kun mobil", "lat": 62.57822, "lon": 7.773406, "adr": "Toklevegen 34, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10982332", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G28ZMAS", "r": 2}, {"navn": "Veg 7020 1 C", "grp": "Kun mobil", "lat": 62.584338, "lon": 7.795016, "adr": "Veg 7020 1 C, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10982798", "bol": "H0202", "st": "Ikke besøkt", "sfid": "a4CSg000000G2G5MAK", "r": 5}, {"navn": "Veg 7020 2 D", "grp": "Kun mobil", "lat": 62.584339, "lon": 7.796215, "adr": "Veg 7020 2 D, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10982853", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2GyMAK", "r": 5}, {"navn": "Rabben 7", "grp": "Kun mobil", "lat": 62.578987, "lon": 7.781025, "adr": "Rabben 7, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10983160", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2LvMAK", "r": 2}, {"navn": "Toklevegen 28", "grp": "Kun mobil", "lat": 62.578255, "lon": 7.77432, "adr": "Toklevegen 28, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10983191", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2MQMA0", "r": 2}, {"navn": "Brauta 30", "grp": "Kun mobil", "lat": 62.579002, "lon": 7.789939, "adr": "Brauta 30, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10983444", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2QVMA0", "r": 4}, {"navn": "Toklevegen 80", "grp": "Kun mobil", "lat": 62.578429, "lon": 7.766468, "adr": "Toklevegen 80, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10983770", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2VlMAK", "r": 1}, {"navn": "Hensvegen 181", "grp": "Kun mobil", "lat": 62.577648, "lon": 7.781858, "adr": "Hensvegen 181, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10983956", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2YlMAK", "r": 2}, {"navn": "Veg 7019 5 A", "grp": "Kun mobil", "lat": 62.584284, "lon": 7.79788, "adr": "Veg 7019 5 A, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10984074", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2afMAC", "r": 5}, {"navn": "Toklevegen 56", "grp": "Kun mobil", "lat": 62.578203, "lon": 7.769035, "adr": "Toklevegen 56, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10984451", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2gkMAC", "r": 1}, {"navn": "Remmabrautvegen 20", "grp": "Kun mobil", "lat": 62.573297, "lon": 7.798812, "adr": "Remmabrautvegen 20, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10984795", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2mIMAS", "r": 4}, {"navn": "Langhaugan 11", "grp": "Kun mobil", "lat": 62.582709, "lon": 7.80141, "adr": "Langhaugan 11, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10984823", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2mkMAC", "r": 5}, {"navn": "Bolstadbakken 3", "grp": "Kun mobil", "lat": 62.578393, "lon": 7.788076, "adr": "Bolstadbakken 3, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10984974", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2pBMAS", "r": 4}, {"navn": "Brauta 9", "grp": "Kun mobil", "lat": 62.578555, "lon": 7.791242, "adr": "Brauta 9, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10985050", "bol": "U0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2qPMAS", "r": 4}, {"navn": "Brauta 1 B", "grp": "Kun mobil", "lat": 62.578071, "lon": 7.791587, "adr": "Brauta 1 B, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10985073", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2qmMAC", "r": 4}, {"navn": "Toklevegen 134", "grp": "Kun mobil", "lat": 62.579663, "lon": 7.75577, "adr": "Toklevegen 134, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10985103", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2rGMAS", "r": 1}, {"navn": "Veg 7020 2 B", "grp": "Kun mobil", "lat": 62.584308, "lon": 7.795981, "adr": "Veg 7020 2 B, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10985306", "bol": "H0202", "st": "Ikke besøkt", "sfid": "a4CSg000000G2uXMAS", "r": 5}, {"navn": "Bolstadbakken 7", "grp": "Kun mobil", "lat": 62.578511, "lon": 7.787195, "adr": "Bolstadbakken 7, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10985926", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G34XMAS", "r": 3}, {"navn": "Ørjavegen 7", "grp": "Kun mobil", "lat": 62.578954, "lon": 7.783362, "adr": "Ørjavegen 7, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10986417", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3CSMA0", "r": 2}, {"navn": "Einagata 15", "grp": "Kun mobil", "lat": 62.579916, "lon": 7.784568, "adr": "Einagata 15, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10986606", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3FVMA0", "r": 3}, {"navn": "Brauta 13", "grp": "Kun mobil", "lat": 62.578532, "lon": 7.791671, "adr": "Brauta 13, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10987035", "bol": "U0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3MQMA0", "r": 4}, {"navn": "Brauta 41", "grp": "Kun mobil", "lat": 62.578998, "lon": 7.787428, "adr": "Brauta 41, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10987185", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3OqMAK", "r": 3}, {"navn": "Brauta 3", "grp": "Kun mobil", "lat": 62.578303, "lon": 7.792044, "adr": "Brauta 3, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10987838", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000G3ZNMA0", "r": 4}, {"navn": "Langhaugan 9", "grp": "Kun mobil", "lat": 62.582693, "lon": 7.800813, "adr": "Langhaugan 9, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10987999", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3byMAC", "r": 5}, {"navn": "Hensbakken 4", "grp": "Kun mobil", "lat": 62.579308, "lon": 7.789781, "adr": "Hensbakken 4, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10988158", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3eXMAS", "r": 4}, {"navn": "Hensvegen 184", "grp": "Kun mobil", "lat": 62.578072, "lon": 7.781121, "adr": "Hensvegen 184, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10988293", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000G3giMAC", "r": 2}, {"navn": "Toklevegen 73", "grp": "Kun mobil", "lat": 62.577716, "lon": 7.766128, "adr": "Toklevegen 73, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10988323", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3hCMAS", "r": 1}, {"navn": "Toklevegen 22", "grp": "Kun mobil", "lat": 62.578697, "lon": 7.776618, "adr": "Toklevegen 22, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10988851", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3rKMAS", "r": 2}, {"navn": "Hensvegen 138", "grp": "Kun mobil", "lat": 62.578243, "lon": 7.790398, "adr": "Hensvegen 138, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10989208", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3x5MAC", "r": 4}, {"navn": "Harbakken 4", "grp": "Kun mobil", "lat": 62.58, "lon": 7.787018, "adr": "Harbakken 4, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10989249", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3xkMAC", "r": 3}, {"navn": "Brauta 27", "grp": "Kun mobil", "lat": 62.578609, "lon": 7.791259, "adr": "Brauta 27, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10989315", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3yoMAC", "r": 4}, {"navn": "Veg 7019 6", "grp": "Kun mobil", "lat": 62.583948, "lon": 7.795832, "adr": "Veg 7019 6, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10989532", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G42JMAS", "r": 5}, {"navn": "Brauta 15", "grp": "Kun mobil", "lat": 62.578506, "lon": 7.791769, "adr": "Brauta 15, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10989629", "bol": "U0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G45UMAS", "r": 4}, {"navn": "Toklevegen 76", "grp": "Kun mobil", "lat": 62.578025, "lon": 7.765492, "adr": "Toklevegen 76, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10990191", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4EYMA0", "r": 1}, {"navn": "Hensvegen 171", "grp": "Kun mobil", "lat": 62.577835, "lon": 7.783777, "adr": "Hensvegen 171, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10990576", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4KlMAK", "r": 2}, {"navn": "Toklevegen 174", "grp": "Kun mobil", "lat": 62.580081, "lon": 7.751353, "adr": "Toklevegen 174, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10990790", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4ODMA0", "r": 1}, {"navn": "Ørjavegen 9", "grp": "Kun mobil", "lat": 62.57964, "lon": 7.781796, "adr": "Ørjavegen 9, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10990791", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4OEMA0", "r": 2}, {"navn": "Einagata 5", "grp": "Kun mobil", "lat": 62.580074, "lon": 7.788358, "adr": "Einagata 5, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10991051", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4SQMA0", "r": 3}, {"navn": "Bolstadbakken 6", "grp": "Kun mobil", "lat": 62.578517, "lon": 7.788888, "adr": "Bolstadbakken 6, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10991198", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4UnMAK", "r": 4}, {"navn": "Toklevegen 158", "grp": "Kun mobil", "lat": 62.579248, "lon": 7.752517, "adr": "Toklevegen 158, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10991424", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4YRMA0", "r": 1}, {"navn": "Toklevegen 84", "grp": "Kun mobil", "lat": 62.57871, "lon": 7.764724, "adr": "Toklevegen 84, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10991832", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4f1MAC", "r": 1}, {"navn": "Brauta 25", "grp": "Kun mobil", "lat": 62.578584, "lon": 7.791435, "adr": "Brauta 25, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10992195", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4mTMAS", "r": 4}, {"navn": "Toklevegen 112", "grp": "Kun mobil", "lat": 62.577976, "lon": 7.758935, "adr": "Toklevegen 112, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10992262", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4nYMAS", "r": 1}, {"navn": "Brauta 19", "grp": "Kun mobil", "lat": 62.578588, "lon": 7.792052, "adr": "Brauta 19, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10992841", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4wtMAC", "r": 4}, {"navn": "Ørjavegen 26", "grp": "Kun mobil", "lat": 62.579925, "lon": 7.782505, "adr": "Ørjavegen 26, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10993228", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G538MAC", "r": 2}, {"navn": "Harbakken 2 A", "grp": "Kun mobil", "lat": 62.579591, "lon": 7.787505, "adr": "Harbakken 2 A, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10993613", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000G59LMAS", "r": 3}, {"navn": "Brauta 11", "grp": "Kun mobil", "lat": 62.57853, "lon": 7.791418, "adr": "Brauta 11, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10993683", "bol": "U0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5ATMA0", "r": 4}, {"navn": "Brauta 7", "grp": "Kun mobil", "lat": 62.578553, "lon": 7.79095, "adr": "Brauta 7, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10993821", "bol": "U0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5ChMAK", "r": 4}, {"navn": "Toklevegen 136", "grp": "Kun mobil", "lat": 62.579373, "lon": 7.755568, "adr": "Toklevegen 136, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10993937", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5EZMA0", "r": 1}, {"navn": "Rabben 2 B", "grp": "Kun mobil", "lat": 62.579309, "lon": 7.782267, "adr": "Rabben 2 B, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10994119", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5HVMA0", "r": 2}, {"navn": "Veg 7020 1 B", "grp": "Kun mobil", "lat": 62.584272, "lon": 7.795018, "adr": "Veg 7020 1 B, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10994848", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000G5TGMA0", "r": 5}, {"navn": "Langhaugan 3", "grp": "Kun mobil", "lat": 62.581311, "lon": 7.799578, "adr": "Langhaugan 3, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10994981", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5VPMA0", "r": 5}, {"navn": "Bolstadbakken 12", "grp": "Kun mobil", "lat": 62.578775, "lon": 7.787554, "adr": "Bolstadbakken 12, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10995111", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5XVMA0", "r": 3}, {"navn": "Langhaugan 4", "grp": "Kun mobil", "lat": 62.581795, "lon": 7.800532, "adr": "Langhaugan 4, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10995904", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5kIMAS", "r": 5}, {"navn": "Toklevegen 167", "grp": "Kun mobil", "lat": 62.579293, "lon": 7.750529, "adr": "Toklevegen 167, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10996301", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5qhMAC", "r": 1}, {"navn": "Ørjavegen 1 D", "grp": "Kun mobil", "lat": 62.578997, "lon": 7.785287, "adr": "Ørjavegen 1 D, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10996572", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5v4MAC", "r": 3}, {"navn": "Hensvegen 184", "grp": "Kun mobil", "lat": 62.578072, "lon": 7.781121, "adr": "Hensvegen 184, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10996847", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5zVMAS", "r": 2}, {"navn": "Ørjavegen 22", "grp": "Kun mobil", "lat": 62.579536, "lon": 7.783182, "adr": "Ørjavegen 22, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10997028", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G62QMAS", "r": 3}, {"navn": "Toklevegen 140", "grp": "Kun mobil", "lat": 62.578743, "lon": 7.755082, "adr": "Toklevegen 140, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10997313", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G671MAC", "r": 1}, {"navn": "Toklevegen 172", "grp": "Kun mobil", "lat": 62.579685, "lon": 7.751233, "adr": "Toklevegen 172, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10997428", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G68sMAC", "r": 1}, {"navn": "Langhaugan 18", "grp": "Kun mobil", "lat": 62.582546, "lon": 7.80226, "adr": "Langhaugan 18, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10997905", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6GZMA0", "r": 5}, {"navn": "Ørjavegen 18", "grp": "Kun mobil", "lat": 62.579292, "lon": 7.784088, "adr": "Ørjavegen 18, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10997944", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6HCMA0", "r": 3}, {"navn": "Bolstadbakken 11", "grp": "Kun mobil", "lat": 62.578486, "lon": 7.78634, "adr": "Bolstadbakken 11, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10998210", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6LUMA0", "r": 3}, {"navn": "Remmabrautvegen 83", "grp": "Kun mobil", "lat": 62.571747, "lon": 7.809636, "adr": "Remmabrautvegen 83, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10998300", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6MwMAK", "r": 4}, {"navn": "Veg 7020 2 A", "grp": "Kun mobil", "lat": 62.584332, "lon": 7.795913, "adr": "Veg 7020 2 A, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10998922", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000G6WyMAK", "r": 5}, {"navn": "Hensvegen 64", "grp": "Kun mobil", "lat": 62.572637, "lon": 7.793876, "adr": "Hensvegen 64, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10999009", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6YNMA0", "r": 4}, {"navn": "Toklevegen 165", "grp": "Kun mobil", "lat": 62.579117, "lon": 7.750965, "adr": "Toklevegen 165, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10999304", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6d8MAC", "r": 1}, {"navn": "Toklevegen 187", "grp": "Kun mobil", "lat": 62.580219, "lon": 7.749751, "adr": "Toklevegen 187, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10999627", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6iLMAS", "r": 1}, {"navn": "Toklevegen 77", "grp": "Kun mobil", "lat": 62.577709, "lon": 7.765574, "adr": "Toklevegen 77, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-10999707", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6jdMAC", "r": 1}, {"navn": "Toklevegen 50", "grp": "Kun mobil", "lat": 62.578552, "lon": 7.770337, "adr": "Toklevegen 50, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11000085", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6pjMAC", "r": 2}, {"navn": "Hensvegen 150", "grp": "Kun mobil", "lat": 62.578077, "lon": 7.788044, "adr": "Hensvegen 150, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11000537", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6x1MAC", "r": 4}, {"navn": "Rønningsvegen 21", "grp": "Kun mobil", "lat": 62.579668, "lon": 7.78816, "adr": "Rønningsvegen 21, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11000557", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6xLMAS", "r": 3}, {"navn": "Toklevegen 72", "grp": "Kun mobil", "lat": 62.578073, "lon": 7.765967, "adr": "Toklevegen 72, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11000786", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G712MAC", "r": 1}, {"navn": "Toklevegen 99", "grp": "Kun mobil", "lat": 62.577502, "lon": 7.761115, "adr": "Toklevegen 99, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11000798", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G71EMAS", "r": 1}, {"navn": "Langhaugan 8", "grp": "Kun mobil", "lat": 62.581971, "lon": 7.799807, "adr": "Langhaugan 8, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11000818", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G71YMAS", "r": 5}, {"navn": "Toklevegen 171", "grp": "Kun mobil", "lat": 62.579445, "lon": 7.751119, "adr": "Toklevegen 171, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11000964", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G73uMAC", "r": 1}, {"navn": "Einagata 11", "grp": "Kun mobil", "lat": 62.579953, "lon": 7.785715, "adr": "Einagata 11, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11001222", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G784MAC", "r": 3}, {"navn": "Hensvegen 148", "grp": "Kun mobil", "lat": 62.578075, "lon": 7.78818, "adr": "Hensvegen 148, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11001277", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000G78xMAC", "r": 4}, {"navn": "Bolstadbakken 12", "grp": "Kun mobil", "lat": 62.578775, "lon": 7.787554, "adr": "Bolstadbakken 12, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11001922", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000G7JMMA0", "r": 3}, {"navn": "Veg 7019 18", "grp": "Kun mobil", "lat": 62.583998, "lon": 7.798824, "adr": "Veg 7019 18, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11001992", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7KUMA0", "r": 5}, {"navn": "Toklevegen 16", "grp": "Kun mobil", "lat": 62.578668, "lon": 7.777339, "adr": "Toklevegen 16, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11002254", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7OiMAK", "r": 2}, {"navn": "Bolstadbakken 1", "grp": "Kun mobil", "lat": 62.578281, "lon": 7.788586, "adr": "Bolstadbakken 1, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11002522", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7T2MAK", "r": 4}, {"navn": "Brauta 29", "grp": "Kun mobil", "lat": 62.578607, "lon": 7.790987, "adr": "Brauta 29, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11002525", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7T5MAK", "r": 4}, {"navn": "Veg 7019 24", "grp": "Kun mobil", "lat": 62.584001, "lon": 7.800401, "adr": "Veg 7019 24, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11002659", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7VFMA0", "r": 5}, {"navn": "Veg 7020 1 D", "grp": "Kun mobil", "lat": 62.584382, "lon": 7.795043, "adr": "Veg 7020 1 D, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11002754", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000G7WmMAK", "r": 5}, {"navn": "Rønningsvegen 8", "grp": "Kun mobil", "lat": 62.579577, "lon": 7.788773, "adr": "Rønningsvegen 8, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11003025", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7b9MAC", "r": 3}, {"navn": "Rønningsvegen 3", "grp": "Kun mobil", "lat": 62.5785, "lon": 7.781804, "adr": "Rønningsvegen 3, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11003556", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7jiMAC", "r": 2}, {"navn": "Toklevegen 9", "grp": "Kun mobil", "lat": 62.577748, "lon": 7.778895, "adr": "Toklevegen 9, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11003931", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7plMAC", "r": 2}, {"navn": "Veg 7019 5 B", "grp": "Kun mobil", "lat": 62.584284, "lon": 7.798086, "adr": "Veg 7019 5 B, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11004408", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000G7xSMAS", "r": 5}, {"navn": "Ørjavegen 5", "grp": "Kun mobil", "lat": 62.578968, "lon": 7.783945, "adr": "Ørjavegen 5, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11004575", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G809MAC", "r": 3}, {"navn": "Hensvegen 177", "grp": "Kun mobil", "lat": 62.577771, "lon": 7.782612, "adr": "Hensvegen 177, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11004696", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G826MAC", "r": 2}, {"navn": "Toklevegen 15", "grp": "Kun mobil", "lat": 62.577796, "lon": 7.777258, "adr": "Toklevegen 15, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11004925", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G85nMAC", "r": 2}, {"navn": "Toklevegen 46", "grp": "Kun mobil", "lat": 62.57844, "lon": 7.770929, "adr": "Toklevegen 46, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11005458", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8EOMA0", "r": 2}, {"navn": "Rønningsvegen 6 B", "grp": "Kun mobil", "lat": 62.578821, "lon": 7.786739, "adr": "Rønningsvegen 6 B, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11005570", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8GCMA0", "r": 3}, {"navn": "Brauta 28", "grp": "Kun mobil", "lat": 62.578993, "lon": 7.789449, "adr": "Brauta 28, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11005587", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8GTMA0", "r": 4}, {"navn": "Toklevegen 102", "grp": "Kun mobil", "lat": 62.578373, "lon": 7.760125, "adr": "Toklevegen 102, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11005666", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8HkMAK", "r": 1}, {"navn": "Remmabrautvegen 16", "grp": "Kun mobil", "lat": 62.573321, "lon": 7.79739, "adr": "Remmabrautvegen 16, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11005701", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8IJMA0", "r": 4}, {"navn": "Rønningsvegen 17", "grp": "Kun mobil", "lat": 62.578784, "lon": 7.785549, "adr": "Rønningsvegen 17, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11005765", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8JLMA0", "r": 3}, {"navn": "Rønningsvegen 13", "grp": "Kun mobil", "lat": 62.578657, "lon": 7.784386, "adr": "Rønningsvegen 13, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11005961", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8MVMA0", "r": 3}, {"navn": "Rabben 1", "grp": "Kun mobil", "lat": 62.578958, "lon": 7.782797, "adr": "Rabben 1, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11006634", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8XMMA0", "r": 2}, {"navn": "Toklevegen 186", "grp": "Kun mobil", "lat": 62.581034, "lon": 7.747478, "adr": "Toklevegen 186, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11007054", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8e8MAC", "r": 1}, {"navn": "Toklevegen 100", "grp": "Kun mobil", "lat": 62.577921, "lon": 7.760806, "adr": "Toklevegen 100, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11007754", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8pQMAS", "r": 1}, {"navn": "Toklevegen 74", "grp": "Kun mobil", "lat": 62.578002, "lon": 7.765961, "adr": "Toklevegen 74, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11007851", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000G8qzMAC", "r": 1}, {"navn": "Rønningsvegen 9", "grp": "Kun mobil", "lat": 62.578621, "lon": 7.783317, "adr": "Rønningsvegen 9, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11008118", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8vIMAS", "r": 2}, {"navn": "Rønningsvegen 5", "grp": "Kun mobil", "lat": 62.578549, "lon": 7.782308, "adr": "Rønningsvegen 5, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11008332", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8ykMAC", "r": 2}, {"navn": "Rabben 5", "grp": "Kun mobil", "lat": 62.578974, "lon": 7.78159, "adr": "Rabben 5, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11008507", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G91ZMAS", "r": 2}, {"navn": "Brauta 3", "grp": "Kun mobil", "lat": 62.578303, "lon": 7.792044, "adr": "Brauta 3, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11008892", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G97mMAC", "r": 4}, {"navn": "Toklevegen 98", "grp": "Kun mobil", "lat": 62.577964, "lon": 7.76168, "adr": "Toklevegen 98, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11009210", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9CuMAK", "r": 1}, {"navn": "Toklevegen 8", "grp": "Kun mobil", "lat": 62.578407, "lon": 7.779374, "adr": "Toklevegen 8, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11010571", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9YrMAK", "r": 2}, {"navn": "Veg 7019 8", "grp": "Kun mobil", "lat": 62.583977, "lon": 7.796594, "adr": "Veg 7019 8, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11011781", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9tyMAC", "r": 5}, {"navn": "Toklevegen 150", "grp": "Kun mobil", "lat": 62.578677, "lon": 7.753923, "adr": "Toklevegen 150, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11011785", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9u2MAC", "r": 1}, {"navn": "Brauta 39", "grp": "Kun mobil", "lat": 62.579008, "lon": 7.787584, "adr": "Brauta 39, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11011854", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9v9MAC", "r": 3}, {"navn": "Toklevegen 104", "grp": "Kun mobil", "lat": 62.577883, "lon": 7.75962, "adr": "Toklevegen 104, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11011916", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9w9MAC", "r": 1}, {"navn": "Einagata 17", "grp": "Kun mobil", "lat": 62.579902, "lon": 7.783985, "adr": "Einagata 17, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11012136", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9zhMAC", "r": 3}, {"navn": "Toklevegen 118", "grp": "Kun mobil", "lat": 62.578335, "lon": 7.756203, "adr": "Toklevegen 118, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11012171", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GA0GMAW", "r": 1}, {"navn": "Harbakken 7", "grp": "Kun mobil", "lat": 62.579704, "lon": 7.785992, "adr": "Harbakken 7, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11012563", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GA6aMAG", "r": 3}, {"navn": "Rønningsvegen 19", "grp": "Kun mobil", "lat": 62.579062, "lon": 7.786569, "adr": "Rønningsvegen 19, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11012928", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GACTMA4", "r": 3}, {"navn": "Hensvegen 130", "grp": "Kun mobil", "lat": 62.578073, "lon": 7.790997, "adr": "Hensvegen 130, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11013134", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GAFnMAO", "r": 4}, {"navn": "Toklevegen 90 A", "grp": "Kun mobil", "lat": 62.577978, "lon": 7.763861, "adr": "Toklevegen 90 A, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11013414", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GAKJMA4", "r": 1}, {"navn": "Brauta 43", "grp": "Kun mobil", "lat": 62.578996, "lon": 7.787273, "adr": "Brauta 43, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11013756", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GAPpMAO", "r": 3}, {"navn": "Einagata 19", "grp": "Kun mobil", "lat": 62.579906, "lon": 7.783518, "adr": "Einagata 19, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11013892", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GAS1MAO", "r": 3}, {"navn": "Toklevegen 146", "grp": "Kun mobil", "lat": 62.578776, "lon": 7.754576, "adr": "Toklevegen 146, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11013941", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GASoMAO", "r": 1}, {"navn": "Toklevegen 82", "grp": "Kun mobil", "lat": 62.578565, "lon": 7.765606, "adr": "Toklevegen 82, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11014101", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GAVOMA4", "r": 1}, {"navn": "Rønningsvegen 15", "grp": "Kun mobil", "lat": 62.578716, "lon": 7.784909, "adr": "Rønningsvegen 15, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11014330", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GAZ5MAO", "r": 3}, {"navn": "Veg 7019 22", "grp": "Kun mobil", "lat": 62.584017, "lon": 7.800003, "adr": "Veg 7019 22, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11014399", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GAaCMAW", "r": 5}, {"navn": "Skorgevegen 190", "grp": "Kun mobil", "lat": 62.58446, "lon": 7.721021, "adr": "Skorgevegen 190, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11014541", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GAcUMAW"}, {"navn": "Hensvegen 171", "grp": "Kun mobil", "lat": 62.577835, "lon": 7.783777, "adr": "Hensvegen 171, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11014917", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000GAk9MAG", "r": 2}, {"navn": "Toklevegen 54", "grp": "Kun mobil", "lat": 62.578643, "lon": 7.76936, "adr": "Toklevegen 54, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11015096", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GAn2MAG", "r": 1}, {"navn": "Toklevegen 66", "grp": "Kun mobil", "lat": 62.578409, "lon": 7.767629, "adr": "Toklevegen 66, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11015172", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GAoGMAW", "r": 1}, {"navn": "Rønningsvegen 2 A", "grp": "Kun mobil", "lat": 62.578164, "lon": 7.782271, "adr": "Rønningsvegen 2 A, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11015329", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GAqnMAG", "r": 2}, {"navn": "Rønningsvegen 6 A", "grp": "Kun mobil", "lat": 62.57849, "lon": 7.785853, "adr": "Rønningsvegen 6 A, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11015733", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GAxJMAW", "r": 3}, {"navn": "Brauta 40", "grp": "Kun mobil", "lat": 62.5793, "lon": 7.788136, "adr": "Brauta 40, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11016118", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GB3WMAW", "r": 3}, {"navn": "Harbakken 11", "grp": "Kun mobil", "lat": 62.579976, "lon": 7.786396, "adr": "Harbakken 11, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11016812", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBEiMAO", "r": 3}, {"navn": "Langhaugan 10", "grp": "Kun mobil", "lat": 62.582144, "lon": 7.800314, "adr": "Langhaugan 10, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11016911", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBGJMA4", "r": 5}, {"navn": "Ørjavegen 12", "grp": "Kun mobil", "lat": 62.579328, "lon": 7.78615, "adr": "Ørjavegen 12, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11017036", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBIKMA4", "r": 3}, {"navn": "Toklevegen 126", "grp": "Kun mobil", "lat": 62.578909, "lon": 7.755782, "adr": "Toklevegen 126, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11017166", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBKQMA4", "r": 1}, {"navn": "Toklevegen 68", "grp": "Kun mobil", "lat": 62.578167, "lon": 7.767297, "adr": "Toklevegen 68, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11017227", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBLPMA4", "r": 1}, {"navn": "Harbakken 9", "grp": "Kun mobil", "lat": 62.579797, "lon": 7.786576, "adr": "Harbakken 9, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11017537", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBQPMA4", "r": 3}, {"navn": "Brauta 5 B", "grp": "Kun mobil", "lat": 62.578335, "lon": 7.791611, "adr": "Brauta 5 B, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11017560", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000GBQmMAO", "r": 4}, {"navn": "Toklevegen 86", "grp": "Kun mobil", "lat": 62.578724, "lon": 7.76164, "adr": "Toklevegen 86, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11017906", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBWMMA4", "r": 1}, {"navn": "Harbakken 3", "grp": "Kun mobil", "lat": 62.579567, "lon": 7.786802, "adr": "Harbakken 3, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11018019", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBYBMA4", "r": 3}, {"navn": "Knutstien 1", "grp": "Kun mobil", "lat": 62.579713, "lon": 7.784032, "adr": "Knutstien 1, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11018341", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBdNMAW", "r": 3}, {"navn": "Brauta 23", "grp": "Kun mobil", "lat": 62.578586, "lon": 7.791669, "adr": "Brauta 23, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11018452", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBfAMAW", "r": 4}, {"navn": "Toklevegen 130", "grp": "Kun mobil", "lat": 62.578385, "lon": 7.755512, "adr": "Toklevegen 130, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11018765", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBkDMAW", "r": 1}, {"navn": "Harbakken 5", "grp": "Kun mobil", "lat": 62.579531, "lon": 7.786149, "adr": "Harbakken 5, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11019044", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBoiMAG", "r": 3}, {"navn": "Rabben 4", "grp": "Kun mobil", "lat": 62.579323, "lon": 7.781498, "adr": "Rabben 4, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11019455", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBvLMAW", "r": 2}, {"navn": "Toklevegen 71", "grp": "Kun mobil", "lat": 62.577709, "lon": 7.766284, "adr": "Toklevegen 71, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11019479", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBvjMAG", "r": 1}, {"navn": "Toklevegen 78", "grp": "Kun mobil", "lat": 62.578321, "lon": 7.765441, "adr": "Toklevegen 78, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11019903", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GC2ZMAW", "r": 1}, {"navn": "Hensbakken 2", "grp": "Kun mobil", "lat": 62.579424, "lon": 7.789281, "adr": "Hensbakken 2, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11020525", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCCbMAO", "r": 4}, {"navn": "Einagata 21", "grp": "Kun mobil", "lat": 62.579653, "lon": 7.781212, "adr": "Einagata 21, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11020554", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCD4MAO", "r": 2}, {"navn": "Bolstadbakken 8", "grp": "Kun mobil", "lat": 62.578612, "lon": 7.788437, "adr": "Bolstadbakken 8, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11020649", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCEbMAO", "r": 4}, {"navn": "Brauta 36", "grp": "Kun mobil", "lat": 62.579027, "lon": 7.788731, "adr": "Brauta 36, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11020803", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCH5MAO", "r": 4}, {"navn": "Ørjavegen 20", "grp": "Kun mobil", "lat": 62.579386, "lon": 7.783558, "adr": "Ørjavegen 20, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11020971", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCJnMAO", "r": 3}, {"navn": "Toklevegen 122", "grp": "Kun mobil", "lat": 62.57965, "lon": 7.756335, "adr": "Toklevegen 122, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11021106", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCLyMAO", "r": 1}, {"navn": "Ørjavegen 24", "grp": "Kun mobil", "lat": 62.579694, "lon": 7.782864, "adr": "Ørjavegen 24, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11021479", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCRzMAO", "r": 2}, {"navn": "Hensvegen 187", "grp": "Kun mobil", "lat": 62.577624, "lon": 7.781139, "adr": "Hensvegen 187, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11022698", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCleMAG", "r": 2}, {"navn": "Einagata 7", "grp": "Kun mobil", "lat": 62.580062, "lon": 7.787949, "adr": "Einagata 7, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11022909", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCp3MAG", "r": 3}, {"navn": "Toklevegen 138", "grp": "Kun mobil", "lat": 62.579066, "lon": 7.755347, "adr": "Toklevegen 138, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11022936", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCpUMAW", "r": 1}, {"navn": "Langhaugan 7", "grp": "Kun mobil", "lat": 62.582457, "lon": 7.800138, "adr": "Langhaugan 7, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11023162", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCt8MAG", "r": 5}, {"navn": "Hensvegen 136", "grp": "Kun mobil", "lat": 62.578409, "lon": 7.790995, "adr": "Hensvegen 136, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11023605", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GD0HMAW", "r": 4}, {"navn": "Hensvegen 172", "grp": "Kun mobil", "lat": 62.578142, "lon": 7.783921, "adr": "Hensvegen 172, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11023642", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GD0sMAG", "r": 2}, {"navn": "Harbakken 2 B", "grp": "Kun mobil", "lat": 62.579585, "lon": 7.787578, "adr": "Harbakken 2 B, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11024700", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GDHwMAO", "r": 3}, {"navn": "Toklevegen 142", "grp": "Kun mobil", "lat": 62.578471, "lon": 7.755041, "adr": "Toklevegen 142, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11025235", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GDQZMA4", "r": 1}, {"navn": "Einagata 13", "grp": "Kun mobil", "lat": 62.579928, "lon": 7.784977, "adr": "Einagata 13, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11026068", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GDfbMAG", "r": 3}, {"navn": "Brauta 38", "grp": "Kun mobil", "lat": 62.579159, "lon": 7.788434, "adr": "Brauta 38, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11026084", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GDfrMAG", "r": 3}, {"navn": "Bolstadbakken 9", "grp": "Kun mobil", "lat": 62.578499, "lon": 7.786787, "adr": "Bolstadbakken 9, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11026614", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GDoPMAW", "r": 3}, {"navn": "Hensvegen 176", "grp": "Kun mobil", "lat": 62.578114, "lon": 7.782773, "adr": "Hensvegen 176, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11026834", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GDrxMAG", "r": 2}, {"navn": "Toklevegen 24", "grp": "Kun mobil", "lat": 62.578683, "lon": 7.775141, "adr": "Toklevegen 24, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11026863", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GDsQMAW", "r": 2}, {"navn": "Rabben 2 A", "grp": "Kun mobil", "lat": 62.579186, "lon": 7.782821, "adr": "Rabben 2 A, 6320 Isfjorden", "area": "Isfjorden", "bnr": "V-11026964", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GDu3MAG", "r": 2}];
+var AREAS = ["Isfjorden"];
+var STORE_KEY = "dorkart_Markus_07.12.26";
+var SF_BASE = "https://cview.lightning.force.com";
+var SF_OBJECT = "Visit__c";
+var APPT_KEY = "dorkart_appt_Markus";
+var ICS_ENDPOINT = "https://electi-ics.daniel-kolstad.workers.dev/";
+var GROUPS = {
+"HP": {raw:"#2f9e57", label:"HP"},
+"HC": {raw:"#2f6fe0", label:"HC"},
+"HC Vula": {raw:"#e07d2f", label:"HC Vula"},
+"Kun mobil":{raw:"#6b7683", label:"Kun mobil"}
+};
+function loadDone(){ try{ return new Set(JSON.parse(localStorage.getItem(STORE_KEY)||"[]")); }catch(e){ return new Set(); } }
+function saveDone(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(Array.from(done))); }catch(e){} }
+var done = loadDone();
+function loadAppts(){ try{ return JSON.parse(localStorage.getItem(APPT_KEY)||"{}") || {}; }catch(e){ return {}; } }
+function saveAppts(){ try{ localStorage.setItem(APPT_KEY, JSON.stringify(appts)); }catch(e){} }
+var appts = loadAppts();
+var activeGroups = new Set(Object.keys(GROUPS));
+var area = "alle";
+var showDone = false;
+// Rotasjon (leaflet-rotate): to-finger-rotasjon med dødsone, så en vanlig pinch-zoom ikke vrir kartet ved et uhell.
+var ROT_DEADZONE = 12, ROT_MINDIST = 50, ROT_SNAP = 4;
+function rotNorm(d){ d = d % 360; if(d > 180) d -= 360; if(d <= -180) d += 360; return d; }
+if(L.Map.TouchGestures){
+var __tg = L.Map.TouchGestures.prototype, __tgStart = __tg._onTouchStart, __tgMove = __tg._onTouchMove, __tgEnd = __tg._onTouchEnd;
+L.Map.TouchGestures.include({
+_onTouchStart: function(e){
+this._rotEngaged = false;
+__tgStart.call(this, e);
+if(this._rotating && e.touches && e.touches.length === 2){
+var p1 = this._map.mouseEventToContainerPoint(e.touches[0]), p2 = this._map.mouseEventToContainerPoint(e.touches[1]);
+this._rotStartFlip = (p1.y - p2.y) < 0 ? 180 : 0;
+}
+},
+_onTouchMove: function(e){
+if(this._rotating && !this._rotEngaged && e.touches && e.touches.length === 2){
+var map = this._map, p1 = map.mouseEventToContainerPoint(e.touches[0]), p2 = map.mouseEventToContainerPoint(e.touches[1]), v = p1.subtract(p2);
+var theta = Math.atan(v.x / v.y), d = (theta - this._startTheta) * L.DomUtil.RAD_TO_DEG;
+if(v.y < 0) d += 180;
+d = rotNorm(d - this._rotStartFlip);
+if(Math.abs(d) < ROT_DEADZONE || p1.distanceTo(p2) < ROT_MINDIST){
+this._rotating = false;
+try{ __tgMove.call(this, e); } finally{ this._rotating = true; }
+return;
+}
+// dreiningen starter her, uten hopp: bare vridningen ut over dødsonen følger fingrene
+this._rotEngaged = true;
+this._startTheta = theta - (d - Math.sign(d) * ROT_DEADZONE) * L.DomUtil.DEG_TO_RAD;
+this._startBearing = map.getBearing() + (v.y < 0 ? 180 : 0);
+}
+__tgMove.call(this, e);
+},
+_onTouchEnd: function(e){
+var moved = this._moved, active = this._zooming || this._rotating, map = this._map;
+this._rotEngaged = false;
+if(!moved || !active){
+this._zooming = false; this._rotating = false;
+L.DomEvent.off(document, "touchmove", this._onTouchMove, this).off(document, "touchend touchcancel", this._onTouchEnd, this);
+return;
+}
+__tgEnd.call(this, e);
+if(map._rotate){ var b = rotNorm(map.getBearing()); if(b && Math.abs(b) <= ROT_SNAP) animateBearing(0, 180); }
+}
+});
+}
+var map = L.map("map", {zoomControl:true, tap:true, rotate:true, bearing:0, touchRotate:true, rotateControl:false});
+var compassBtn = document.getElementById("compass"), rotAnim = null, rotGuard = null;
+function animateBearing(target, ms){
+if(!map._rotate) return;
+var b0 = map.getBearing(), d = rotNorm(target - b0), t0 = null;
+if(rotAnim){ cancelAnimationFrame(rotAnim); rotAnim = null; }
+if(rotGuard){ clearTimeout(rotGuard); rotGuard = null; }
+if(!d){ map.setBearing(target); return; }
+function step(ts){
+if(t0 === null) t0 = ts;
+var k = Math.min(1, (ts - t0) / ms), ease = 1 - Math.pow(1 - k, 3);
+map.setBearing(k < 1 ? b0 + d * ease : target);
+rotAnim = k < 1 ? requestAnimationFrame(step) : null;
+}
+rotAnim = requestAnimationFrame(step);
+// vakt: fullfør uansett (requestAnimationFrame står stille i en skjult fane)
+rotGuard = setTimeout(function(){ rotGuard = null; if(rotAnim){ cancelAnimationFrame(rotAnim); rotAnim = null; map.setBearing(target); } }, ms + 250);
+}
+function updateCompass(){
+if(!compassBtn) return;
+var b = map._rotate ? map.getBearing() : 0;
+compassBtn.hidden = Math.abs(rotNorm(b)) <= 0.5;
+var svg = compassBtn.querySelector("svg"); if(svg) svg.style.transform = "rotate(" + b + "deg)";
+}
+if(map._rotate){
+// egne paneler (f.eks. runde-omrissene) skal rotere med kartet
+var __createPane = map.createPane;
+map.createPane = function(name, container){ return __createPane.call(this, name, container || this._rotatePane); };
+// fitBounds-padding (topp-feltet) skal gjelde i skjermretning også når kartet er dreid
+map._getBoundsCenterZoom = function(bounds, options){
+options = options || {};
+bounds = bounds.getBounds ? bounds.getBounds() : L.latLngBounds(bounds);
+var paddingTL = L.point(options.paddingTopLeft || options.padding || [0, 0]), paddingBR = L.point(options.paddingBottomRight || options.padding || [0, 0]);
+var zoom = this.getBoundsZoom(bounds, false, paddingTL.add(paddingBR));
+zoom = (typeof options.maxZoom === "number") ? Math.min(options.maxZoom, zoom) : zoom;
+if(zoom === Infinity) return {center: bounds.getCenter(), zoom: zoom};
+var paddingOffset = paddingBR.subtract(paddingTL).divideBy(2);
+if(this._bearing) paddingOffset = paddingOffset.rotate(-this._bearing);
+var swPoint = this.project(bounds.getSouthWest(), zoom), nePoint = this.project(bounds.getNorthEast(), zoom);
+return {center: this.unproject(swPoint.add(nePoint).divideBy(2).add(paddingOffset), zoom), zoom: zoom};
+};
+map.on("rotate", updateCompass);
+if(compassBtn) compassBtn.addEventListener("click", function(){ animateBearing(0, 260); });
+updateCompass();
+if(L.Browser.touch) setTimeout(function(){
+var seen = false; try{ seen = localStorage.getItem("dorkart_rotatetips") === "1"; localStorage.setItem("dorkart_rotatetips", "1"); }catch(e){}
+if(!seen && typeof toast === "function") toast("Nytt: drei kartet med to fingre. Trykk kompasset nede til venstre for å få nord opp igjen.");
+}, 6500);
+}
+var KV = "https://cache.kartverket.no/v1/wmts/1.0.0/";
+var kvFarge = L.tileLayer(KV+"topo/default/webmercator/{z}/{y}/{x}.png", {maxNativeZoom:18, maxZoom:19, attribution:"© Kartverket"});
+var kvGraa = L.tileLayer(KV+"topograatone/default/webmercator/{z}/{y}/{x}.png", {maxNativeZoom:18, maxZoom:19, attribution:"© Kartverket"});
+kvFarge.addTo(map);
+L.control.layers({"Kartverket farge":kvFarge, "Kartverket gråtone":kvGraa}, null, {position:"topright", collapsed:true}).addTo(map);
+// Grupper dører som deler (nesten) samme koordinat = flere boenheter på samme punkt.
+var __stacks = {};
+DATA.forEach(function(d){
+var key = d.lat.toFixed(5)+","+d.lon.toFixed(5);
+(__stacks[key] = __stacks[key] || []).push(d);
+});
+DATA.forEach(function(d){
+var s = __stacks[d.lat.toFixed(5)+","+d.lon.toFixed(5)];
+d._stack = s; d._stackN = s.length;
+if(s.length > 1){
+var i = s.indexOf(d), ang = (2*Math.PI*i/s.length) - Math.PI/2;
+d._ox = Math.cos(ang); d._oy = Math.sin(ang);
+} else { d._ox = 0; d._oy = 0; }
+});
+var group = L.layerGroup().addTo(map);
+DATA.forEach(function(d){
+var g = GROUPS[d.grp] || GROUPS["Kun mobil"];
+var m = L.circleMarker([d.lat, d.lon], {radius:8, color:"#ffffff", weight:2, fillColor:g.raw, fillOpacity:1});
+m.on("click", function(){ openSheet(d); });
+d._m = m;
+});
+// Vifte ut overlappende markører i pikselrom, så hver boenhet blir en egen prikk på alle zoom-nivåer.
+var STACK_PX = 15;
+function layoutStacks(){
+if(!map._loaded) return;
+DATA.forEach(function(d){
+if(d._stackN > 1){
+try{
+var base = map.latLngToLayerPoint([d.lat, d.lon]);
+d._m.setLatLng(map.layerPointToLatLng(L.point(base.x + d._ox*STACK_PX, base.y + d._oy*STACK_PX)));
+}catch(e){}
+}
+});
+}
+map.on("zoomend", layoutStacks);
+function fitB(b){ var tb=document.querySelector(".topbar"); var th=tb?tb.getBoundingClientRect().height:0; map.fitBounds(b, {paddingTopLeft:[40, th+30+((typeof showRounds!=="undefined" && showRounds && typeof ROUNDS!=="undefined" && ROUNDS.length) ? 36 : 0)], paddingBottomRight:[40,40], maxZoom:16}); }
+function bounds(pred){
+var pts = DATA.filter(pred).map(function(d){ return [d.lat, d.lon]; });
+return pts.length ? L.latLngBounds(pts) : null;
+}
+function visible(d){
+if(!activeGroups.has(d.grp)) return false;
+if(area !== "alle" && d.area !== area) return false;
+if(done.has(d.bnr) && !showDone && !appts[d.bnr]) return false;
+return true;
+}
+function refresh(){
+DATA.forEach(function(d){
+var m = d._m, on = visible(d);
+if(on){
+if(!group.hasLayer(m)) group.addLayer(m);
+if(appts[d.bnr]){ m.setStyle({color:"#e8a90c", weight:3, fillOpacity:1}); m.bringToFront(); }
+else { m.setStyle({color:"#ffffff", fillOpacity: done.has(d.bnr) ? 0.30 : 1, weight: done.has(d.bnr) ? 1 : 2}); }
+} else { if(group.hasLayer(m)) group.removeLayer(m); }
+});
+updateCounts();
+}
+function updateCounts(){
+var rem = 0;
+Object.keys(GROUPS).forEach(function(k){
+var n = DATA.filter(function(d){ return d.grp===k && !done.has(d.bnr) && (area==="alle" || d.area===area); }).length;
+var el = document.getElementById("cnt-"+cssKey(k));
+if(el) el.textContent = n;
+if(activeGroups.has(k)) rem += n;
+});
+document.getElementById("remN").textContent = rem;
+var na = DATA.filter(function(d){ return appts[d.bnr]; }).length;
+var al = document.getElementById("apptline");
+if(na>0){
+al.hidden=false;
+al.innerHTML='<button id="apptZoom">📅 '+na+' avtale'+(na>1?'r':'')+'</button>';
+document.getElementById("apptZoom").onclick=openApptList;
+} else { al.hidden=true; al.innerHTML=""; }
+}
+function cssKey(k){ return k.replace(/[^a-zA-Z]/g,""); }
+// Omraadefaner (bare hvis mer enn ett omraade)
+var tabs = document.getElementById("areatabs");
+function setArea(a, btn){
+area = a;
+tabs.querySelectorAll("button").forEach(function(x){ x.classList.remove("on"); });
+if(btn) btn.classList.add("on");
+var bb = bounds(function(d){ return area==="alle" || d.area===area; });
+if(bb) fitB(bb);
+refresh();
+}
+if(AREAS.length > 1){
+var mk = function(label, val){
+var b=document.createElement("button"); b.textContent=label;
+b.addEventListener("click", function(){ setArea(val, b); });
+tabs.appendChild(b); return b;
+};
+var allBtn = mk("Alle","alle"); allBtn.classList.add("on");
+AREAS.forEach(function(a){ mk(a, a); });
+} else {
+tabs.style.display = "none";
+}
+var chips = document.getElementById("chips");
+Object.keys(GROUPS).forEach(function(k){
+var g = GROUPS[k];
+var c = document.createElement("div"); c.className = "chip";
+c.innerHTML = '<span class="dot" style="background:'+g.raw+'"></span>'+g.label+' <span class="n" id="cnt-'+cssKey(k)+'">0</span>';
+c.addEventListener("click", function(){
+if(activeGroups.has(k)){ activeGroups.delete(k); c.classList.add("off"); }
+else { activeGroups.add(k); c.classList.remove("off"); }
+refresh();
+});
+chips.appendChild(c);
+});
+document.getElementById("showdone").addEventListener("change", function(e){ showDone = e.target.checked; refresh(); });
+var sheet = document.getElementById("sheet"), scrim = document.getElementById("scrim");
+function pad2(n){ return (n<10?"0":"")+n; }
+function fmtWhen(a){ var p=a.date.split("-"); return p[2]+"."+p[1]+"."+p[0].slice(2)+" kl "+a.time; }
+function escH(s){ return (""+s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];}); }
+function apptSorted(){
+var arr=DATA.filter(function(d){ return appts[d.bnr]; }).map(function(d){ return {d:d, a:appts[d.bnr]}; });
+arr.sort(function(x,y){ var kx=x.a.date+"T"+x.a.time, ky=y.a.date+"T"+y.a.time; return kx<ky?-1:(kx>ky?1:0); });
+return arr;
+}
+function openApptList(){
+closeSheet();
+var arr=apptSorted(), body=document.getElementById("apptListBody"), now=Date.now();
+if(!arr.length){ body.innerHTML='<div class="appt-empty">Ingen avtaler ennå.</div>'; }
+else {
+body.innerHTML=arr.map(function(it,i){
+var g=GROUPS[it.d.grp]||GROUPS["Kun mobil"];
+var t=new Date(it.a.date+"T"+it.a.time).getTime();
+var past=(!isNaN(t) && t<now) ? " past" : "";
+return '<button class="appt-item" data-i="'+i+'">'+
+'<span class="appt-dot" style="background:'+g.raw+'"></span>'+
+'<span class="appt-item-main"><span class="appt-item-addr">'+escH(it.d.navn)+'</span>'+
+'<span class="appt-item-sub">'+escH(it.d.adr)+'</span></span>'+
+'<span class="appt-item-when'+past+'">'+fmtWhen(it.a)+'</span></button>';
+}).join("");
+Array.prototype.forEach.call(body.querySelectorAll(".appt-item"), function(btn){
+btn.addEventListener("click", function(){ var it=arr[+btn.getAttribute("data-i")]; goToAppt(it.d); });
+});
+}
+document.getElementById("apptSheet").classList.add("open");
+scrim.classList.add("open");
+}
+function closeApptList(){ document.getElementById("apptSheet").classList.remove("open"); scrim.classList.remove("open"); }
+function goToAppt(d){ closeApptList(); map.setView([d.lat,d.lon], 18, {animate:true}); openSheet(d); }
+// Adressesøk
+function renderSearch(q){
+var box=document.getElementById("searchResults");
+q=(q||"").trim().toLowerCase();
+if(q.length<2){ box.hidden=true; box.innerHTML=""; return; }
+var hits=DATA.filter(function(d){ return (d.navn+" "+d.adr).toLowerCase().indexOf(q)>=0; });
+hits.sort(function(a,b){
+var ai=a.navn.toLowerCase().indexOf(q)===0?0:1, bi=b.navn.toLowerCase().indexOf(q)===0?0:1;
+if(ai!==bi) return ai-bi;
+return a.navn.localeCompare(b.navn,"no");
+});
+hits=hits.slice(0,8);
+if(!hits.length){ box.hidden=false; box.innerHTML='<div class="search-empty">Ingen treff</div>'; return; }
+box.hidden=false;
+box.innerHTML=hits.map(function(d){
+var g=GROUPS[d.grp]||GROUPS["Kun mobil"];
+var ssub = escH(d.adr) + (d._stackN>1 ? ' · Bolig '+escH(d.bol) : '');
+return '<button class="search-item" data-bnr="'+escH(d.bnr)+'"><span class="appt-dot" style="background:'+g.raw+'"></span><span class="search-main"><span class="search-addr">'+escH(d.navn)+'</span><span class="search-sub">'+ssub+'</span></span></button>';
+}).join("");
+Array.prototype.forEach.call(box.querySelectorAll(".search-item"), function(btn){
+btn.addEventListener("click", function(){
+var bnr=btn.getAttribute("data-bnr"), d=null;
+for(var i=0;i<DATA.length;i++){ if(String(DATA[i].bnr)===String(bnr)){ d=DATA[i]; break; } }
+if(d) goToSearchDoor(d);
+});
+});
+}
+function hideSearch(){ var box=document.getElementById("searchResults"); if(box) box.hidden=true; }
+function goToSearchDoor(d){
+hideSearch();
+if(d._m && !group.hasLayer(d._m)) group.addLayer(d._m);
+map.setView([d.lat, d.lon], 18, {animate:true});
+openSheet(d);
+}
+(function(){
+var si=document.getElementById("searchInput"); if(!si) return;
+var sc=document.getElementById("searchClear"), wrap=si.parentNode;
+si.addEventListener("input", function(){ sc.hidden = !si.value; renderSearch(si.value); });
+si.addEventListener("focus", function(){ if(si.value.trim().length>=2) renderSearch(si.value); });
+sc.addEventListener("click", function(){ si.value=""; sc.hidden=true; hideSearch(); si.focus(); });
+document.addEventListener("click", function(e){ if(!wrap.contains(e.target)) hideSearch(); });
+})();
+// Hold Leaflet-kontrollen (lag-velger) under topbaren uansett topbar-høyde
+function fitTopbar(){
+var tb=document.querySelector(".topbar"); if(!tb) return;
+var el=document.querySelector(".leaflet-top.leaflet-right");
+if(el) el.style.marginTop=(tb.getBoundingClientRect().height + 10)+"px";
+}
+window.addEventListener("resize", fitTopbar);
+function icsUri(d,a){
+var dt=a.date.replace(/-/g,""), tm=a.time.replace(":","")+"00", start=dt+"T"+tm;
+var sfurl = d.sfid ? (SF_BASE+"/lightning/r/"+d.sfid+"/view") : "";
+var sum="Besøk: "+d.navn;
+var desc="Electi dørsalg. Besøksnr "+d.bnr+(sfurl?" — "+sfurl:"");
+if(ICS_ENDPOINT){
+return ICS_ENDPOINT+(ICS_ENDPOINT.indexOf("?")>=0?"&":"?")+"start="+start+"&dur=30&uid="+encodeURIComponent(d.bnr+"-"+start)+"&sum="+encodeURIComponent(sum)+"&loc="+encodeURIComponent(d.adr)+"&desc="+encodeURIComponent(desc);
+}
+var hh=parseInt(a.time.slice(0,2),10), mm=parseInt(a.time.slice(3,5),10);
+var em=mm+30, eh=hh+Math.floor(em/60); em=em%60; eh=eh%24;
+var end=dt+"T"+pad2(eh)+pad2(em)+"00";
+var n=new Date(), stamp=n.getUTCFullYear()+pad2(n.getUTCMonth()+1)+pad2(n.getUTCDate())+"T"+pad2(n.getUTCHours())+pad2(n.getUTCMinutes())+pad2(n.getUTCSeconds())+"Z";
+function esc(s){ return (""+s).replace(/([,;\\])/g,"\\$1").replace(/\n/g,"\\n"); }
+var L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Electi//Dorkart//NO","METHOD:PUBLISH","CALSCALE:GREGORIAN","BEGIN:VEVENT",
+"UID:"+d.bnr+"-"+start+"@electi-dorkart","DTSTAMP:"+stamp,"DTSTART:"+start,"DTEND:"+end,
+"SUMMARY:"+esc(sum),"LOCATION:"+esc(d.adr),"DESCRIPTION:"+esc(desc),
+"BEGIN:VALARM","TRIGGER:-PT15M","ACTION:DISPLAY","DESCRIPTION:"+esc("Besøk om 15 min: "+d.navn),"END:VALARM",
+"END:VEVENT","END:VCALENDAR"];
+var ics=L.join("\r\n");
+try{ if(window.__apptBlob) URL.revokeObjectURL(window.__apptBlob); }catch(e){}
+try{ window.__apptBlob = URL.createObjectURL(new Blob([ics], {type:"text/calendar;charset=utf-8"})); return window.__apptBlob; }
+catch(e){ return "data:text/calendar;charset=utf-8,"+encodeURIComponent(ics); }
+}
+function renderAppt(d){
+var box=document.getElementById("sAppt"), a=appts[d.bnr];
+if(a){
+box.className="apptbox has";
+box.innerHTML='<div class="appt-row"><div class="appt-title">📅 Avtale <span class="appt-when">'+fmtWhen(a)+'</span></div></div>'+
+'<div class="appt-actions"><a class="appt-cal" id="aCal" target="_blank" rel="noopener">Legg i kalender</a><button class="appt-open" id="aEdit">Endre</button><button class="appt-del" id="aDel">Fjern avtale</button></div>';
+document.getElementById("aCal").href=icsUri(d,a);
+document.getElementById("aEdit").onclick=function(){ showApptForm(d,a); };
+document.getElementById("aDel").onclick=function(){ delete appts[d.bnr]; saveAppts(); renderAppt(d); refresh(); };
+} else {
+box.className="apptbox";
+box.innerHTML='<div class="appt-row"><div class="appt-title">📅 Avtale</div><button class="appt-open" id="aAdd" style="margin-left:auto">+ Sett tid</button></div>';
+document.getElementById("aAdd").onclick=function(){ showApptForm(d,null); };
+}
+}
+function showApptForm(d,a){
+var box=document.getElementById("sAppt");
+var today=new Date(); var todayStr=today.getFullYear()+"-"+pad2(today.getMonth()+1)+"-"+pad2(today.getDate());
+var dv=a?a.date:todayStr, tv=a?a.time:"17:00";
+box.className="apptbox";
+box.innerHTML='<div class="appt-title">📅 Sett avtale</div>'+
+'<div class="appt-form"><input type="date" id="aDate" value="'+dv+'"><input type="time" id="aTime" value="'+tv+'"></div>'+
+'<div class="appt-actions"><button class="appt-save" id="aSave">Lagre avtale</button><button class="appt-open" id="aCancel">Avbryt</button></div>';
+document.getElementById("aSave").onclick=function(){
+var dd=document.getElementById("aDate").value, tt=document.getElementById("aTime").value;
+if(!dd||!tt) return;
+appts[d.bnr]={date:dd,time:tt}; saveAppts(); renderAppt(d); refresh();
+};
+document.getElementById("aCancel").onclick=function(){ renderAppt(d); };
+}
+var cur = null;
+function openSheet(d){
+cur = d;
+document.getElementById("sAddr").textContent = d.navn;
+document.getElementById("sSub").textContent = d.adr;
+var g = GROUPS[d.grp] || GROUPS["Kun mobil"];
+var badges = '<span class="badge" style="background:'+g.raw+'">'+g.label+'</span>' + '<span class="badge status">'+d.st+'</span>';
+var rr0 = (d.r && typeof roundOf==="function") ? roundOf(d.r) : null;
+if(rr0) badges += '<span class="badge rnd" style="color:'+rr0.c+'">Runde '+d.r+'</span>';
+if(done.has(d.bnr)) badges += '<span class="badge done-badge">Fullført</span>';
+document.getElementById("sBadges").innerHTML = badges;
+if(d.sfid){
+document.getElementById("sMeta").innerHTML = '<a class="sflink" href="' + SF_BASE + '/lightning/r/' + d.sfid + '/view" target="_blank" rel="noopener">Besøksnr ' + d.bnr + ' ↗</a> · Bolig ' + d.bol;
+} else {
+document.getElementById("sMeta").textContent = "Besøksnr " + d.bnr + " · Bolig " + d.bol;
+}
+var stackBox = document.getElementById("sStack");
+if(d._stackN > 1){
+stackBox.hidden = false;
+var sameNavn = d._stack.every(function(s){ return s.navn === d.navn; });
+var sibs = d._stack.slice().sort(function(a,b){ return (""+a.bol).localeCompare(""+b.bol,"no"); });
+stackBox.innerHTML = '<div class="stack-head">🏠 '+d._stackN+' boenheter her</div>' + sibs.map(function(sd){
+var g2 = GROUPS[sd.grp] || GROUPS["Kun mobil"];
+var isCur = String(sd.bnr) === String(d.bnr);
+var chk = done.has(sd.bnr) ? ' <span class="stack-check">✓</span>' : '';
+var primary = (sameNavn ? "" : escH(sd.navn)+" · ") + "Bolig " + escH(sd.bol) + (isCur ? " (denne)" : "") + chk;
+var link = sd.sfid ? '<a class="mini" href="'+SF_BASE+'/lightning/r/'+sd.sfid+'/view" target="_blank" rel="noopener">Besøk ↗</a>' : '';
+return '<button class="stack-item'+(isCur?' cur':'')+'" data-bnr="'+escH(sd.bnr)+'">'+
+'<span class="appt-dot" style="background:'+g2.raw+'"></span>'+
+'<span class="stack-main"><span class="stack-bol">'+primary+'</span>'+
+'<span class="stack-sub">'+escH(sd.grp)+' · '+escH(sd.st)+'</span></span>'+link+'</button>';
+}).join("");
+Array.prototype.forEach.call(stackBox.querySelectorAll(".stack-item"), function(btn){
+btn.addEventListener("click", function(ev){
+if(ev.target.closest("a")) return;
+var bnr = btn.getAttribute("data-bnr"), nd = null;
+for(var i=0;i<DATA.length;i++){ if(String(DATA[i].bnr)===String(bnr)){ nd = DATA[i]; break; } }
+if(nd && !(cur && String(nd.bnr)===String(cur.bnr))) openSheet(nd);
+});
+});
+} else { stackBox.hidden = true; stackBox.innerHTML = ""; }
+renderAppt(d);
+document.getElementById("sNav").href = "https://www.google.com/maps/dir/?api=1&destination=" + d.lat + "," + d.lon;
+var db = document.getElementById("sDone");
+if(done.has(d.bnr)){ db.textContent = "Angre"; db.className = "btn-undo"; }
+else { db.textContent = "Ferdig – fjern"; db.className = "btn-done"; }
+sheet.classList.add("open"); scrim.classList.add("open");
+}
+function closeSheet(){ sheet.classList.remove("open"); scrim.classList.remove("open"); cur = null; }
+document.getElementById("sheetClose").addEventListener("click", closeSheet);
+document.getElementById("apptClose").addEventListener("click", closeApptList);
+scrim.addEventListener("click", function(){ closeSheet(); closeApptList(); });
+document.getElementById("sDone").addEventListener("click", function(){
+if(!cur) return;
+if(done.has(cur.bnr)) done.delete(cur.bnr); else done.add(cur.bnr);
+saveDone(); refresh(); closeSheet();
+});
+// Min posisjon (GPS)
+var meDot=null, meCirc=null, locBtn=document.getElementById("locate");
+var toastEl=document.getElementById("toast"), toastT=null;
+function toast(msg){ toastEl.textContent=msg; toastEl.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(function(){ toastEl.classList.remove("show"); }, 4500); }
+locBtn.addEventListener("click", function(){
+if(!navigator.geolocation){ toast("Nettleseren støtter ikke posisjon."); return; }
+if(meDot){ map.setView(meDot.getLatLng(), Math.max(map.getZoom(), 17)); return; }
+toast("Henter posisjon …");
+navigator.geolocation.watchPosition(function(pos){
+var ll=[pos.coords.latitude, pos.coords.longitude], acc=pos.coords.accuracy || 30;
+if(!meDot){
+meCirc = L.circle(ll, {radius:acc, color:"#ff2d78", weight:1, fillColor:"#ff2d78", fillOpacity:0.12, interactive:false}).addTo(map);
+meDot = L.marker(ll, {icon:L.divIcon({className:"me-icon", html:'<div class="me-pulse"></div><div class="me-core"></div>', iconSize:[20,20], iconAnchor:[10,10]}), interactive:false, keyboard:false, zIndexOffset:1000}).addTo(map);
+map.setView(ll, 17); locBtn.classList.add("on"); toastEl.classList.remove("show");
+} else { meDot.setLatLng(ll); meCirc.setLatLng(ll).setRadius(acc); }
+}, function(err){
+if(err && err.code===1) toast("Posisjon avslått – tillat posisjon for denne siden i nettleseren.");
+else toast("Fikk ikke posisjon. Krever https-lenke og at GPS er på.");
+}, {enableHighAccuracy:true, maximumAge:4000, timeout:20000});
+});
+// Runder: én runde per salgsdag (balansert på HP/HC/HC Vula, kun mobil i tillegg). Tapp et nummer = dagens runde.
+var ROUNDS = [{"n":1,"c":"#000089","s":0,"m":48,"h":[[[62.576906,7.768976],[62.576818,7.768849],[62.576759,7.768659],[62.576739,7.768435],[62.577251,7.760891],[62.578866,7.750741],[62.579101,7.750115],[62.580275,7.747866],[62.58093,7.746937],[62.581034,7.746893],[62.581138,7.746937],[62.581226,7.747064],[62.581285,7.747254],[62.581305,7.747478],[62.581285,7.747702],[62.578894,7.769584],[62.578835,7.769774],[62.578732,7.769907],[62.578337,7.769736],[62.578309,7.76977]]],"b":[[62.581305,7.747478]],"g":["Toklevegen","Nordsidevegen"]},{"n":2,"c":"#7b2cbf","s":0,"m":46,"h":[[[62.578744,7.769923],[62.578803,7.770113],[62.578937,7.770964],[62.580196,7.782505],[62.580176,7.782729],[62.580117,7.782919],[62.58005,7.783023],[62.579919,7.783012],[62.579732,7.783294],[62.579465,7.782676],[62.579422,7.782725],[62.579332,7.783132],[62.579184,7.783318],[62.579153,7.783632],[62.578834,7.783667],[62.578782,7.78353],[62.578401,7.783692],[62.578408,7.784112],[62.577949,7.784242],[62.577886,7.78439],[62.577731,7.784318],[62.577643,7.784191],[62.577584,7.784001],[62.577377,7.781858],[62.577353,7.781139],[62.577525,7.777258],[62.578189,7.770705],[62.578301,7.770113],[62.57836,7.769923],[62.578448,7.769796]]],"b":[[62.580196,7.782505]],"g":["Toklevegen","Hensvegen","Rabben"]},{"n":3,"c":"#0b7285","s":0,"m":54,"h":[[[62.580041,7.783022],[62.580157,7.783294],[62.580177,7.783518],[62.580376,7.788843],[62.580271,7.789538],[62.580212,7.789728],[62.580124,7.789855],[62.58002,7.789899],[62.579717,7.789652],[62.579721,7.789337],[62.579335,7.788794],[62.579254,7.788911],[62.578925,7.78824],[62.578945,7.788123],[62.578881,7.787926],[62.578374,7.787587],[62.578301,7.787018],[62.578133,7.786601],[62.577918,7.785214],[62.577902,7.784445],[62.577949,7.784242],[62.578408,7.784112],[62.578401,7.783692],[62.578782,7.78353],[62.578834,7.783667],[62.579153,7.783632],[62.579184,7.783318],[62.579332,7.783132],[62.579422,7.782725],[62.579465,7.782676],[62.579732,7.783294],[62.579919,7.783012]]],"b":[[62.580376,7.788843]],"g":["Rønningsvegen","Einagata","Ørjavegen"]},{"n":4,"c":"#a61e4d","s":0,"m":40,"h":[[[62.579675,7.789505],[62.579559,7.790005],[62.57878,7.792466],[62.578692,7.792593],[62.578588,7.792637],[62.578303,7.792629],[62.577967,7.792542],[62.577879,7.792415],[62.57782,7.792225],[62.5778,7.792001],[62.577806,7.788044],[62.577912,7.78718],[62.577971,7.78699],[62.578059,7.786863],[62.578234,7.786849],[62.578301,7.787018],[62.578374,7.787587],[62.578881,7.787926],[62.578945,7.788123],[62.578925,7.78824],[62.579254,7.788911],[62.579335,7.788794],[62.579694,7.789299]],[[62.572366,7.793876],[62.572386,7.793652],[62.572445,7.793462],[62.572533,7.793335],[62.572637,7.793291],[62.572741,7.793335],[62.572829,7.793462],[62.572888,7.793652],[62.573572,7.797166],[62.573592,7.79739],[62.573568,7.798812],[62.573548,7.799036],[62.573489,7.799226],[62.573401,7.799353],[62.573297,7.799397],[62.573193,7.799353],[62.573105,7.799226],[62.573046,7.799036]],[[62.571851,7.809095],[62.571939,7.809222],[62.571998,7.809412],[62.572018,7.809636],[62.571998,7.80986],[62.571939,7.81005],[62.571851,7.810177],[62.571747,7.810221],[62.571643,7.810177],[62.571555,7.81005],[62.571496,7.80986],[62.571476,7.809636],[62.571496,7.809412],[62.571555,7.809222],[62.571643,7.809095],[62.571747,7.809051]]],"b":[[62.579694,7.789299],[62.573592,7.79739],[62.572018,7.809636]],"g":["Brauta","Hensvegen","Bolstadbakken"]},{"n":5,"c":"#343a40","s":0,"m":39,"h":[[[62.581897,7.795509],[62.584338,7.794431],[62.584486,7.794502],[62.584574,7.794629],[62.584633,7.794819],[62.584653,7.795043],[62.584555,7.798086],[62.584252,7.800625],[62.583345,7.802727],[62.583257,7.802854],[62.583153,7.802898],[62.582442,7.802801],[62.581571,7.801454],[62.58106,7.799802],[62.58104,7.799578],[62.58106,7.799354],[62.58175,7.795826],[62.581809,7.795636]]],"b":[[62.584653,7.795043]],"g":["Langhaugan","Veg","Heinålivegen"]}];
+var RUNDER_KEY = APPT_KEY.replace("dorkart_appt_", "dorkart_runder_");
+var roundLayer = L.layerGroup(), roundPolys = {}, roundBadges = {};
+var showRounds = true, focusRound = 0, tipTimer = null;
+try{ if(localStorage.getItem(RUNDER_KEY)==="0") showRounds = false; focusRound = parseInt(localStorage.getItem(RUNDER_KEY+"_fokus")||"0",10) || 0; }catch(e){}
+function roundOf(n){ for(var i=0;i<ROUNDS.length;i++){ if(ROUNDS[i].n===n) return ROUNDS[i]; } return null; }
+if(!roundOf(focusRound)) focusRound = 0;
+function roundBounds(n){ return bounds(function(d){ return d.r===n; }); }
+function applyRounds(){
+if(ROUNDS.length && showRounds){ if(!map.hasLayer(roundLayer)) roundLayer.addTo(map); }
+else if(map.hasLayer(roundLayer)) map.removeLayer(roundLayer);
+}
+function applyFocus(){
+var f = (ROUNDS.length && showRounds && focusRound) ? focusRound : 0;
+DATA.forEach(function(d){ if(!d._m) return; if(f && d.r!==f) d._m.setStyle({fillOpacity:0.2, opacity:0.35}); else d._m.setStyle({opacity:1}); });
+Object.keys(roundPolys).forEach(function(k){ var on = !f || +k===f; roundPolys[k].forEach(function(p){ p.setStyle({opacity: on ? 0.9 : 0.25, fillOpacity: on ? (f ? 0.13 : 0.08) : 0.02}); }); });
+Object.keys(roundBadges).forEach(function(k){ roundBadges[k].forEach(function(b){ var el = b.getElement ? b.getElement() : null, inner = el ? el.querySelector(".rbadge") : null; if(inner){ inner.classList.toggle("focus", +k===f); inner.style.opacity = (!f || +k===f) ? "1" : "0.55"; } }); });
+var rs = document.getElementById("remRound");
+if(f){ document.getElementById("remN").textContent = DATA.filter(function(d){ return d.r===f && activeGroups.has(d.grp) && !done.has(d.bnr); }).length; if(rs) rs.textContent = " i runde "+f; }
+else if(rs) rs.textContent = "";
+}
+var refresh0 = refresh;
+refresh = function(){ refresh0(); applyFocus(); };
+function setFocus(n){
+focusRound = n; if(tipTimer){ clearTimeout(tipTimer); tipTimer = null; } try{ localStorage.setItem(RUNDER_KEY+"_fokus", String(n)); }catch(e){}
+refresh();
+if(n){ var r = roundOf(n), bb = roundBounds(n); if(bb) fitB(bb); toast("Runde "+n+" valgt: "+r.s+" HP/HC/Vula"+(r.m ? " + "+r.m+" kun mobil" : "")+". Trykk nummeret igjen for å se alle runder."); }
+else { var ab = bounds(function(d){ return !!d.r; }); if(ab) fitB(ab); toast("Alle runder vises."); }
+}
+if(ROUNDS.length){
+map.createPane("rounds"); map.getPane("rounds").style.zIndex = 350;
+ROUNDS.forEach(function(r){
+r.h.forEach(function(poly){ var p = L.polygon(poly, {pane:"rounds", color:r.c, weight:3, opacity:0.9, fillColor:r.c, fillOpacity:0.08, interactive:false}).addTo(roundLayer); (roundPolys[r.n] = roundPolys[r.n] || []).push(p); });
+r.b.forEach(function(pt){
+var bm = L.marker(pt, {icon:L.divIcon({className:"rbadge-icon", html:'<div class="rbadge" style="background:'+r.c+'">'+r.n+'</div>', iconSize:[28,28], iconAnchor:[14,31]}), keyboard:false, zIndexOffset:500, title:"Runde "+r.n});
+bm.on("click", function(){ setFocus(focusRound===r.n ? 0 : r.n); });
+bm.addTo(roundLayer); (roundBadges[r.n] = roundBadges[r.n] || []).push(bm);
+});
+});
+document.getElementById("roundsToggle").hidden = false;
+var rcb = document.getElementById("showrounds"); rcb.checked = showRounds;
+rcb.addEventListener("change", function(e){ showRounds = e.target.checked; try{ localStorage.setItem(RUNDER_KEY, showRounds ? "1" : "0"); }catch(err){} applyRounds(); refresh(); });
+}
+applyRounds();
+if(ROUNDS.length && showRounds){
+var seen = false; try{ seen = localStorage.getItem(RUNDER_KEY+"_tips")==="1"; localStorage.setItem(RUNDER_KEY+"_tips","1"); }catch(e){}
+if(!seen) tipTimer = setTimeout(function(){ tipTimer = null; toast("Én runde per salgsdag. Trykk et rundenummer for å velge dagens runde."); }, 1500);
+}
+var all = (ROUNDS.length && showRounds && focusRound ? roundBounds(focusRound) : null) || (ROUNDS.length ? bounds(function(d){ return !!d.r; }) : null) || bounds(function(){ return true; });
+if(all) fitB(all);
+refresh();
+layoutStacks(); setTimeout(layoutStacks, 300);
+fitTopbar(); window.addEventListener("load", fitTopbar); setTimeout(fitTopbar, 400);
+</script>
+</body>
+</html>
+
