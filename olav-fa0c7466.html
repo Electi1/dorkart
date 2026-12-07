@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Dørkart Olav 07.12.26</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://electi1.github.io/dorkart/leaflet-rotate.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap">
+<style>
+:root{
+--hp:#2f9e57; --hc:#2f6fe0; --vula:#e07d2f; --mobil:#6b7683;
+--electi:#000089; --electi-dark:#000063; --electi-tint:#ecedf7;
+--bg:#ffffff; --ink:#12181f; --muted:#5c6773; --line:#e4e8ee;
+--shadow:0 6px 24px rgba(10,20,40,.18);
+--font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+--font-display: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0; height:100%; font-family:var(--font); color:var(--ink); background:var(--bg);}
+#map{position:absolute; inset:0; z-index:0;}
+.topbar{ position:absolute; top:0; left:0; right:0; z-index:1000; }
+.brandbar{
+background:var(--electi); color:#fff;
+padding:calc(env(safe-area-inset-top,0) + 9px) 13px 9px;
+display:flex; align-items:center; justify-content:space-between; gap:10px;
+box-shadow:0 2px 12px rgba(0,0,90,.30);
+}
+.controls{
+background:rgba(255,255,255,.96); backdrop-filter:saturate(1.4) blur(6px);
+border-bottom:1px solid var(--line);
+padding:8px 12px;
+}
+.brand{display:flex; align-items:center; gap:11px; min-width:0;}
+.brand .logo{height:38px; width:auto; flex:none; display:block;}
+.brand .vr{width:1px; align-self:stretch; background:rgba(255,255,255,.28); margin:4px 0;}
+.brandtext{min-width:0; display:flex; flex-direction:column; justify-content:center;}
+.title{font-family:var(--font-display); font-weight:700; font-size:15.5px; letter-spacing:.2px; color:#fff; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.brandtext .date{font-size:11.5px; color:rgba(255,255,255,.72); font-weight:600; letter-spacing:.4px;}
+.remaining{font-family:var(--font-display); font-size:12px; font-weight:700; color:var(--electi); background:#fff; white-space:nowrap; padding:6px 12px; border-radius:999px; letter-spacing:.2px; box-shadow:0 1px 6px rgba(0,0,50,.30);}
+.remaining b{font-size:14px; font-weight:800; margin-right:1px;}
+.areatabs{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;}
+.areatabs button{
+flex:1 1 auto; min-width:70px; padding:8px 8px; font-size:13px; font-weight:600; font-family:inherit;
+border:1px solid var(--line); background:#f3f5f8; color:var(--muted);
+border-radius:9px; cursor:pointer;
+}
+.areatabs button.on{background:var(--electi); color:#fff; border-color:var(--electi);}
+.chips{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;}
+.chip{
+display:inline-flex; align-items:center; gap:6px;
+padding:6px 10px; border-radius:999px; font-size:12.5px; font-weight:600;
+border:1.5px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; user-select:none;
+}
+.chip .dot{width:11px; height:11px; border-radius:50%; flex:none;}
+.chip .n{color:var(--muted); font-weight:600;}
+.chip.off{opacity:.4; text-decoration:line-through;}
+.showdone{margin-top:8px; display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--muted);}
+.showdone input{width:17px; height:17px;}
+.searchwrap{position:relative; margin-top:8px;}
+.searchwrap input{width:100%; font:inherit; font-size:15px; padding:11px 36px 11px 12px; border:1.5px solid var(--line); border-radius:10px; background:#fff; color:var(--ink);}
+.searchwrap input::placeholder{color:var(--muted);}
+.searchwrap input:focus{outline:none; border-color:var(--electi);}
+.search-clear{position:absolute; top:9px; right:6px; border:none; background:none; font-size:19px; color:var(--muted); cursor:pointer; line-height:1; padding:6px 8px;}
+.searchresults{position:absolute; top:calc(100% + 5px); left:0; right:0; background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); z-index:1400; max-height:min(52vh,340px); overflow-y:auto; -webkit-overflow-scrolling:touch;}
+.search-item{display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:#fff; border:none; border-bottom:1px solid var(--line); padding:11px 12px; cursor:pointer; font:inherit;}
+.search-item:last-child{border-bottom:none;}
+.search-item:active{background:#f5f7fb;}
+.search-main{display:flex; flex-direction:column; min-width:0;}
+.search-addr{font-weight:700; font-size:14.5px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.search-sub{font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.search-empty{padding:12px; color:var(--muted); font-size:13.5px;}
+.sheet{
+position:absolute; left:0; right:0; bottom:0; z-index:1200;
+background:#fff; border-radius:18px 18px 0 0; box-shadow:var(--shadow);
+padding:16px 16px calc(env(safe-area-inset-bottom,0) + 16px);
+transform:translateY(120%); transition:transform .22s ease; max-width:640px; margin:0 auto;
+}
+.sheet.open{transform:translateY(0);}
+.sheet .grab{width:40px; height:4px; border-radius:3px; background:#d7dde5; margin:0 auto 12px;}
+.sheet .addr{font-family:var(--font-display); font-size:19px; font-weight:700; line-height:1.25;}
+.sheet .sub{font-size:13.5px; color:var(--muted); margin-top:3px;}
+.badges{display:flex; gap:7px; flex-wrap:wrap; margin:12px 0 4px;}
+.badge{font-size:12.5px; font-weight:700; color:#fff; padding:4px 10px; border-radius:999px;}
+.badge.status{background:#eef1f5; color:var(--ink);}
+.sheet .meta{font-size:13px; color:var(--muted); margin-top:8px;}
+.actions{display:flex; gap:10px; margin-top:16px;}
+.actions a, .actions button{
+flex:1; text-align:center; padding:14px 8px; border-radius:12px;
+font-size:15px; font-weight:700; font-family:inherit; cursor:pointer; border:none; text-decoration:none;
+}
+.btn-nav{background:var(--electi); color:#fff;}
+.btn-done{background:var(--ink); color:#fff;}
+.btn-undo{background:#f3f5f8; color:var(--ink); border:1px solid var(--line);}
+.sheet .close{position:absolute; top:12px; right:14px; font-size:22px; color:var(--muted); background:none; border:none; cursor:pointer; line-height:1;}
+.scrim{position:absolute; inset:0; background:rgba(10,20,40,.28); z-index:1150; opacity:0; pointer-events:none; transition:opacity .2s;}
+.scrim.open{opacity:1; pointer-events:auto;}
+.leaflet-top.leaflet-right{margin-top:172px;}
+.done-badge{background:#eef1f5; color:var(--muted);}
+.meta a.sflink{color:var(--electi); font-weight:700; text-decoration:none;}
+.meta a.mini{color:var(--electi); font-weight:700; text-decoration:none; white-space:nowrap;}
+.stackbox{margin-top:12px; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:#fff;}
+.stack-head{font-size:12.5px; font-weight:700; color:var(--electi); background:var(--electi-tint); padding:9px 12px;}
+.stack-item{display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:#fff; border:none; border-top:1px solid var(--line); padding:11px 12px; cursor:pointer; font:inherit;}
+.stack-item:active{background:#f5f7fb;}
+.stack-item.cur{background:#f3f5fb; cursor:default;}
+.stack-main{display:flex; flex-direction:column; min-width:0; flex:1;}
+.stack-bol{font-weight:700; font-size:14px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.stack-sub{font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.stack-item .mini{flex:none;}
+.stack-check{color:var(--hp); font-weight:800;}
+.apptbox{margin-top:12px; border:1px solid var(--line); border-radius:12px; padding:11px 12px; background:#f8f9fc;}
+.apptbox.has{background:#fff7e6; border-color:#f0d488;}
+.appt-row{display:flex; align-items:center; gap:8px;}
+.appt-title{font-weight:700; font-size:14px; display:flex; align-items:center; gap:7px;}
+.appt-when{font-family:var(--font-display); font-weight:800; color:#8a6d1a;}
+.appt-form{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
+.appt-form input{font:inherit; padding:10px 11px; border:1px solid var(--line); border-radius:9px; flex:1 1 130px; min-width:120px; background:#fff;}
+.appt-actions{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
+.appt-actions button, .appt-actions a{font:inherit; font-weight:700; font-size:13.5px; padding:10px 13px; border-radius:9px; cursor:pointer; border:none; text-decoration:none; text-align:center;}
+.appt-save{background:var(--electi); color:#fff;}
+.appt-cal{background:#e8a90c; color:#3a2c00;}
+.appt-open{background:#eef1f6; color:var(--electi);}
+.appt-del{background:#eef1f6; color:#b3261e;}
+.apptline{margin-top:9px;}
+.apptline button{font:inherit; font-weight:700; font-size:12.5px; color:#8a6d1a; background:#fff7e6; border:1px solid #f0d488; border-radius:999px; padding:6px 12px; cursor:pointer;}
+.apptsheet{max-height:min(72vh, 540px); display:flex; flex-direction:column;}
+.apptsheet .apptsheet-title{font-family:var(--font-display); font-size:19px; font-weight:800; color:var(--electi);}
+.apptsheet .apptsheet-hint{font-size:12.5px; color:var(--muted); margin:2px 0 10px;}
+.appt-list{flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; margin:0 -2px; padding:2px 2px 0;}
+.appt-item{display:flex; align-items:center; gap:11px; width:100%; text-align:left; background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 13px; margin-bottom:9px; cursor:pointer; font:inherit;}
+.appt-item:active{background:#f5f7fb;}
+.appt-dot{width:13px; height:13px; border-radius:50%; flex:none; box-shadow:0 0 0 2px #fff, 0 0 0 3px rgba(0,0,0,.10);}
+.appt-item-main{display:flex; flex-direction:column; min-width:0; flex:1;}
+.appt-item-addr{font-weight:700; font-size:15px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.appt-item-sub{font-size:12.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.appt-item-when{font-family:var(--font-display); font-weight:800; font-size:13px; color:#8a6d1a; background:#fff7e6; border:1px solid #f0d488; border-radius:999px; padding:5px 10px; flex:none; white-space:nowrap;}
+.appt-item-when.past{color:var(--muted); background:#eef1f5; border-color:var(--line);}
+.appt-empty{color:var(--muted); font-size:14px; padding:10px 2px;}
+.locate{
+position:absolute; right:12px; bottom:calc(env(safe-area-inset-bottom,0) + 40px); z-index:1100;
+width:48px; height:48px; border-radius:50%; border:1px solid var(--line);
+background:#fff; color:var(--electi); box-shadow:var(--shadow); cursor:pointer;
+display:flex; align-items:center; justify-content:center; padding:0;
+}
+.locate.on{background:var(--electi); color:#fff; border-color:var(--electi);}
+.toast{
+position:absolute; left:50%; transform:translateX(-50%);
+bottom:calc(env(safe-area-inset-bottom,0) + 100px); z-index:1300;
+background:rgba(18,24,31,.92); color:#fff; font-size:13px; font-weight:600;
+padding:10px 14px; border-radius:10px; max-width:80%; text-align:center;
+opacity:0; pointer-events:none; transition:opacity .2s;
+}
+.toast.show{opacity:1;}
+.me-icon{background:transparent!important; border:0!important;}
+.me-core{position:absolute; left:50%; top:50%; width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:50%; background:#ff2d78; border:3px solid #fff; box-shadow:0 1px 5px rgba(0,0,0,.5); box-sizing:border-box;}
+.me-pulse{position:absolute; left:50%; top:50%; width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:50%; background:#ff2d78; opacity:.55; animation:mepulse 1.8s ease-out infinite;}
+@keyframes mepulse{0%{transform:scale(1); opacity:.55;} 70%{transform:scale(3.4); opacity:0;} 100%{transform:scale(3.4); opacity:0;}}
+.togglerow{display:flex; gap:18px; flex-wrap:wrap; align-items:center;}
+#roundsToggle[hidden]{display:none!important;}
+.rbadge-icon{background:transparent!important; border:0!important;}
+.rbadge{width:28px; height:28px; border-radius:50%; color:#fff; font-family:var(--font-display); font-weight:800; font-size:13px; line-height:23px; text-align:center; border:2.5px solid #fff; box-shadow:0 1px 6px rgba(0,0,0,.45); box-sizing:border-box; cursor:pointer; transition:transform .15s;}
+.rbadge.focus{transform:scale(1.25); box-shadow:0 0 0 3px rgba(255,255,255,.95), 0 2px 10px rgba(0,0,0,.55);}
+.badge.rnd{background:#fff; border:2px solid currentColor; padding:2px 9px;}
+.compass{position:absolute; left:12px; bottom:calc(env(safe-area-inset-bottom,0) + 40px); z-index:1100; width:48px; height:48px; border-radius:50%; border:1px solid var(--line); background:#fff; color:var(--electi); box-shadow:var(--shadow); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0;}
+.compass[hidden]{display:none!important;}
+.compass svg{display:block; transform-origin:50% 50%;}
+.compass:active{background:var(--electi-tint);}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="topbar">
+<div class="brandbar">
+<div class="brand">
+<img class="logo" src="https://electi1.github.io/dorkart/electi_logo_white.png" alt="Electi Business Partner">
+<div class="vr"></div>
+<div class="brandtext">
+<div class="title">Olav</div>
+<div class="date">07.12.26</div>
+</div>
+</div>
+<div class="remaining"><b id="remN">0</b> igjen<span id="remRound"></span></div>
+</div>
+<div class="controls">
+<div class="areatabs" id="areatabs"></div>
+<div class="chips" id="chips"></div>
+<div class="searchwrap">
+<input id="searchInput" type="text" inputmode="search" autocomplete="off" placeholder="Søk adresse…">
+<button class="search-clear" id="searchClear" hidden aria-label="Tøm søk">×</button>
+<div class="searchresults" id="searchResults" hidden></div>
+</div>
+<div class="togglerow"><label class="showdone"><input type="checkbox" id="showdone"> Vis fullførte dører</label><label class="showdone" id="roundsToggle" hidden><input type="checkbox" id="showrounds" checked> Vis runder</label></div>
+<div class="apptline" id="apptline" hidden></div>
+</div>
+</div>
+<button class="locate" id="locate" title="Min posisjon" aria-label="Min posisjon">
+<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
+</button>
+<button class="compass" id="compass" hidden title="Nord opp" aria-label="Nord opp"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="10.3" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".28"/><path d="M12 2.4 L15.4 12 L8.6 12 Z" fill="#e0352b"/><path d="M12 21.6 L8.6 12 L15.4 12 Z" fill="currentColor" opacity=".55"/></svg></button>
+<div class="toast" id="toast"></div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet">
+<div class="grab"></div>
+<button class="close" id="sheetClose">×</button>
+<div class="addr" id="sAddr"></div>
+<div class="sub" id="sSub"></div>
+<div class="badges" id="sBadges"></div>
+<div class="meta" id="sMeta"></div>
+<div class="stackbox" id="sStack" hidden></div>
+<div class="apptbox" id="sAppt"></div>
+<div class="actions">
+<a class="btn-nav" id="sNav" target="_blank" rel="noopener">Naviger</a>
+<button class="btn-done" id="sDone"></button>
+</div>
+</div>
+<div class="sheet apptsheet" id="apptSheet">
+<div class="grab"></div>
+<button class="close" id="apptClose">×</button>
+<div class="apptsheet-title">📅 Avtaler</div>
+<div class="apptsheet-hint">Sortert etter tid — trykk en avtale for å gå til døra</div>
+<div class="appt-list" id="apptListBody"></div>
+</div>
+<script>
+var DATA = [{"navn": "ALMBERGSKLEIVA 51", "grp": "Kun mobil", "lat": 63.050352, "lon": 9.164298, "adr": "ALMBERGSKLEIVA 51, 6657 Rindal", "area": "Rindal", "bnr": "V-10970906", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Fz5UMAS", "r": 2}, {"navn": "FURUVEGEN 3", "grp": "Kun mobil", "lat": 63.04411, "lon": 9.19524, "adr": "FURUVEGEN 3, 6657 Rindal", "area": "Rindal", "bnr": "V-10971594", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FzGaMAK", "r": 3}, {"navn": "NYSETERVEGEN 4", "grp": "Kun mobil", "lat": 63.057357, "lon": 9.193232, "adr": "NYSETERVEGEN 4, 6657 Rindal", "area": "Rindal", "bnr": "V-10971637", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FzHHMA0", "r": 1}, {"navn": "ALMBERGSKLEIVA 64", "grp": "Kun mobil", "lat": 63.049573, "lon": 9.161958, "adr": "ALMBERGSKLEIVA 64, 6657 Rindal", "area": "Rindal", "bnr": "V-10971767", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FzJNMA0", "r": 2}, {"navn": "RINDALSLINA 517", "grp": "Kun mobil", "lat": 63.053885, "lon": 9.184216, "adr": "RINDALSLINA 517, 6657 Rindal", "area": "Rindal", "bnr": "V-10972263", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FzRNMA0", "r": 2}, {"navn": "LANGLIVEGEN 10", "grp": "Kun mobil", "lat": 63.047014, "lon": 9.20133, "adr": "LANGLIVEGEN 10, 6657 Rindal", "area": "Rindal", "bnr": "V-10972599", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FzWnMAK", "r": 4}, {"navn": "MOANVEGEN 7", "grp": "Kun mobil", "lat": 63.045641, "lon": 9.187159, "adr": "MOANVEGEN 7, 6657 Rindal", "area": "Rindal", "bnr": "V-10972604", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FzWsMAK", "r": 3}, {"navn": "TUNVEGEN 6", "grp": "Kun mobil", "lat": 63.04536, "lon": 9.191722, "adr": "TUNVEGEN 6, 6657 Rindal", "area": "Rindal", "bnr": "V-10973290", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FzhwMAC", "r": 3}, {"navn": "TØMMERVEGEN 7", "grp": "Kun mobil", "lat": 63.044606, "lon": 9.197742, "adr": "TØMMERVEGEN 7, 6657 Rindal", "area": "Rindal", "bnr": "V-10973314", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FziKMAS", "r": 3}, {"navn": "NYSETERVEGEN 5", "grp": "Kun mobil", "lat": 63.056293, "lon": 9.193672, "adr": "NYSETERVEGEN 5, 6657 Rindal", "area": "Rindal", "bnr": "V-10974036", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000FztyMAC", "r": 1}, {"navn": "BJERGVEGEN 122", "grp": "Kun mobil", "lat": 63.047653, "lon": 9.192397, "adr": "BJERGVEGEN 122, 6657 Rindal", "area": "Rindal", "bnr": "V-10974736", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000G05GMAS", "r": 3}, {"navn": "BERGMOVEGEN 1", "grp": "Kun mobil", "lat": 63.047986, "lon": 9.20711, "adr": "BERGMOVEGEN 1, 6657 Rindal", "area": "Rindal", "bnr": "V-10974763", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G05hMAC", "r": 5}, {"navn": "BERGMOVEGEN 3", "grp": "Kun mobil", "lat": 63.048418, "lon": 9.206603, "adr": "BERGMOVEGEN 3, 6657 Rindal", "area": "Rindal", "bnr": "V-10975343", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0F3MAK", "r": 5}, {"navn": "NYSETERVEGEN 3", "grp": "Kun mobil", "lat": 63.056663, "lon": 9.193345, "adr": "NYSETERVEGEN 3, 6657 Rindal", "area": "Rindal", "bnr": "V-10976342", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0VAMA0", "r": 1}, {"navn": "FURUVEGEN 7", "grp": "Kun mobil", "lat": 63.043866, "lon": 9.196443, "adr": "FURUVEGEN 7, 6657 Rindal", "area": "Rindal", "bnr": "V-10976627", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0bMMAS", "r": 3}, {"navn": "SAGAGRENDVEGEN 3", "grp": "Kun mobil", "lat": 63.047285, "lon": 9.194041, "adr": "SAGAGRENDVEGEN 3, 6657 Rindal", "area": "Rindal", "bnr": "V-10976650", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0bjMAC", "r": 3}, {"navn": "TUVHOLTVEGEN 3", "grp": "Kun mobil", "lat": 63.056638, "lon": 9.195726, "adr": "TUVHOLTVEGEN 3, 6657 Rindal", "area": "Rindal", "bnr": "V-10976831", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0eeMAC", "r": 1}, {"navn": "RINNVOLLVEGEN 2", "grp": "Kun mobil", "lat": 63.053685, "lon": 9.18396, "adr": "RINNVOLLVEGEN 2, 6657 Rindal", "area": "Rindal", "bnr": "V-10977451", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0oeMAC", "r": 2}, {"navn": "TØMMERVEGEN 6", "grp": "Kun mobil", "lat": 63.044732, "lon": 9.195665, "adr": "TØMMERVEGEN 6, 6657 Rindal", "area": "Rindal", "bnr": "V-10977529", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0puMAC", "r": 3}, {"navn": "RINDALSLINA 541", "grp": "Kun mobil", "lat": 63.055283, "lon": 9.188129, "adr": "RINDALSLINA 541, 6657 Rindal", "area": "Rindal", "bnr": "V-10977594", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0qxMAC", "r": 1}, {"navn": "TUNVEGEN 1", "grp": "Kun mobil", "lat": 63.044559, "lon": 9.192494, "adr": "TUNVEGEN 1, 6657 Rindal", "area": "Rindal", "bnr": "V-10978125", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G0zWMAS", "r": 3}, {"navn": "SAGAGRENDVEGEN 9", "grp": "Kun mobil", "lat": 63.047238, "lon": 9.196294, "adr": "SAGAGRENDVEGEN 9, 6657 Rindal", "area": "Rindal", "bnr": "V-10978208", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G10rMAC", "r": 4}, {"navn": "BJERGVEGEN 56", "grp": "Kun mobil", "lat": 63.047623, "lon": 9.180482, "adr": "BJERGVEGEN 56, 6657 Rindal", "area": "Rindal", "bnr": "V-10979119", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1H9MAK", "r": 3}, {"navn": "BJERGVEGEN 122", "grp": "Kun mobil", "lat": 63.047653, "lon": 9.192397, "adr": "BJERGVEGEN 122, 6657 Rindal", "area": "Rindal", "bnr": "V-10979445", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1MPMA0", "r": 3}, {"navn": "ALMBERGSKLEIVA 12", "grp": "Kun mobil", "lat": 63.05087, "lon": 9.17149, "adr": "ALMBERGSKLEIVA 12, 6657 Rindal", "area": "Rindal", "bnr": "V-10979645", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1PdMAK", "r": 2}, {"navn": "BJERGVEGEN 138", "grp": "Kun mobil", "lat": 63.049332, "lon": 9.197308, "adr": "BJERGVEGEN 138, 6657 Rindal", "area": "Rindal", "bnr": "V-10980337", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1cOMAS", "r": 4}, {"navn": "TUNVEGEN 2", "grp": "Kun mobil", "lat": 63.044689, "lon": 9.191723, "adr": "TUNVEGEN 2, 6657 Rindal", "area": "Rindal", "bnr": "V-10980737", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1iqMAC", "r": 3}, {"navn": "RINDALSLINA 591", "grp": "Kun mobil", "lat": 63.058382, "lon": 9.197106, "adr": "RINDALSLINA 591, 6657 Rindal", "area": "Rindal", "bnr": "V-10980983", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1moMAC", "r": 1}, {"navn": "BRUSTØGGUVEGEN 5", "grp": "Kun mobil", "lat": 63.047865, "lon": 9.203613, "adr": "BRUSTØGGUVEGEN 5, 6657 Rindal", "area": "Rindal", "bnr": "V-10981619", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G1x4MAC", "r": 4}, {"navn": "RINNVOLLVEGEN 64", "grp": "Kun mobil", "lat": 63.053631, "lon": 9.190829, "adr": "RINNVOLLVEGEN 64, 6657 Rindal", "area": "Rindal", "bnr": "V-10981887", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G21OMAS", "r": 1}, {"navn": "RINDALSLINA 479", "grp": "Kun mobil", "lat": 63.052136, "lon": 9.178106, "adr": "RINDALSLINA 479, 6657 Rindal", "area": "Rindal", "bnr": "V-10982718", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2EnMAK", "r": 2}, {"navn": "TØMMERVEGEN 12", "grp": "Kun mobil", "lat": 63.044953, "lon": 9.197217, "adr": "TØMMERVEGEN 12, 6657 Rindal", "area": "Rindal", "bnr": "V-10982776", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2FjMAK", "r": 3}, {"navn": "RINDALSLINA 562", "grp": "Kun mobil", "lat": 63.057385, "lon": 9.189801, "adr": "RINDALSLINA 562, 6657 Rindal", "area": "Rindal", "bnr": "V-10982888", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2HXMA0", "r": 1}, {"navn": "LØÅVEGEN 3", "grp": "Kun mobil", "lat": 63.057348, "lon": 9.194504, "adr": "LØÅVEGEN 3, 6657 Rindal", "area": "Rindal", "bnr": "V-10982896", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2HfMAK", "r": 1}, {"navn": "TØMMERVEGEN 16", "grp": "Kun mobil", "lat": 63.045083, "lon": 9.198562, "adr": "TØMMERVEGEN 16, 6657 Rindal", "area": "Rindal", "bnr": "V-10983044", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2K3MAK", "r": 4}, {"navn": "BURSHØLVEGEN 12", "grp": "Kun mobil", "lat": 63.052009, "lon": 9.17306, "adr": "BURSHØLVEGEN 12, 6657 Rindal", "area": "Rindal", "bnr": "V-10983471", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2QwMAK", "r": 2}, {"navn": "TØMMERVEGEN 14", "grp": "Kun mobil", "lat": 63.045076, "lon": 9.197879, "adr": "TØMMERVEGEN 14, 6657 Rindal", "area": "Rindal", "bnr": "V-10984395", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2fqMAC", "r": 4}, {"navn": "MOANVEGEN 8", "grp": "Kun mobil", "lat": 63.04552, "lon": 9.188956, "adr": "MOANVEGEN 8, 6657 Rindal", "area": "Rindal", "bnr": "V-10984562", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2iXMAS", "r": 3}, {"navn": "BERGMOVEGEN 5 B", "grp": "Kun mobil", "lat": 63.048172, "lon": 9.205927, "adr": "BERGMOVEGEN 5 B, 6657 Rindal", "area": "Rindal", "bnr": "V-10984619", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2jSMAS", "r": 5}, {"navn": "ROMUNDSTADBYGDVEGEN 42", "grp": "Kun mobil", "lat": 63.048691, "lon": 9.222302, "adr": "ROMUNDSTADBYGDVEGEN 42, 6657 Rindal", "area": "Rindal", "bnr": "V-10984687", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2kYMAS", "r": 5}, {"navn": "RINNVOLLVEGEN 47", "grp": "Kun mobil", "lat": 63.052002, "lon": 9.18998, "adr": "RINNVOLLVEGEN 47, 6657 Rindal", "area": "Rindal", "bnr": "V-10985093", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2r6MAC", "r": 1}, {"navn": "SAGAGRENDVEGEN 7", "grp": "Kun mobil", "lat": 63.047227, "lon": 9.195644, "adr": "SAGAGRENDVEGEN 7, 6657 Rindal", "area": "Rindal", "bnr": "V-10985179", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G2sUMAS", "r": 3}, {"navn": "TUVHOLTVEGEN 2", "grp": "Kun mobil", "lat": 63.05685, "lon": 9.195069, "adr": "TUVHOLTVEGEN 2, 6657 Rindal", "area": "Rindal", "bnr": "V-10986395", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3C6MAK", "r": 1}, {"navn": "SELJEBREKKA 2", "grp": "Kun mobil", "lat": 63.050297, "lon": 9.217076, "adr": "SELJEBREKKA 2, 6657 Rindal", "area": "Rindal", "bnr": "V-10986770", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3I9MAK", "r": 5}, {"navn": "FURUVEGEN 8", "grp": "Kun mobil", "lat": 63.043973, "lon": 9.197453, "adr": "FURUVEGEN 8, 6657 Rindal", "area": "Rindal", "bnr": "V-10986820", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3IxMAK", "r": 3}, {"navn": "BJERGVEGEN 158", "grp": "Kun mobil", "lat": 63.04843, "lon": 9.199511, "adr": "BJERGVEGEN 158, 6657 Rindal", "area": "Rindal", "bnr": "V-10988065", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000G3d2MAC", "r": 4}, {"navn": "LØÅVEGEN 4", "grp": "Kun mobil", "lat": 63.057726, "lon": 9.193644, "adr": "LØÅVEGEN 4, 6657 Rindal", "area": "Rindal", "bnr": "V-10988985", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3tUMAS", "r": 1}, {"navn": "POSTVEGEN 8", "grp": "Kun mobil", "lat": 63.045327, "lon": 9.200483, "adr": "POSTVEGEN 8, 6657 Rindal", "area": "Rindal", "bnr": "V-10989166", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G3wPMAS", "r": 4}, {"navn": "ALMBERGSKLEIVA 37", "grp": "Kun mobil", "lat": 63.050484, "lon": 9.166542, "adr": "ALMBERGSKLEIVA 37, 6657 Rindal", "area": "Rindal", "bnr": "V-10989444", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G40tMAC", "r": 2}, {"navn": "BJERGVEGEN 124", "grp": "Kun mobil", "lat": 63.048084, "lon": 9.192419, "adr": "BJERGVEGEN 124, 6657 Rindal", "area": "Rindal", "bnr": "V-10990337", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4GuMAK", "r": 3}, {"navn": "TUVHOLTVEGEN 4", "grp": "Kun mobil", "lat": 63.056988, "lon": 9.195752, "adr": "TUVHOLTVEGEN 4, 6657 Rindal", "area": "Rindal", "bnr": "V-10990479", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4JCMA0", "r": 1}, {"navn": "TUNVEGEN 4", "grp": "Kun mobil", "lat": 63.044972, "lon": 9.191747, "adr": "TUNVEGEN 4, 6657 Rindal", "area": "Rindal", "bnr": "V-10992382", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4pUMAS", "r": 3}, {"navn": "TUVHOLTVEGEN 1", "grp": "Kun mobil", "lat": 63.056217, "lon": 9.194376, "adr": "TUVHOLTVEGEN 1, 6657 Rindal", "area": "Rindal", "bnr": "V-10992805", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G4wJMAS", "r": 1}, {"navn": "BJERGVEGEN 6", "grp": "Kun mobil", "lat": 63.048633, "lon": 9.171234, "adr": "BJERGVEGEN 6, 6657 Rindal", "area": "Rindal", "bnr": "V-10993556", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G58QMAS", "r": 2}, {"navn": "SAGAGRENDVEGEN 5", "grp": "Kun mobil", "lat": 63.047274, "lon": 9.194991, "adr": "SAGAGRENDVEGEN 5, 6657 Rindal", "area": "Rindal", "bnr": "V-10993567", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G58bMAC", "r": 3}, {"navn": "ALMBERGSVEGEN 11", "grp": "Kun mobil", "lat": 63.052169, "lon": 9.170622, "adr": "ALMBERGSVEGEN 11, 6657 Rindal", "area": "Rindal", "bnr": "V-10993797", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5CJMA0", "r": 2}, {"navn": "LØÅVEGEN 4", "grp": "Kun mobil", "lat": 63.057726, "lon": 9.193644, "adr": "LØÅVEGEN 4, 6657 Rindal", "area": "Rindal", "bnr": "V-10995078", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000G5WyMAK", "r": 1}, {"navn": "SJØLSVOLLVEGEN 16", "grp": "Kun mobil", "lat": 63.05986, "lon": 9.195541, "adr": "SJØLSVOLLVEGEN 16, 6657 Rindal", "area": "Rindal", "bnr": "V-10995521", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5e7MAC", "r": 1}, {"navn": "BRUSTØGGUVEGEN 1", "grp": "Kun mobil", "lat": 63.047641, "lon": 9.20439, "adr": "BRUSTØGGUVEGEN 1, 6657 Rindal", "area": "Rindal", "bnr": "V-10995530", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5eGMAS", "r": 4}, {"navn": "TUNVEGEN 8", "grp": "Kun mobil", "lat": 63.045296, "lon": 9.19231, "adr": "TUNVEGEN 8, 6657 Rindal", "area": "Rindal", "bnr": "V-10995651", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5gDMAS", "r": 3}, {"navn": "MOANVEGEN 4", "grp": "Kun mobil", "lat": 63.046909, "lon": 9.192622, "adr": "MOANVEGEN 4, 6657 Rindal", "area": "Rindal", "bnr": "V-10995922", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5kaMAC", "r": 3}, {"navn": "RINDALSLINA 523", "grp": "Kun mobil", "lat": 63.054262, "lon": 9.185214, "adr": "RINDALSLINA 523, 6657 Rindal", "area": "Rindal", "bnr": "V-10995931", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5kjMAC", "r": 1}, {"navn": "RINNVOLLVEGEN 99", "grp": "Kun mobil", "lat": 63.056512, "lon": 9.191318, "adr": "RINNVOLLVEGEN 99, 6657 Rindal", "area": "Rindal", "bnr": "V-10996013", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5m3MAC", "r": 1}, {"navn": "RINDALSLINA 474", "grp": "Kun mobil", "lat": 63.052589, "lon": 9.177082, "adr": "RINDALSLINA 474, 6657 Rindal", "area": "Rindal", "bnr": "V-10996054", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5miMAC", "r": 2}, {"navn": "BJERGVEGEN 206", "grp": "Kun mobil", "lat": 63.048214, "lon": 9.207786, "adr": "BJERGVEGEN 206, 6657 Rindal", "area": "Rindal", "bnr": "V-10996144", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5oAMAS", "r": 5}, {"navn": "TUNVEGEN 12", "grp": "Kun mobil", "lat": 63.045012, "lon": 9.193563, "adr": "TUNVEGEN 12, 6657 Rindal", "area": "Rindal", "bnr": "V-10996282", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G5qOMAS", "r": 3}, {"navn": "BERGMOVEGEN 11", "grp": "Kun mobil", "lat": 63.04767, "lon": 9.205757, "adr": "BERGMOVEGEN 11, 6657 Rindal", "area": "Rindal", "bnr": "V-10996879", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G601MAC", "r": 4}, {"navn": "BJERGVEGEN 214", "grp": "Kun mobil", "lat": 63.048445, "lon": 9.20842, "adr": "BJERGVEGEN 214, 6657 Rindal", "area": "Rindal", "bnr": "V-10996895", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G60HMAS", "r": 5}, {"navn": "SAGAGRENDVEGEN 8", "grp": "Kun mobil", "lat": 63.047648, "lon": 9.197898, "adr": "SAGAGRENDVEGEN 8, 6657 Rindal", "area": "Rindal", "bnr": "V-10997150", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G64OMAS", "r": 4}, {"navn": "TØMMERVEGEN 1", "grp": "Kun mobil", "lat": 63.044516, "lon": 9.196818, "adr": "TØMMERVEGEN 1, 6657 Rindal", "area": "Rindal", "bnr": "V-10997327", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G67FMAS", "r": 3}, {"navn": "RINNVOLLVEGEN 101", "grp": "Kun mobil", "lat": 63.056559, "lon": 9.191535, "adr": "RINNVOLLVEGEN 101, 6657 Rindal", "area": "Rindal", "bnr": "V-10997406", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000G68WMAS", "r": 1}, {"navn": "POSTVEGEN 9", "grp": "Kun mobil", "lat": 63.044843, "lon": 9.200631, "adr": "POSTVEGEN 9, 6657 Rindal", "area": "Rindal", "bnr": "V-10997870", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6G0MAK", "r": 4}, {"navn": "POSTVEGEN 12", "grp": "Kun mobil", "lat": 63.04555, "lon": 9.201871, "adr": "POSTVEGEN 12, 6657 Rindal", "area": "Rindal", "bnr": "V-10998076", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6JKMA0", "r": 4}, {"navn": "ALMBERGSKLEIVA 45", "grp": "Kun mobil", "lat": 63.050453, "lon": 9.164882, "adr": "ALMBERGSKLEIVA 45, 6657 Rindal", "area": "Rindal", "bnr": "V-10998709", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6TXMA0", "r": 2}, {"navn": "SELJEBREKKA 11", "grp": "Kun mobil", "lat": 63.049602, "lon": 9.221872, "adr": "SELJEBREKKA 11, 6657 Rindal", "area": "Rindal", "bnr": "V-10998967", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6XhMAK", "r": 5}, {"navn": "LANGLIVEGEN 43", "grp": "Kun mobil", "lat": 63.045168, "lon": 9.20525, "adr": "LANGLIVEGEN 43, 6657 Rindal", "area": "Rindal", "bnr": "V-10999346", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6doMAC", "r": 4}, {"navn": "ALMBERGSVEGEN 16", "grp": "Kun mobil", "lat": 63.051239, "lon": 9.168233, "adr": "ALMBERGSVEGEN 16, 6657 Rindal", "area": "Rindal", "bnr": "V-10999437", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6fHMAS", "r": 2}, {"navn": "RINDALSLINA 560", "grp": "Kun mobil", "lat": 63.057149, "lon": 9.188658, "adr": "RINDALSLINA 560, 6657 Rindal", "area": "Rindal", "bnr": "V-10999694", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6jQMAS", "r": 1}, {"navn": "NYSETERVEGEN 2", "grp": "Kun mobil", "lat": 63.057591, "lon": 9.193071, "adr": "NYSETERVEGEN 2, 6657 Rindal", "area": "Rindal", "bnr": "V-11000404", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6usMAC", "r": 1}, {"navn": "BRUSTØGGUVEGEN 4", "grp": "Kun mobil", "lat": 63.048014, "lon": 9.202837, "adr": "BRUSTØGGUVEGEN 4, 6657 Rindal", "area": "Rindal", "bnr": "V-11000490", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6wGMAS", "r": 4}, {"navn": "RINDALSLINA 589", "grp": "Kun mobil", "lat": 63.058515, "lon": 9.195958, "adr": "RINDALSLINA 589, 6657 Rindal", "area": "Rindal", "bnr": "V-11000615", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G6yHMAS", "r": 1}, {"navn": "MOANVEGEN 5", "grp": "Kun mobil", "lat": 63.04621, "lon": 9.185193, "adr": "MOANVEGEN 5, 6657 Rindal", "area": "Rindal", "bnr": "V-11000766", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G70iMAC", "r": 3}, {"navn": "SAGAGRENDVEGEN 1", "grp": "Kun mobil", "lat": 63.047618, "lon": 9.194958, "adr": "SAGAGRENDVEGEN 1, 6657 Rindal", "area": "Rindal", "bnr": "V-11001236", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G78IMAS", "r": 3}, {"navn": "BERGMOVEGEN 8", "grp": "Kun mobil", "lat": 63.04816, "lon": 9.204508, "adr": "BERGMOVEGEN 8, 6657 Rindal", "area": "Rindal", "bnr": "V-11002781", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7XDMA0", "r": 4}, {"navn": "RINDALSLINA 484", "grp": "Kun mobil", "lat": 63.053225, "lon": 9.177754, "adr": "RINDALSLINA 484, 6657 Rindal", "area": "Rindal", "bnr": "V-11003346", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7gKMAS", "r": 2}, {"navn": "POSTVEGEN 4", "grp": "Kun mobil", "lat": 63.04499, "lon": 9.199395, "adr": "POSTVEGEN 4, 6657 Rindal", "area": "Rindal", "bnr": "V-11003395", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7h7MAC", "r": 4}, {"navn": "BRUSTØGGUVEGEN 13", "grp": "Kun mobil", "lat": 63.049012, "lon": 9.20361, "adr": "BRUSTØGGUVEGEN 13, 6657 Rindal", "area": "Rindal", "bnr": "V-11003553", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7jfMAC", "r": 4}, {"navn": "RINDALSHOLTVEGEN 49", "grp": "Kun mobil", "lat": 63.051925, "lon": 9.221735, "adr": "RINDALSHOLTVEGEN 49, 6657 Rindal", "area": "Rindal", "bnr": "V-11003702", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000G7m4MAC", "r": 5}, {"navn": "RINDALSLINA 539", "grp": "Kun mobil", "lat": 63.054936, "lon": 9.187599, "adr": "RINDALSLINA 539, 6657 Rindal", "area": "Rindal", "bnr": "V-11003903", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7pJMAS", "r": 1}, {"navn": "TØMMERVEGEN 10", "grp": "Kun mobil", "lat": 63.044831, "lon": 9.196666, "adr": "TØMMERVEGEN 10, 6657 Rindal", "area": "Rindal", "bnr": "V-11003937", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7prMAC", "r": 3}, {"navn": "LØÅVEGEN 2", "grp": "Kun mobil", "lat": 63.057608, "lon": 9.194036, "adr": "LØÅVEGEN 2, 6657 Rindal", "area": "Rindal", "bnr": "V-11004377", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7wxMAC", "r": 1}, {"navn": "RINDALSLINA 527", "grp": "Kun mobil", "lat": 63.05455, "lon": 9.185937, "adr": "RINDALSLINA 527, 6657 Rindal", "area": "Rindal", "bnr": "V-11004404", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G7xOMAS", "r": 1}, {"navn": "ALMBERGSVEGEN 9", "grp": "Kun mobil", "lat": 63.05196, "lon": 9.170163, "adr": "ALMBERGSVEGEN 9, 6657 Rindal", "area": "Rindal", "bnr": "V-11004795", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G83hMAC", "r": 2}, {"navn": "RINDALSLINA 540", "grp": "Kun mobil", "lat": 63.055846, "lon": 9.187185, "adr": "RINDALSLINA 540, 6657 Rindal", "area": "Rindal", "bnr": "V-11005139", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G89FMAS", "r": 1}, {"navn": "SAGAGRENDVEGEN 10", "grp": "Kun mobil", "lat": 63.04735, "lon": 9.197853, "adr": "SAGAGRENDVEGEN 10, 6657 Rindal", "area": "Rindal", "bnr": "V-11005203", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8AHMA0", "r": 4}, {"navn": "LANGLIVEGEN 61", "grp": "Kun mobil", "lat": 63.043679, "lon": 9.205945, "adr": "LANGLIVEGEN 61, 6657 Rindal", "area": "Rindal", "bnr": "V-11005948", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8MIMA0", "r": 4}, {"navn": "RINNVOLLVEGEN 68", "grp": "Kun mobil", "lat": 63.053849, "lon": 9.191562, "adr": "RINNVOLLVEGEN 68, 6657 Rindal", "area": "Rindal", "bnr": "V-11006324", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8SMMA0", "r": 1}, {"navn": "POSTVEGEN 15", "grp": "Kun mobil", "lat": 63.045187, "lon": 9.202811, "adr": "POSTVEGEN 15, 6657 Rindal", "area": "Rindal", "bnr": "V-11006431", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8U5MAK", "r": 4}, {"navn": "RINDALSLINA 616", "grp": "Kun mobil", "lat": 63.060316, "lon": 9.197804, "adr": "RINDALSLINA 616, 6657 Rindal", "area": "Rindal", "bnr": "V-11006475", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8UnMAK", "r": 1}, {"navn": "LIBREKKVEGEN 14", "grp": "Kun mobil", "lat": 63.051738, "lon": 9.167055, "adr": "LIBREKKVEGEN 14, 6657 Rindal", "area": "Rindal", "bnr": "V-11006797", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8ZzMAK", "r": 2}, {"navn": "POSTVEGEN 10", "grp": "Kun mobil", "lat": 63.045421, "lon": 9.201102, "adr": "POSTVEGEN 10, 6657 Rindal", "area": "Rindal", "bnr": "V-11007064", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8eIMAS", "r": 4}, {"navn": "POSTVEGEN 14", "grp": "Kun mobil", "lat": 63.045526, "lon": 9.202504, "adr": "POSTVEGEN 14, 6657 Rindal", "area": "Rindal", "bnr": "V-11007442", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8kOMAS", "r": 4}, {"navn": "SELJEBREKKA 40", "grp": "Kun mobil", "lat": 63.050099, "lon": 9.219656, "adr": "SELJEBREKKA 40, 6657 Rindal", "area": "Rindal", "bnr": "V-11007718", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8oqMAC", "r": 5}, {"navn": "BJERGVEGEN 158", "grp": "Kun mobil", "lat": 63.04843, "lon": 9.199511, "adr": "BJERGVEGEN 158, 6657 Rindal", "area": "Rindal", "bnr": "V-11008075", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8ubMAC", "r": 4}, {"navn": "BERGMOVEGEN 6", "grp": "Kun mobil", "lat": 63.047986, "lon": 9.205127, "adr": "BERGMOVEGEN 6, 6657 Rindal", "area": "Rindal", "bnr": "V-11008381", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G8zXMAS", "r": 4}, {"navn": "RINDALSLINA 551", "grp": "Kun mobil", "lat": 63.055968, "lon": 9.189119, "adr": "RINDALSLINA 551, 6657 Rindal", "area": "Rindal", "bnr": "V-11008766", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G95kMAC", "r": 1}, {"navn": "MOANVEGEN 10", "grp": "Kun mobil", "lat": 63.044321, "lon": 9.193039, "adr": "MOANVEGEN 10, 6657 Rindal", "area": "Rindal", "bnr": "V-11008815", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G96XMAS", "r": 3}, {"navn": "SELJEBREKKA 18", "grp": "Kun mobil", "lat": 63.050898, "lon": 9.220492, "adr": "SELJEBREKKA 18, 6657 Rindal", "area": "Rindal", "bnr": "V-11008885", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G97fMAC", "r": 5}, {"navn": "BJERGVEGEN 236", "grp": "Kun mobil", "lat": 63.049033, "lon": 9.209738, "adr": "BJERGVEGEN 236, 6657 Rindal", "area": "Rindal", "bnr": "V-11009087", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9AvMAK", "r": 5}, {"navn": "TØMMERVEGEN 8", "grp": "Kun mobil", "lat": 63.044787, "lon": 9.19624, "adr": "TØMMERVEGEN 8, 6657 Rindal", "area": "Rindal", "bnr": "V-11009284", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9E6MAK", "r": 3}, {"navn": "RINDALSLINA 503", "grp": "Kun mobil", "lat": 63.053071, "lon": 9.182661, "adr": "RINDALSLINA 503, 6657 Rindal", "area": "Rindal", "bnr": "V-11009506", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9HgMAK", "r": 2}, {"navn": "RINDALSLINA 491", "grp": "Kun mobil", "lat": 63.051239, "lon": 9.179705, "adr": "RINDALSLINA 491, 6657 Rindal", "area": "Rindal", "bnr": "V-11009617", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9JTMA0", "r": 2}, {"navn": "SELJEBREKKA 13", "grp": "Kun mobil", "lat": 63.04949, "lon": 9.222331, "adr": "SELJEBREKKA 13, 6657 Rindal", "area": "Rindal", "bnr": "V-11009689", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9KdMAK", "r": 5}, {"navn": "TØMMERVEGEN 2", "grp": "Kun mobil", "lat": 63.044845, "lon": 9.194406, "adr": "TØMMERVEGEN 2, 6657 Rindal", "area": "Rindal", "bnr": "V-11010054", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9QWMA0", "r": 3}, {"navn": "FURUVEGEN 6", "grp": "Kun mobil", "lat": 63.044103, "lon": 9.196813, "adr": "FURUVEGEN 6, 6657 Rindal", "area": "Rindal", "bnr": "V-11010432", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9WcMAK", "r": 3}, {"navn": "RINDALSLINA 496", "grp": "Kun mobil", "lat": 63.053099, "lon": 9.180858, "adr": "RINDALSLINA 496, 6657 Rindal", "area": "Rindal", "bnr": "V-11010543", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9YPMA0", "r": 2}, {"navn": "BERGMOVEGEN 15", "grp": "Kun mobil", "lat": 63.048106, "lon": 9.205566, "adr": "BERGMOVEGEN 15, 6657 Rindal", "area": "Rindal", "bnr": "V-11010650", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9a8MAC", "r": 5}, {"navn": "BRUSTØGGUVEGEN 9", "grp": "Kun mobil", "lat": 63.048462, "lon": 9.20398, "adr": "BRUSTØGGUVEGEN 9, 6657 Rindal", "area": "Rindal", "bnr": "V-11011058", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9giMAC", "r": 4}, {"navn": "SELJEBREKKA 36", "grp": "Kun mobil", "lat": 63.050139, "lon": 9.218385, "adr": "SELJEBREKKA 36, 6657 Rindal", "area": "Rindal", "bnr": "V-11011337", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9lDMAS", "r": 5}, {"navn": "TUNVEGEN 10", "grp": "Kun mobil", "lat": 63.045058, "lon": 9.192917, "adr": "TUNVEGEN 10, 6657 Rindal", "area": "Rindal", "bnr": "V-11011780", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000G9txMAC", "r": 3}, {"navn": "NYSETERVEGEN 1", "grp": "Kun mobil", "lat": 63.056784, "lon": 9.192824, "adr": "NYSETERVEGEN 1, 6657 Rindal", "area": "Rindal", "bnr": "V-11013207", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GAGyMAO", "r": 1}, {"navn": "BRUSTØGGUVEGEN 11", "grp": "Kun mobil", "lat": 63.048811, "lon": 9.203913, "adr": "BRUSTØGGUVEGEN 11, 6657 Rindal", "area": "Rindal", "bnr": "V-11013243", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GAHYMA4", "r": 4}, {"navn": "SELJEBREKKA 14", "grp": "Kun mobil", "lat": 63.051013, "lon": 9.219214, "adr": "SELJEBREKKA 14, 6657 Rindal", "area": "Rindal", "bnr": "V-11013370", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GAJbMAO", "r": 5}, {"navn": "BERGMOVEGEN 13", "grp": "Kun mobil", "lat": 63.04785, "lon": 9.205597, "adr": "BERGMOVEGEN 13, 6657 Rindal", "area": "Rindal", "bnr": "V-11014141", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GAW2MAO", "r": 5}, {"navn": "MOANVEGEN 12", "grp": "Kun mobil", "lat": 63.044256, "lon": 9.19363, "adr": "MOANVEGEN 12, 6657 Rindal", "area": "Rindal", "bnr": "V-11014273", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GAYAMA4", "r": 3}, {"navn": "ALMBERGSVEGEN 13", "grp": "Kun mobil", "lat": 63.052385, "lon": 9.171625, "adr": "ALMBERGSVEGEN 13, 6657 Rindal", "area": "Rindal", "bnr": "V-11015361", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GArJMAW", "r": 2}, {"navn": "BJERGVEGEN 72", "grp": "Kun mobil", "lat": 63.047605, "lon": 9.183429, "adr": "BJERGVEGEN 72, 6657 Rindal", "area": "Rindal", "bnr": "V-11015393", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GArpMAG", "r": 3}, {"navn": "POSTVEGEN 20", "grp": "Kun mobil", "lat": 63.045407, "lon": 9.204238, "adr": "POSTVEGEN 20, 6657 Rindal", "area": "Rindal", "bnr": "V-11015434", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GAsUMAW", "r": 4}, {"navn": "RINNVOLLVEGEN 72", "grp": "Kun mobil", "lat": 63.053994, "lon": 9.192247, "adr": "RINNVOLLVEGEN 72, 6657 Rindal", "area": "Rindal", "bnr": "V-11016324", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GB6qMAG", "r": 1}, {"navn": "NYSETERVEGEN 10", "grp": "Kun mobil", "lat": 63.056667, "lon": 9.194057, "adr": "NYSETERVEGEN 10, 6657 Rindal", "area": "Rindal", "bnr": "V-11017836", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBVEMA4", "r": 1}, {"navn": "SAGAGRENDVEGEN 12", "grp": "Kun mobil", "lat": 63.046801, "lon": 9.197805, "adr": "SAGAGRENDVEGEN 12, 6657 Rindal", "area": "Rindal", "bnr": "V-11018008", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBY0MAO", "r": 4}, {"navn": "BURSHØLVEGEN 8", "grp": "Kun mobil", "lat": 63.051739, "lon": 9.172511, "adr": "BURSHØLVEGEN 8, 6657 Rindal", "area": "Rindal", "bnr": "V-11018275", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBcJMAW", "r": 2}, {"navn": "NYSETERVEGEN 6", "grp": "Kun mobil", "lat": 63.057182, "lon": 9.193642, "adr": "NYSETERVEGEN 6, 6657 Rindal", "area": "Rindal", "bnr": "V-11018533", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBgTMAW", "r": 1}, {"navn": "ALMBERGSKLEIVA 6", "grp": "Kun mobil", "lat": 63.051117, "lon": 9.172329, "adr": "ALMBERGSKLEIVA 6, 6657 Rindal", "area": "Rindal", "bnr": "V-11018686", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBiwMAG", "r": 2}, {"navn": "ALMBERGSKLEIVA 41", "grp": "Kun mobil", "lat": 63.050438, "lon": 9.165804, "adr": "ALMBERGSKLEIVA 41, 6657 Rindal", "area": "Rindal", "bnr": "V-11018745", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBjtMAG", "r": 2}, {"navn": "FURUVEGEN 5", "grp": "Kun mobil", "lat": 63.043889, "lon": 9.195875, "adr": "FURUVEGEN 5, 6657 Rindal", "area": "Rindal", "bnr": "V-11018770", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBkIMAW", "r": 3}, {"navn": "KIRKEVEGEN 2", "grp": "Kun mobil", "lat": 63.051188, "lon": 9.212089, "adr": "KIRKEVEGEN 2, 6657 Rindal", "area": "Rindal", "bnr": "V-11018779", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBkRMAW", "r": 5}, {"navn": "TØMMERVEGEN 4", "grp": "Kun mobil", "lat": 63.044746, "lon": 9.194966, "adr": "TØMMERVEGEN 4, 6657 Rindal", "area": "Rindal", "bnr": "V-11019477", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBvhMAG", "r": 3}, {"navn": "RINDALSLINA 487", "grp": "Kun mobil", "lat": 63.052201, "lon": 9.179412, "adr": "RINDALSLINA 487, 6657 Rindal", "area": "Rindal", "bnr": "V-11019684", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GBz2MAG", "r": 2}, {"navn": "BJERGVEGEN 4", "grp": "Kun mobil", "lat": 63.048487, "lon": 9.17064, "adr": "BJERGVEGEN 4, 6657 Rindal", "area": "Rindal", "bnr": "V-11019779", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GC0ZMAW", "r": 2}, {"navn": "SJØLSVOLLVEGEN 17", "grp": "Kun mobil", "lat": 63.059982, "lon": 9.19665, "adr": "SJØLSVOLLVEGEN 17, 6657 Rindal", "area": "Rindal", "bnr": "V-11020673", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCEzMAO", "r": 1}, {"navn": "BERGMOVEGEN 5 C", "grp": "Kun mobil", "lat": 63.048015, "lon": 9.206103, "adr": "BERGMOVEGEN 5 C, 6657 Rindal", "area": "Rindal", "bnr": "V-11021008", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCKOMA4", "r": 5}, {"navn": "BRUSTØGGUVEGEN 6", "grp": "Kun mobil", "lat": 63.048179, "lon": 9.203307, "adr": "BRUSTØGGUVEGEN 6, 6657 Rindal", "area": "Rindal", "bnr": "V-11021337", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCPhMAO", "r": 4}, {"navn": "SELJEBREKKA 10", "grp": "Kun mobil", "lat": 63.051044, "lon": 9.217981, "adr": "SELJEBREKKA 10, 6657 Rindal", "area": "Rindal", "bnr": "V-11021434", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCRGMA4", "r": 5}, {"navn": "RINDALSLINA 608", "grp": "Kun mobil", "lat": 63.059725, "lon": 9.196538, "adr": "RINDALSLINA 608, 6657 Rindal", "area": "Rindal", "bnr": "V-11021579", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCTbMAO", "r": 1}, {"navn": "FURUVEGEN 9", "grp": "Kun mobil", "lat": 63.0437, "lon": 9.196998, "adr": "FURUVEGEN 9, 6657 Rindal", "area": "Rindal", "bnr": "V-11022155", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCctMAG", "r": 3}, {"navn": "BRUSTØGGUVEGEN 8", "grp": "Kun mobil", "lat": 63.04851, "lon": 9.203238, "adr": "BRUSTØGGUVEGEN 8, 6657 Rindal", "area": "Rindal", "bnr": "V-11022156", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCcuMAG", "r": 4}, {"navn": "ALMBERGSKLEIVA 68", "grp": "Kun mobil", "lat": 63.049553, "lon": 9.161099, "adr": "ALMBERGSKLEIVA 68, 6657 Rindal", "area": "Rindal", "bnr": "V-11022560", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCjQMAW", "r": 2}, {"navn": "RINNVOLLVEGEN 53", "grp": "Kun mobil", "lat": 63.052661, "lon": 9.190559, "adr": "RINNVOLLVEGEN 53, 6657 Rindal", "area": "Rindal", "bnr": "V-11022660", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCl2MAG", "r": 1}, {"navn": "SELJEBREKKA 16", "grp": "Kun mobil", "lat": 63.050971, "lon": 9.219596, "adr": "SELJEBREKKA 16, 6657 Rindal", "area": "Rindal", "bnr": "V-11023138", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GCskMAG", "r": 5}, {"navn": "SELJEBREKKA 50", "grp": "Kun mobil", "lat": 63.049861, "lon": 9.222585, "adr": "SELJEBREKKA 50, 6657 Rindal", "area": "Rindal", "bnr": "V-11023687", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GD1bMAG", "r": 5}, {"navn": "RINDALSLINA 593", "grp": "Kun mobil", "lat": 63.057843, "lon": 9.19659, "adr": "RINDALSLINA 593, 6657 Rindal", "area": "Rindal", "bnr": "V-11023997", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GD6bMAG", "r": 1}, {"navn": "RINDALSLINA 482", "grp": "Kun mobil", "lat": 63.052751, "lon": 9.178242, "adr": "RINDALSLINA 482, 6657 Rindal", "area": "Rindal", "bnr": "V-11024418", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GDDOMA4", "r": 2}, {"navn": "BRUSTØGGUVEGEN 10", "grp": "Kun mobil", "lat": 63.048914, "lon": 9.203195, "adr": "BRUSTØGGUVEGEN 10, 6657 Rindal", "area": "Rindal", "bnr": "V-11024851", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GDKNMA4", "r": 4}, {"navn": "SELJEBREKKA 8", "grp": "Kun mobil", "lat": 63.051084, "lon": 9.217186, "adr": "SELJEBREKKA 8, 6657 Rindal", "area": "Rindal", "bnr": "V-11025111", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GDOZMA4", "r": 5}, {"navn": "SELJEBREKKA 4", "grp": "Kun mobil", "lat": 63.050556, "lon": 9.217198, "adr": "SELJEBREKKA 4, 6657 Rindal", "area": "Rindal", "bnr": "V-11025152", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GDPEMA4", "r": 5}, {"navn": "ALMBERGSKLEIVA 27", "grp": "Kun mobil", "lat": 63.050542, "lon": 9.168397, "adr": "ALMBERGSKLEIVA 27, 6657 Rindal", "area": "Rindal", "bnr": "V-11025183", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GDPjMAO", "r": 2}, {"navn": "MOANVEGEN 3", "grp": "Kun mobil", "lat": 63.046294, "lon": 9.191034, "adr": "MOANVEGEN 3, 6657 Rindal", "area": "Rindal", "bnr": "V-11025490", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GDUgMAO", "r": 3}, {"navn": "SELJEBREKKA 6", "grp": "Kun mobil", "lat": 63.050847, "lon": 9.21717, "adr": "SELJEBREKKA 6, 6657 Rindal", "area": "Rindal", "bnr": "V-11026115", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GDgMMAW", "r": 5}, {"navn": "BERGMOVEGEN 5 A", "grp": "Kun mobil", "lat": 63.048316, "lon": 9.205936, "adr": "BERGMOVEGEN 5 A, 6657 Rindal", "area": "Rindal", "bnr": "V-11027197", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GDxoMAG", "r": 5}, {"navn": "RINDALSLINA 585", "grp": "Kun mobil", "lat": 63.057988, "lon": 9.194221, "adr": "RINDALSLINA 585, 6657 Rindal", "area": "Rindal", "bnr": "V-11027553", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000GE3YMAW", "r": 1}];
+var AREAS = ["Rindal"];
+var STORE_KEY = "dorkart_Olav_07.12.26";
+var SF_BASE = "https://cview.lightning.force.com";
+var SF_OBJECT = "Visit__c";
+var APPT_KEY = "dorkart_appt_Olav";
+var ICS_ENDPOINT = "https://electi-ics.daniel-kolstad.workers.dev/";
+var GROUPS = {
+"HP": {raw:"#2f9e57", label:"HP"},
+"HC": {raw:"#2f6fe0", label:"HC"},
+"HC Vula": {raw:"#e07d2f", label:"HC Vula"},
+"Kun mobil":{raw:"#6b7683", label:"Kun mobil"}
+};
+function loadDone(){ try{ return new Set(JSON.parse(localStorage.getItem(STORE_KEY)||"[]")); }catch(e){ return new Set(); } }
+function saveDone(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(Array.from(done))); }catch(e){} }
+var done = loadDone();
+function loadAppts(){ try{ return JSON.parse(localStorage.getItem(APPT_KEY)||"{}") || {}; }catch(e){ return {}; } }
+function saveAppts(){ try{ localStorage.setItem(APPT_KEY, JSON.stringify(appts)); }catch(e){} }
+var appts = loadAppts();
+var activeGroups = new Set(Object.keys(GROUPS));
+var area = "alle";
+var showDone = false;
+// Rotasjon (leaflet-rotate): to-finger-rotasjon med dødsone, så en vanlig pinch-zoom ikke vrir kartet ved et uhell.
+var ROT_DEADZONE = 12, ROT_MINDIST = 50, ROT_SNAP = 4;
+function rotNorm(d){ d = d % 360; if(d > 180) d -= 360; if(d <= -180) d += 360; return d; }
+if(L.Map.TouchGestures){
+var __tg = L.Map.TouchGestures.prototype, __tgStart = __tg._onTouchStart, __tgMove = __tg._onTouchMove, __tgEnd = __tg._onTouchEnd;
+L.Map.TouchGestures.include({
+_onTouchStart: function(e){
+this._rotEngaged = false;
+__tgStart.call(this, e);
+if(this._rotating && e.touches && e.touches.length === 2){
+var p1 = this._map.mouseEventToContainerPoint(e.touches[0]), p2 = this._map.mouseEventToContainerPoint(e.touches[1]);
+this._rotStartFlip = (p1.y - p2.y) < 0 ? 180 : 0;
+}
+},
+_onTouchMove: function(e){
+if(this._rotating && !this._rotEngaged && e.touches && e.touches.length === 2){
+var map = this._map, p1 = map.mouseEventToContainerPoint(e.touches[0]), p2 = map.mouseEventToContainerPoint(e.touches[1]), v = p1.subtract(p2);
+var theta = Math.atan(v.x / v.y), d = (theta - this._startTheta) * L.DomUtil.RAD_TO_DEG;
+if(v.y < 0) d += 180;
+d = rotNorm(d - this._rotStartFlip);
+if(Math.abs(d) < ROT_DEADZONE || p1.distanceTo(p2) < ROT_MINDIST){
+this._rotating = false;
+try{ __tgMove.call(this, e); } finally{ this._rotating = true; }
+return;
+}
+// dreiningen starter her, uten hopp: bare vridningen ut over dødsonen følger fingrene
+this._rotEngaged = true;
+this._startTheta = theta - (d - Math.sign(d) * ROT_DEADZONE) * L.DomUtil.DEG_TO_RAD;
+this._startBearing = map.getBearing() + (v.y < 0 ? 180 : 0);
+}
+__tgMove.call(this, e);
+},
+_onTouchEnd: function(e){
+var moved = this._moved, active = this._zooming || this._rotating, map = this._map;
+this._rotEngaged = false;
+if(!moved || !active){
+this._zooming = false; this._rotating = false;
+L.DomEvent.off(document, "touchmove", this._onTouchMove, this).off(document, "touchend touchcancel", this._onTouchEnd, this);
+return;
+}
+__tgEnd.call(this, e);
+if(map._rotate){ var b = rotNorm(map.getBearing()); if(b && Math.abs(b) <= ROT_SNAP) animateBearing(0, 180); }
+}
+});
+}
+var map = L.map("map", {zoomControl:true, tap:true, rotate:true, bearing:0, touchRotate:true, rotateControl:false});
+var compassBtn = document.getElementById("compass"), rotAnim = null, rotGuard = null;
+function animateBearing(target, ms){
+if(!map._rotate) return;
+var b0 = map.getBearing(), d = rotNorm(target - b0), t0 = null;
+if(rotAnim){ cancelAnimationFrame(rotAnim); rotAnim = null; }
+if(rotGuard){ clearTimeout(rotGuard); rotGuard = null; }
+if(!d){ map.setBearing(target); return; }
+function step(ts){
+if(t0 === null) t0 = ts;
+var k = Math.min(1, (ts - t0) / ms), ease = 1 - Math.pow(1 - k, 3);
+map.setBearing(k < 1 ? b0 + d * ease : target);
+rotAnim = k < 1 ? requestAnimationFrame(step) : null;
+}
+rotAnim = requestAnimationFrame(step);
+// vakt: fullfør uansett (requestAnimationFrame står stille i en skjult fane)
+rotGuard = setTimeout(function(){ rotGuard = null; if(rotAnim){ cancelAnimationFrame(rotAnim); rotAnim = null; map.setBearing(target); } }, ms + 250);
+}
+function updateCompass(){
+if(!compassBtn) return;
+var b = map._rotate ? map.getBearing() : 0;
+compassBtn.hidden = Math.abs(rotNorm(b)) <= 0.5;
+var svg = compassBtn.querySelector("svg"); if(svg) svg.style.transform = "rotate(" + b + "deg)";
+}
+if(map._rotate){
+// egne paneler (f.eks. runde-omrissene) skal rotere med kartet
+var __createPane = map.createPane;
+map.createPane = function(name, container){ return __createPane.call(this, name, container || this._rotatePane); };
+// fitBounds-padding (topp-feltet) skal gjelde i skjermretning også når kartet er dreid
+map._getBoundsCenterZoom = function(bounds, options){
+options = options || {};
+bounds = bounds.getBounds ? bounds.getBounds() : L.latLngBounds(bounds);
+var paddingTL = L.point(options.paddingTopLeft || options.padding || [0, 0]), paddingBR = L.point(options.paddingBottomRight || options.padding || [0, 0]);
+var zoom = this.getBoundsZoom(bounds, false, paddingTL.add(paddingBR));
+zoom = (typeof options.maxZoom === "number") ? Math.min(options.maxZoom, zoom) : zoom;
+if(zoom === Infinity) return {center: bounds.getCenter(), zoom: zoom};
+var paddingOffset = paddingBR.subtract(paddingTL).divideBy(2);
+if(this._bearing) paddingOffset = paddingOffset.rotate(-this._bearing);
+var swPoint = this.project(bounds.getSouthWest(), zoom), nePoint = this.project(bounds.getNorthEast(), zoom);
+return {center: this.unproject(swPoint.add(nePoint).divideBy(2).add(paddingOffset), zoom), zoom: zoom};
+};
+map.on("rotate", updateCompass);
+if(compassBtn) compassBtn.addEventListener("click", function(){ animateBearing(0, 260); });
+updateCompass();
+if(L.Browser.touch) setTimeout(function(){
+var seen = false; try{ seen = localStorage.getItem("dorkart_rotatetips") === "1"; localStorage.setItem("dorkart_rotatetips", "1"); }catch(e){}
+if(!seen && typeof toast === "function") toast("Nytt: drei kartet med to fingre. Trykk kompasset nede til venstre for å få nord opp igjen.");
+}, 6500);
+}
+var KV = "https://cache.kartverket.no/v1/wmts/1.0.0/";
+var kvFarge = L.tileLayer(KV+"topo/default/webmercator/{z}/{y}/{x}.png", {maxNativeZoom:18, maxZoom:19, attribution:"© Kartverket"});
+var kvGraa = L.tileLayer(KV+"topograatone/default/webmercator/{z}/{y}/{x}.png", {maxNativeZoom:18, maxZoom:19, attribution:"© Kartverket"});
+kvFarge.addTo(map);
+L.control.layers({"Kartverket farge":kvFarge, "Kartverket gråtone":kvGraa}, null, {position:"topright", collapsed:true}).addTo(map);
+// Grupper dører som deler (nesten) samme koordinat = flere boenheter på samme punkt.
+var __stacks = {};
+DATA.forEach(function(d){
+var key = d.lat.toFixed(5)+","+d.lon.toFixed(5);
+(__stacks[key] = __stacks[key] || []).push(d);
+});
+DATA.forEach(function(d){
+var s = __stacks[d.lat.toFixed(5)+","+d.lon.toFixed(5)];
+d._stack = s; d._stackN = s.length;
+if(s.length > 1){
+var i = s.indexOf(d), ang = (2*Math.PI*i/s.length) - Math.PI/2;
+d._ox = Math.cos(ang); d._oy = Math.sin(ang);
+} else { d._ox = 0; d._oy = 0; }
+});
+var group = L.layerGroup().addTo(map);
+DATA.forEach(function(d){
+var g = GROUPS[d.grp] || GROUPS["Kun mobil"];
+var m = L.circleMarker([d.lat, d.lon], {radius:8, color:"#ffffff", weight:2, fillColor:g.raw, fillOpacity:1});
+m.on("click", function(){ openSheet(d); });
+d._m = m;
+});
+// Vifte ut overlappende markører i pikselrom, så hver boenhet blir en egen prikk på alle zoom-nivåer.
+var STACK_PX = 15;
+function layoutStacks(){
+if(!map._loaded) return;
+DATA.forEach(function(d){
+if(d._stackN > 1){
+try{
+var base = map.latLngToLayerPoint([d.lat, d.lon]);
+d._m.setLatLng(map.layerPointToLatLng(L.point(base.x + d._ox*STACK_PX, base.y + d._oy*STACK_PX)));
+}catch(e){}
+}
+});
+}
+map.on("zoomend", layoutStacks);
+function fitB(b){ var tb=document.querySelector(".topbar"); var th=tb?tb.getBoundingClientRect().height:0; map.fitBounds(b, {paddingTopLeft:[40, th+30+((typeof showRounds!=="undefined" && showRounds && typeof ROUNDS!=="undefined" && ROUNDS.length) ? 36 : 0)], paddingBottomRight:[40,40], maxZoom:16}); }
+function bounds(pred){
+var pts = DATA.filter(pred).map(function(d){ return [d.lat, d.lon]; });
+return pts.length ? L.latLngBounds(pts) : null;
+}
+function visible(d){
+if(!activeGroups.has(d.grp)) return false;
+if(area !== "alle" && d.area !== area) return false;
+if(done.has(d.bnr) && !showDone && !appts[d.bnr]) return false;
+return true;
+}
+function refresh(){
+DATA.forEach(function(d){
+var m = d._m, on = visible(d);
+if(on){
+if(!group.hasLayer(m)) group.addLayer(m);
+if(appts[d.bnr]){ m.setStyle({color:"#e8a90c", weight:3, fillOpacity:1}); m.bringToFront(); }
+else { m.setStyle({color:"#ffffff", fillOpacity: done.has(d.bnr) ? 0.30 : 1, weight: done.has(d.bnr) ? 1 : 2}); }
+} else { if(group.hasLayer(m)) group.removeLayer(m); }
+});
+updateCounts();
+}
+function updateCounts(){
+var rem = 0;
+Object.keys(GROUPS).forEach(function(k){
+var n = DATA.filter(function(d){ return d.grp===k && !done.has(d.bnr) && (area==="alle" || d.area===area); }).length;
+var el = document.getElementById("cnt-"+cssKey(k));
+if(el) el.textContent = n;
+if(activeGroups.has(k)) rem += n;
+});
+document.getElementById("remN").textContent = rem;
+var na = DATA.filter(function(d){ return appts[d.bnr]; }).length;
+var al = document.getElementById("apptline");
+if(na>0){
+al.hidden=false;
+al.innerHTML='<button id="apptZoom">📅 '+na+' avtale'+(na>1?'r':'')+'</button>';
+document.getElementById("apptZoom").onclick=openApptList;
+} else { al.hidden=true; al.innerHTML=""; }
+}
+function cssKey(k){ return k.replace(/[^a-zA-Z]/g,""); }
+// Omraadefaner (bare hvis mer enn ett omraade)
+var tabs = document.getElementById("areatabs");
+function setArea(a, btn){
+area = a;
+tabs.querySelectorAll("button").forEach(function(x){ x.classList.remove("on"); });
+if(btn) btn.classList.add("on");
+var bb = bounds(function(d){ return area==="alle" || d.area===area; });
+if(bb) fitB(bb);
+refresh();
+}
+if(AREAS.length > 1){
+var mk = function(label, val){
+var b=document.createElement("button"); b.textContent=label;
+b.addEventListener("click", function(){ setArea(val, b); });
+tabs.appendChild(b); return b;
+};
+var allBtn = mk("Alle","alle"); allBtn.classList.add("on");
+AREAS.forEach(function(a){ mk(a, a); });
+} else {
+tabs.style.display = "none";
+}
+var chips = document.getElementById("chips");
+Object.keys(GROUPS).forEach(function(k){
+var g = GROUPS[k];
+var c = document.createElement("div"); c.className = "chip";
+c.innerHTML = '<span class="dot" style="background:'+g.raw+'"></span>'+g.label+' <span class="n" id="cnt-'+cssKey(k)+'">0</span>';
+c.addEventListener("click", function(){
+if(activeGroups.has(k)){ activeGroups.delete(k); c.classList.add("off"); }
+else { activeGroups.add(k); c.classList.remove("off"); }
+refresh();
+});
+chips.appendChild(c);
+});
+document.getElementById("showdone").addEventListener("change", function(e){ showDone = e.target.checked; refresh(); });
+var sheet = document.getElementById("sheet"), scrim = document.getElementById("scrim");
+function pad2(n){ return (n<10?"0":"")+n; }
+function fmtWhen(a){ var p=a.date.split("-"); return p[2]+"."+p[1]+"."+p[0].slice(2)+" kl "+a.time; }
+function escH(s){ return (""+s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];}); }
+function apptSorted(){
+var arr=DATA.filter(function(d){ return appts[d.bnr]; }).map(function(d){ return {d:d, a:appts[d.bnr]}; });
+arr.sort(function(x,y){ var kx=x.a.date+"T"+x.a.time, ky=y.a.date+"T"+y.a.time; return kx<ky?-1:(kx>ky?1:0); });
+return arr;
+}
+function openApptList(){
+closeSheet();
+var arr=apptSorted(), body=document.getElementById("apptListBody"), now=Date.now();
+if(!arr.length){ body.innerHTML='<div class="appt-empty">Ingen avtaler ennå.</div>'; }
+else {
+body.innerHTML=arr.map(function(it,i){
+var g=GROUPS[it.d.grp]||GROUPS["Kun mobil"];
+var t=new Date(it.a.date+"T"+it.a.time).getTime();
+var past=(!isNaN(t) && t<now) ? " past" : "";
+return '<button class="appt-item" data-i="'+i+'">'+
+'<span class="appt-dot" style="background:'+g.raw+'"></span>'+
+'<span class="appt-item-main"><span class="appt-item-addr">'+escH(it.d.navn)+'</span>'+
+'<span class="appt-item-sub">'+escH(it.d.adr)+'</span></span>'+
+'<span class="appt-item-when'+past+'">'+fmtWhen(it.a)+'</span></button>';
+}).join("");
+Array.prototype.forEach.call(body.querySelectorAll(".appt-item"), function(btn){
+btn.addEventListener("click", function(){ var it=arr[+btn.getAttribute("data-i")]; goToAppt(it.d); });
+});
+}
+document.getElementById("apptSheet").classList.add("open");
+scrim.classList.add("open");
+}
+function closeApptList(){ document.getElementById("apptSheet").classList.remove("open"); scrim.classList.remove("open"); }
+function goToAppt(d){ closeApptList(); map.setView([d.lat,d.lon], 18, {animate:true}); openSheet(d); }
+// Adressesøk
+function renderSearch(q){
+var box=document.getElementById("searchResults");
+q=(q||"").trim().toLowerCase();
+if(q.length<2){ box.hidden=true; box.innerHTML=""; return; }
+var hits=DATA.filter(function(d){ return (d.navn+" "+d.adr).toLowerCase().indexOf(q)>=0; });
+hits.sort(function(a,b){
+var ai=a.navn.toLowerCase().indexOf(q)===0?0:1, bi=b.navn.toLowerCase().indexOf(q)===0?0:1;
+if(ai!==bi) return ai-bi;
+return a.navn.localeCompare(b.navn,"no");
+});
+hits=hits.slice(0,8);
+if(!hits.length){ box.hidden=false; box.innerHTML='<div class="search-empty">Ingen treff</div>'; return; }
+box.hidden=false;
+box.innerHTML=hits.map(function(d){
+var g=GROUPS[d.grp]||GROUPS["Kun mobil"];
+var ssub = escH(d.adr) + (d._stackN>1 ? ' · Bolig '+escH(d.bol) : '');
+return '<button class="search-item" data-bnr="'+escH(d.bnr)+'"><span class="appt-dot" style="background:'+g.raw+'"></span><span class="search-main"><span class="search-addr">'+escH(d.navn)+'</span><span class="search-sub">'+ssub+'</span></span></button>';
+}).join("");
+Array.prototype.forEach.call(box.querySelectorAll(".search-item"), function(btn){
+btn.addEventListener("click", function(){
+var bnr=btn.getAttribute("data-bnr"), d=null;
+for(var i=0;i<DATA.length;i++){ if(String(DATA[i].bnr)===String(bnr)){ d=DATA[i]; break; } }
+if(d) goToSearchDoor(d);
+});
+});
+}
+function hideSearch(){ var box=document.getElementById("searchResults"); if(box) box.hidden=true; }
+function goToSearchDoor(d){
+hideSearch();
+if(d._m && !group.hasLayer(d._m)) group.addLayer(d._m);
+map.setView([d.lat, d.lon], 18, {animate:true});
+openSheet(d);
+}
+(function(){
+var si=document.getElementById("searchInput"); if(!si) return;
+var sc=document.getElementById("searchClear"), wrap=si.parentNode;
+si.addEventListener("input", function(){ sc.hidden = !si.value; renderSearch(si.value); });
+si.addEventListener("focus", function(){ if(si.value.trim().length>=2) renderSearch(si.value); });
+sc.addEventListener("click", function(){ si.value=""; sc.hidden=true; hideSearch(); si.focus(); });
+document.addEventListener("click", function(e){ if(!wrap.contains(e.target)) hideSearch(); });
+})();
+// Hold Leaflet-kontrollen (lag-velger) under topbaren uansett topbar-høyde
+function fitTopbar(){
+var tb=document.querySelector(".topbar"); if(!tb) return;
+var el=document.querySelector(".leaflet-top.leaflet-right");
+if(el) el.style.marginTop=(tb.getBoundingClientRect().height + 10)+"px";
+}
+window.addEventListener("resize", fitTopbar);
+function icsUri(d,a){
+var dt=a.date.replace(/-/g,""), tm=a.time.replace(":","")+"00", start=dt+"T"+tm;
+var sfurl = d.sfid ? (SF_BASE+"/lightning/r/"+d.sfid+"/view") : "";
+var sum="Besøk: "+d.navn;
+var desc="Electi dørsalg. Besøksnr "+d.bnr+(sfurl?" — "+sfurl:"");
+if(ICS_ENDPOINT){
+return ICS_ENDPOINT+(ICS_ENDPOINT.indexOf("?")>=0?"&":"?")+"start="+start+"&dur=30&uid="+encodeURIComponent(d.bnr+"-"+start)+"&sum="+encodeURIComponent(sum)+"&loc="+encodeURIComponent(d.adr)+"&desc="+encodeURIComponent(desc);
+}
+var hh=parseInt(a.time.slice(0,2),10), mm=parseInt(a.time.slice(3,5),10);
+var em=mm+30, eh=hh+Math.floor(em/60); em=em%60; eh=eh%24;
+var end=dt+"T"+pad2(eh)+pad2(em)+"00";
+var n=new Date(), stamp=n.getUTCFullYear()+pad2(n.getUTCMonth()+1)+pad2(n.getUTCDate())+"T"+pad2(n.getUTCHours())+pad2(n.getUTCMinutes())+pad2(n.getUTCSeconds())+"Z";
+function esc(s){ return (""+s).replace(/([,;\\])/g,"\\$1").replace(/\n/g,"\\n"); }
+var L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Electi//Dorkart//NO","METHOD:PUBLISH","CALSCALE:GREGORIAN","BEGIN:VEVENT",
+"UID:"+d.bnr+"-"+start+"@electi-dorkart","DTSTAMP:"+stamp,"DTSTART:"+start,"DTEND:"+end,
+"SUMMARY:"+esc(sum),"LOCATION:"+esc(d.adr),"DESCRIPTION:"+esc(desc),
+"BEGIN:VALARM","TRIGGER:-PT15M","ACTION:DISPLAY","DESCRIPTION:"+esc("Besøk om 15 min: "+d.navn),"END:VALARM",
+"END:VEVENT","END:VCALENDAR"];
+var ics=L.join("\r\n");
+try{ if(window.__apptBlob) URL.revokeObjectURL(window.__apptBlob); }catch(e){}
+try{ window.__apptBlob = URL.createObjectURL(new Blob([ics], {type:"text/calendar;charset=utf-8"})); return window.__apptBlob; }
+catch(e){ return "data:text/calendar;charset=utf-8,"+encodeURIComponent(ics); }
+}
+function renderAppt(d){
+var box=document.getElementById("sAppt"), a=appts[d.bnr];
+if(a){
+box.className="apptbox has";
+box.innerHTML='<div class="appt-row"><div class="appt-title">📅 Avtale <span class="appt-when">'+fmtWhen(a)+'</span></div></div>'+
+'<div class="appt-actions"><a class="appt-cal" id="aCal" target="_blank" rel="noopener">Legg i kalender</a><button class="appt-open" id="aEdit">Endre</button><button class="appt-del" id="aDel">Fjern avtale</button></div>';
+document.getElementById("aCal").href=icsUri(d,a);
+document.getElementById("aEdit").onclick=function(){ showApptForm(d,a); };
+document.getElementById("aDel").onclick=function(){ delete appts[d.bnr]; saveAppts(); renderAppt(d); refresh(); };
+} else {
+box.className="apptbox";
+box.innerHTML='<div class="appt-row"><div class="appt-title">📅 Avtale</div><button class="appt-open" id="aAdd" style="margin-left:auto">+ Sett tid</button></div>';
+document.getElementById("aAdd").onclick=function(){ showApptForm(d,null); };
+}
+}
+function showApptForm(d,a){
+var box=document.getElementById("sAppt");
+var today=new Date(); var todayStr=today.getFullYear()+"-"+pad2(today.getMonth()+1)+"-"+pad2(today.getDate());
+var dv=a?a.date:todayStr, tv=a?a.time:"17:00";
+box.className="apptbox";
+box.innerHTML='<div class="appt-title">📅 Sett avtale</div>'+
+'<div class="appt-form"><input type="date" id="aDate" value="'+dv+'"><input type="time" id="aTime" value="'+tv+'"></div>'+
+'<div class="appt-actions"><button class="appt-save" id="aSave">Lagre avtale</button><button class="appt-open" id="aCancel">Avbryt</button></div>';
+document.getElementById("aSave").onclick=function(){
+var dd=document.getElementById("aDate").value, tt=document.getElementById("aTime").value;
+if(!dd||!tt) return;
+appts[d.bnr]={date:dd,time:tt}; saveAppts(); renderAppt(d); refresh();
+};
+document.getElementById("aCancel").onclick=function(){ renderAppt(d); };
+}
+var cur = null;
+function openSheet(d){
+cur = d;
+document.getElementById("sAddr").textContent = d.navn;
+document.getElementById("sSub").textContent = d.adr;
+var g = GROUPS[d.grp] || GROUPS["Kun mobil"];
+var badges = '<span class="badge" style="background:'+g.raw+'">'+g.label+'</span>' + '<span class="badge status">'+d.st+'</span>';
+var rr0 = (d.r && typeof roundOf==="function") ? roundOf(d.r) : null;
+if(rr0) badges += '<span class="badge rnd" style="color:'+rr0.c+'">Runde '+d.r+'</span>';
+if(done.has(d.bnr)) badges += '<span class="badge done-badge">Fullført</span>';
+document.getElementById("sBadges").innerHTML = badges;
+if(d.sfid){
+document.getElementById("sMeta").innerHTML = '<a class="sflink" href="' + SF_BASE + '/lightning/r/' + d.sfid + '/view" target="_blank" rel="noopener">Besøksnr ' + d.bnr + ' ↗</a> · Bolig ' + d.bol;
+} else {
+document.getElementById("sMeta").textContent = "Besøksnr " + d.bnr + " · Bolig " + d.bol;
+}
+var stackBox = document.getElementById("sStack");
+if(d._stackN > 1){
+stackBox.hidden = false;
+var sameNavn = d._stack.every(function(s){ return s.navn === d.navn; });
+var sibs = d._stack.slice().sort(function(a,b){ return (""+a.bol).localeCompare(""+b.bol,"no"); });
+stackBox.innerHTML = '<div class="stack-head">🏠 '+d._stackN+' boenheter her</div>' + sibs.map(function(sd){
+var g2 = GROUPS[sd.grp] || GROUPS["Kun mobil"];
+var isCur = String(sd.bnr) === String(d.bnr);
+var chk = done.has(sd.bnr) ? ' <span class="stack-check">✓</span>' : '';
+var primary = (sameNavn ? "" : escH(sd.navn)+" · ") + "Bolig " + escH(sd.bol) + (isCur ? " (denne)" : "") + chk;
+var link = sd.sfid ? '<a class="mini" href="'+SF_BASE+'/lightning/r/'+sd.sfid+'/view" target="_blank" rel="noopener">Besøk ↗</a>' : '';
+return '<button class="stack-item'+(isCur?' cur':'')+'" data-bnr="'+escH(sd.bnr)+'">'+
+'<span class="appt-dot" style="background:'+g2.raw+'"></span>'+
+'<span class="stack-main"><span class="stack-bol">'+primary+'</span>'+
+'<span class="stack-sub">'+escH(sd.grp)+' · '+escH(sd.st)+'</span></span>'+link+'</button>';
+}).join("");
+Array.prototype.forEach.call(stackBox.querySelectorAll(".stack-item"), function(btn){
+btn.addEventListener("click", function(ev){
+if(ev.target.closest("a")) return;
+var bnr = btn.getAttribute("data-bnr"), nd = null;
+for(var i=0;i<DATA.length;i++){ if(String(DATA[i].bnr)===String(bnr)){ nd = DATA[i]; break; } }
+if(nd && !(cur && String(nd.bnr)===String(cur.bnr))) openSheet(nd);
+});
+});
+} else { stackBox.hidden = true; stackBox.innerHTML = ""; }
+renderAppt(d);
+document.getElementById("sNav").href = "https://www.google.com/maps/dir/?api=1&destination=" + d.lat + "," + d.lon;
+var db = document.getElementById("sDone");
+if(done.has(d.bnr)){ db.textContent = "Angre"; db.className = "btn-undo"; }
+else { db.textContent = "Ferdig – fjern"; db.className = "btn-done"; }
+sheet.classList.add("open"); scrim.classList.add("open");
+}
+function closeSheet(){ sheet.classList.remove("open"); scrim.classList.remove("open"); cur = null; }
+document.getElementById("sheetClose").addEventListener("click", closeSheet);
+document.getElementById("apptClose").addEventListener("click", closeApptList);
+scrim.addEventListener("click", function(){ closeSheet(); closeApptList(); });
+document.getElementById("sDone").addEventListener("click", function(){
+if(!cur) return;
+if(done.has(cur.bnr)) done.delete(cur.bnr); else done.add(cur.bnr);
+saveDone(); refresh(); closeSheet();
+});
+// Min posisjon (GPS)
+var meDot=null, meCirc=null, locBtn=document.getElementById("locate");
+var toastEl=document.getElementById("toast"), toastT=null;
+function toast(msg){ toastEl.textContent=msg; toastEl.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(function(){ toastEl.classList.remove("show"); }, 4500); }
+locBtn.addEventListener("click", function(){
+if(!navigator.geolocation){ toast("Nettleseren støtter ikke posisjon."); return; }
+if(meDot){ map.setView(meDot.getLatLng(), Math.max(map.getZoom(), 17)); return; }
+toast("Henter posisjon …");
+navigator.geolocation.watchPosition(function(pos){
+var ll=[pos.coords.latitude, pos.coords.longitude], acc=pos.coords.accuracy || 30;
+if(!meDot){
+meCirc = L.circle(ll, {radius:acc, color:"#ff2d78", weight:1, fillColor:"#ff2d78", fillOpacity:0.12, interactive:false}).addTo(map);
+meDot = L.marker(ll, {icon:L.divIcon({className:"me-icon", html:'<div class="me-pulse"></div><div class="me-core"></div>', iconSize:[20,20], iconAnchor:[10,10]}), interactive:false, keyboard:false, zIndexOffset:1000}).addTo(map);
+map.setView(ll, 17); locBtn.classList.add("on"); toastEl.classList.remove("show");
+} else { meDot.setLatLng(ll); meCirc.setLatLng(ll).setRadius(acc); }
+}, function(err){
+if(err && err.code===1) toast("Posisjon avslått – tillat posisjon for denne siden i nettleseren.");
+else toast("Fikk ikke posisjon. Krever https-lenke og at GPS er på.");
+}, {enableHighAccuracy:true, maximumAge:4000, timeout:20000});
+});
+// Runder: én runde per salgsdag (balansert på HP/HC/HC Vula, kun mobil i tillegg). Tapp et nummer = dagens runde.
+var ROUNDS = [{"n":1,"c":"#000089","s":0,"m":38,"h":[[[63.054366,9.184665],[63.057341,9.188238],[63.060052,9.195121],[63.060567,9.197576],[63.060587,9.197804],[63.060567,9.198032],[63.060508,9.198224],[63.06042,9.198353],[63.060316,9.198399],[63.058278,9.197655],[63.056534,9.196275],[63.051898,9.190529],[63.05181,9.1904],[63.051751,9.190208],[63.051731,9.18998],[63.051751,9.189752],[63.05181,9.18956],[63.05407,9.184794],[63.054158,9.184665],[63.054262,9.184619]]],"b":[[63.060587,9.197804]],"g":["RINDALSLINA","NYSETERVEGEN","RINNVOLLVEGEN"]},{"n":2,"c":"#7b2cbf","s":0,"m":28,"h":[[[63.049657,9.16055],[63.049745,9.160679],[63.051989,9.166827],[63.053476,9.177526],[63.054156,9.184216],[63.054136,9.184444],[63.054077,9.184636],[63.053989,9.184765],[63.053885,9.184811],[63.053781,9.184765],[63.053493,9.18438],[63.051047,9.180125],[63.048382,9.171462],[63.048236,9.170868],[63.048216,9.17064],[63.048236,9.170412],[63.049302,9.160871],[63.049361,9.160679],[63.049449,9.16055],[63.049553,9.160504]]],"b":[[63.054156,9.184216]],"g":["ALMBERGSKLEIVA","RINDALSLINA","ALMBERGSVEGEN"]},{"n":3,"c":"#0b7285","s":0,"m":37,"h":[[[63.044817,9.198206],[63.044606,9.198337],[63.043869,9.198002],[63.043508,9.197418],[63.043449,9.197226],[63.043429,9.196998],[63.043449,9.19677],[63.04407,9.192811],[63.04539,9.186931],[63.047431,9.180062],[63.047519,9.179933],[63.047623,9.179887],[63.047727,9.179933],[63.047815,9.180062],[63.047874,9.180254],[63.047894,9.180482],[63.048355,9.192419],[63.048335,9.192647],[63.047869,9.195186],[63.04781,9.195378],[63.047485,9.195949],[63.046296,9.196044],[63.045998,9.195762],[63.045929,9.196733],[63.044848,9.197697]]],"b":[[63.048355,9.192419]],"g":["TØMMERVEGEN","MOANVEGEN","TUNVEGEN"]},{"n":4,"c":"#a61e4d","s":0,"m":32,"h":[[[63.047763,9.206311],[63.043679,9.20654],[63.043575,9.206494],[63.043487,9.206365],[63.043428,9.206173],[63.043408,9.205945],[63.043428,9.205717],[63.044639,9.198728],[63.044815,9.198234],[63.044848,9.197697],[63.045929,9.196733],[63.045936,9.196623],[63.046779,9.196005],[63.047655,9.195935],[63.048002,9.19641],[63.048402,9.19639],[63.048435,9.196274],[63.049436,9.196759],[63.049524,9.196888],[63.049583,9.19708],[63.049603,9.197308],[63.049263,9.203838],[63.049204,9.20403],[63.048567,9.20505],[63.048445,9.205114],[63.048259,9.205068],[63.047974,9.205441],[63.047688,9.205042],[63.047649,9.205074],[63.047823,9.206022]]],"b":[[63.049603,9.197308]],"g":["BRUSTØGGUVEGEN","POSTVEGEN","SAGAGRENDVEGEN"]},{"n":5,"c":"#343a40","s":0,"m":26,"h":[[[63.048252,9.205078],[63.048508,9.205516],[63.05138,9.211669],[63.051439,9.211861],[63.052196,9.221735],[63.052176,9.221963],[63.052117,9.222155],[63.052029,9.222284],[63.049861,9.22318],[63.048587,9.222851],[63.048499,9.222722],[63.04844,9.22253],[63.047632,9.206653],[63.047709,9.206566],[63.047823,9.206022],[63.047666,9.205165],[63.04772,9.205086],[63.047974,9.205441]]],"b":[[63.052196,9.221735]],"g":["SELJEBREKKA","BERGMOVEGEN","BJERGVEGEN"]}];
+var RUNDER_KEY = APPT_KEY.replace("dorkart_appt_", "dorkart_runder_");
+var roundLayer = L.layerGroup(), roundPolys = {}, roundBadges = {};
+var showRounds = true, focusRound = 0, tipTimer = null;
+try{ if(localStorage.getItem(RUNDER_KEY)==="0") showRounds = false; focusRound = parseInt(localStorage.getItem(RUNDER_KEY+"_fokus")||"0",10) || 0; }catch(e){}
+function roundOf(n){ for(var i=0;i<ROUNDS.length;i++){ if(ROUNDS[i].n===n) return ROUNDS[i]; } return null; }
+if(!roundOf(focusRound)) focusRound = 0;
+function roundBounds(n){ return bounds(function(d){ return d.r===n; }); }
+function applyRounds(){
+if(ROUNDS.length && showRounds){ if(!map.hasLayer(roundLayer)) roundLayer.addTo(map); }
+else if(map.hasLayer(roundLayer)) map.removeLayer(roundLayer);
+}
+function applyFocus(){
+var f = (ROUNDS.length && showRounds && focusRound) ? focusRound : 0;
+DATA.forEach(function(d){ if(!d._m) return; if(f && d.r!==f) d._m.setStyle({fillOpacity:0.2, opacity:0.35}); else d._m.setStyle({opacity:1}); });
+Object.keys(roundPolys).forEach(function(k){ var on = !f || +k===f; roundPolys[k].forEach(function(p){ p.setStyle({opacity: on ? 0.9 : 0.25, fillOpacity: on ? (f ? 0.13 : 0.08) : 0.02}); }); });
+Object.keys(roundBadges).forEach(function(k){ roundBadges[k].forEach(function(b){ var el = b.getElement ? b.getElement() : null, inner = el ? el.querySelector(".rbadge") : null; if(inner){ inner.classList.toggle("focus", +k===f); inner.style.opacity = (!f || +k===f) ? "1" : "0.55"; } }); });
+var rs = document.getElementById("remRound");
+if(f){ document.getElementById("remN").textContent = DATA.filter(function(d){ return d.r===f && activeGroups.has(d.grp) && !done.has(d.bnr); }).length; if(rs) rs.textContent = " i runde "+f; }
+else if(rs) rs.textContent = "";
+}
+var refresh0 = refresh;
+refresh = function(){ refresh0(); applyFocus(); };
+function setFocus(n){
+focusRound = n; if(tipTimer){ clearTimeout(tipTimer); tipTimer = null; } try{ localStorage.setItem(RUNDER_KEY+"_fokus", String(n)); }catch(e){}
+refresh();
+if(n){ var r = roundOf(n), bb = roundBounds(n); if(bb) fitB(bb); toast("Runde "+n+" valgt: "+r.s+" HP/HC/Vula"+(r.m ? " + "+r.m+" kun mobil" : "")+". Trykk nummeret igjen for å se alle runder."); }
+else { var ab = bounds(function(d){ return !!d.r; }); if(ab) fitB(ab); toast("Alle runder vises."); }
+}
+if(ROUNDS.length){
+map.createPane("rounds"); map.getPane("rounds").style.zIndex = 350;
+ROUNDS.forEach(function(r){
+r.h.forEach(function(poly){ var p = L.polygon(poly, {pane:"rounds", color:r.c, weight:3, opacity:0.9, fillColor:r.c, fillOpacity:0.08, interactive:false}).addTo(roundLayer); (roundPolys[r.n] = roundPolys[r.n] || []).push(p); });
+r.b.forEach(function(pt){
+var bm = L.marker(pt, {icon:L.divIcon({className:"rbadge-icon", html:'<div class="rbadge" style="background:'+r.c+'">'+r.n+'</div>', iconSize:[28,28], iconAnchor:[14,31]}), keyboard:false, zIndexOffset:500, title:"Runde "+r.n});
+bm.on("click", function(){ setFocus(focusRound===r.n ? 0 : r.n); });
+bm.addTo(roundLayer); (roundBadges[r.n] = roundBadges[r.n] || []).push(bm);
+});
+});
+document.getElementById("roundsToggle").hidden = false;
+var rcb = document.getElementById("showrounds"); rcb.checked = showRounds;
+rcb.addEventListener("change", function(e){ showRounds = e.target.checked; try{ localStorage.setItem(RUNDER_KEY, showRounds ? "1" : "0"); }catch(err){} applyRounds(); refresh(); });
+}
+applyRounds();
+if(ROUNDS.length && showRounds){
+var seen = false; try{ seen = localStorage.getItem(RUNDER_KEY+"_tips")==="1"; localStorage.setItem(RUNDER_KEY+"_tips","1"); }catch(e){}
+if(!seen) tipTimer = setTimeout(function(){ tipTimer = null; toast("Én runde per salgsdag. Trykk et rundenummer for å velge dagens runde."); }, 1500);
+}
+var all = (ROUNDS.length && showRounds && focusRound ? roundBounds(focusRound) : null) || (ROUNDS.length ? bounds(function(d){ return !!d.r; }) : null) || bounds(function(){ return true; });
+if(all) fitB(all);
+refresh();
+layoutStacks(); setTimeout(layoutStacks, 300);
+fitTopbar(); window.addEventListener("load", fitTopbar); setTimeout(fitTopbar, 400);
+</script>
+</body>
+</html>
+
