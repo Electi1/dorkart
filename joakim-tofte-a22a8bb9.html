@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Dørkart Joakim 08.12.26</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://electi1.github.io/dorkart/leaflet-rotate.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap">
+<style>
+:root{
+--hp:#2f9e57; --hc:#2f6fe0; --vula:#e07d2f; --mobil:#6b7683;
+--electi:#000089; --electi-dark:#000063; --electi-tint:#ecedf7;
+--bg:#ffffff; --ink:#12181f; --muted:#5c6773; --line:#e4e8ee;
+--shadow:0 6px 24px rgba(10,20,40,.18);
+--font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+--font-display: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0; height:100%; font-family:var(--font); color:var(--ink); background:var(--bg);}
+#map{position:absolute; inset:0; z-index:0;}
+.topbar{ position:absolute; top:0; left:0; right:0; z-index:1000; }
+.brandbar{
+background:var(--electi); color:#fff;
+padding:calc(env(safe-area-inset-top,0) + 9px) 13px 9px;
+display:flex; align-items:center; justify-content:space-between; gap:10px;
+box-shadow:0 2px 12px rgba(0,0,90,.30);
+}
+.controls{
+background:rgba(255,255,255,.96); backdrop-filter:saturate(1.4) blur(6px);
+border-bottom:1px solid var(--line);
+padding:8px 12px;
+}
+.brand{display:flex; align-items:center; gap:11px; min-width:0;}
+.brand .logo{height:38px; width:auto; flex:none; display:block;}
+.brand .vr{width:1px; align-self:stretch; background:rgba(255,255,255,.28); margin:4px 0;}
+.brandtext{min-width:0; display:flex; flex-direction:column; justify-content:center;}
+.title{font-family:var(--font-display); font-weight:700; font-size:15.5px; letter-spacing:.2px; color:#fff; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.brandtext .date{font-size:11.5px; color:rgba(255,255,255,.72); font-weight:600; letter-spacing:.4px;}
+.remaining{font-family:var(--font-display); font-size:12px; font-weight:700; color:var(--electi); background:#fff; white-space:nowrap; padding:6px 12px; border-radius:999px; letter-spacing:.2px; box-shadow:0 1px 6px rgba(0,0,50,.30);}
+.remaining b{font-size:14px; font-weight:800; margin-right:1px;}
+.areatabs{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;}
+.areatabs button{
+flex:1 1 auto; min-width:70px; padding:8px 8px; font-size:13px; font-weight:600; font-family:inherit;
+border:1px solid var(--line); background:#f3f5f8; color:var(--muted);
+border-radius:9px; cursor:pointer;
+}
+.areatabs button.on{background:var(--electi); color:#fff; border-color:var(--electi);}
+.chips{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;}
+.chip{
+display:inline-flex; align-items:center; gap:6px;
+padding:6px 10px; border-radius:999px; font-size:12.5px; font-weight:600;
+border:1.5px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; user-select:none;
+}
+.chip .dot{width:11px; height:11px; border-radius:50%; flex:none;}
+.chip .n{color:var(--muted); font-weight:600;}
+.chip.off{opacity:.4; text-decoration:line-through;}
+.showdone{margin-top:8px; display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--muted);}
+.showdone input{width:17px; height:17px;}
+.searchwrap{position:relative; margin-top:8px;}
+.searchwrap input{width:100%; font:inherit; font-size:15px; padding:11px 36px 11px 12px; border:1.5px solid var(--line); border-radius:10px; background:#fff; color:var(--ink);}
+.searchwrap input::placeholder{color:var(--muted);}
+.searchwrap input:focus{outline:none; border-color:var(--electi);}
+.search-clear{position:absolute; top:9px; right:6px; border:none; background:none; font-size:19px; color:var(--muted); cursor:pointer; line-height:1; padding:6px 8px;}
+.searchresults{position:absolute; top:calc(100% + 5px); left:0; right:0; background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); z-index:1400; max-height:min(52vh,340px); overflow-y:auto; -webkit-overflow-scrolling:touch;}
+.search-item{display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:#fff; border:none; border-bottom:1px solid var(--line); padding:11px 12px; cursor:pointer; font:inherit;}
+.search-item:last-child{border-bottom:none;}
+.search-item:active{background:#f5f7fb;}
+.search-main{display:flex; flex-direction:column; min-width:0;}
+.search-addr{font-weight:700; font-size:14.5px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.search-sub{font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.search-empty{padding:12px; color:var(--muted); font-size:13.5px;}
+.sheet{
+position:absolute; left:0; right:0; bottom:0; z-index:1200;
+background:#fff; border-radius:18px 18px 0 0; box-shadow:var(--shadow);
+padding:16px 16px calc(env(safe-area-inset-bottom,0) + 16px);
+transform:translateY(120%); transition:transform .22s ease; max-width:640px; margin:0 auto;
+}
+.sheet.open{transform:translateY(0);}
+.sheet .grab{width:40px; height:4px; border-radius:3px; background:#d7dde5; margin:0 auto 12px;}
+.sheet .addr{font-family:var(--font-display); font-size:19px; font-weight:700; line-height:1.25;}
+.sheet .sub{font-size:13.5px; color:var(--muted); margin-top:3px;}
+.badges{display:flex; gap:7px; flex-wrap:wrap; margin:12px 0 4px;}
+.badge{font-size:12.5px; font-weight:700; color:#fff; padding:4px 10px; border-radius:999px;}
+.badge.status{background:#eef1f5; color:var(--ink);}
+.sheet .meta{font-size:13px; color:var(--muted); margin-top:8px;}
+.actions{display:flex; gap:10px; margin-top:16px;}
+.actions a, .actions button{
+flex:1; text-align:center; padding:14px 8px; border-radius:12px;
+font-size:15px; font-weight:700; font-family:inherit; cursor:pointer; border:none; text-decoration:none;
+}
+.btn-nav{background:var(--electi); color:#fff;}
+.btn-done{background:var(--ink); color:#fff;}
+.btn-undo{background:#f3f5f8; color:var(--ink); border:1px solid var(--line);}
+.sheet .close{position:absolute; top:12px; right:14px; font-size:22px; color:var(--muted); background:none; border:none; cursor:pointer; line-height:1;}
+.scrim{position:absolute; inset:0; background:rgba(10,20,40,.28); z-index:1150; opacity:0; pointer-events:none; transition:opacity .2s;}
+.scrim.open{opacity:1; pointer-events:auto;}
+.leaflet-top.leaflet-right{margin-top:172px;}
+.done-badge{background:#eef1f5; color:var(--muted);}
+.meta a.sflink{color:var(--electi); font-weight:700; text-decoration:none;}
+.meta a.mini{color:var(--electi); font-weight:700; text-decoration:none; white-space:nowrap;}
+.stackbox{margin-top:12px; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:#fff;}
+.stack-head{font-size:12.5px; font-weight:700; color:var(--electi); background:var(--electi-tint); padding:9px 12px;}
+.stack-item{display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:#fff; border:none; border-top:1px solid var(--line); padding:11px 12px; cursor:pointer; font:inherit;}
+.stack-item:active{background:#f5f7fb;}
+.stack-item.cur{background:#f3f5fb; cursor:default;}
+.stack-main{display:flex; flex-direction:column; min-width:0; flex:1;}
+.stack-bol{font-weight:700; font-size:14px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.stack-sub{font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.stack-item .mini{flex:none;}
+.stack-check{color:var(--hp); font-weight:800;}
+.apptbox{margin-top:12px; border:1px solid var(--line); border-radius:12px; padding:11px 12px; background:#f8f9fc;}
+.apptbox.has{background:#fff7e6; border-color:#f0d488;}
+.appt-row{display:flex; align-items:center; gap:8px;}
+.appt-title{font-weight:700; font-size:14px; display:flex; align-items:center; gap:7px;}
+.appt-when{font-family:var(--font-display); font-weight:800; color:#8a6d1a;}
+.appt-form{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
+.appt-form input{font:inherit; padding:10px 11px; border:1px solid var(--line); border-radius:9px; flex:1 1 130px; min-width:120px; background:#fff;}
+.appt-actions{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
+.appt-actions button, .appt-actions a{font:inherit; font-weight:700; font-size:13.5px; padding:10px 13px; border-radius:9px; cursor:pointer; border:none; text-decoration:none; text-align:center;}
+.appt-save{background:var(--electi); color:#fff;}
+.appt-cal{background:#e8a90c; color:#3a2c00;}
+.appt-open{background:#eef1f6; color:var(--electi);}
+.appt-del{background:#eef1f6; color:#b3261e;}
+.apptline{margin-top:9px;}
+.apptline button{font:inherit; font-weight:700; font-size:12.5px; color:#8a6d1a; background:#fff7e6; border:1px solid #f0d488; border-radius:999px; padding:6px 12px; cursor:pointer;}
+.apptsheet{max-height:min(72vh, 540px); display:flex; flex-direction:column;}
+.apptsheet .apptsheet-title{font-family:var(--font-display); font-size:19px; font-weight:800; color:var(--electi);}
+.apptsheet .apptsheet-hint{font-size:12.5px; color:var(--muted); margin:2px 0 10px;}
+.appt-list{flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; margin:0 -2px; padding:2px 2px 0;}
+.appt-item{display:flex; align-items:center; gap:11px; width:100%; text-align:left; background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 13px; margin-bottom:9px; cursor:pointer; font:inherit;}
+.appt-item:active{background:#f5f7fb;}
+.appt-dot{width:13px; height:13px; border-radius:50%; flex:none; box-shadow:0 0 0 2px #fff, 0 0 0 3px rgba(0,0,0,.10);}
+.appt-item-main{display:flex; flex-direction:column; min-width:0; flex:1;}
+.appt-item-addr{font-weight:700; font-size:15px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.appt-item-sub{font-size:12.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.appt-item-when{font-family:var(--font-display); font-weight:800; font-size:13px; color:#8a6d1a; background:#fff7e6; border:1px solid #f0d488; border-radius:999px; padding:5px 10px; flex:none; white-space:nowrap;}
+.appt-item-when.past{color:var(--muted); background:#eef1f5; border-color:var(--line);}
+.appt-empty{color:var(--muted); font-size:14px; padding:10px 2px;}
+.locate{
+position:absolute; right:12px; bottom:calc(env(safe-area-inset-bottom,0) + 40px); z-index:1100;
+width:48px; height:48px; border-radius:50%; border:1px solid var(--line);
+background:#fff; color:var(--electi); box-shadow:var(--shadow); cursor:pointer;
+display:flex; align-items:center; justify-content:center; padding:0;
+}
+.locate.on{background:var(--electi); color:#fff; border-color:var(--electi);}
+.toast{
+position:absolute; left:50%; transform:translateX(-50%);
+bottom:calc(env(safe-area-inset-bottom,0) + 100px); z-index:1300;
+background:rgba(18,24,31,.92); color:#fff; font-size:13px; font-weight:600;
+padding:10px 14px; border-radius:10px; max-width:80%; text-align:center;
+opacity:0; pointer-events:none; transition:opacity .2s;
+}
+.toast.show{opacity:1;}
+.me-icon{background:transparent!important; border:0!important;}
+.me-core{position:absolute; left:50%; top:50%; width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:50%; background:#ff2d78; border:3px solid #fff; box-shadow:0 1px 5px rgba(0,0,0,.5); box-sizing:border-box;}
+.me-pulse{position:absolute; left:50%; top:50%; width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:50%; background:#ff2d78; opacity:.55; animation:mepulse 1.8s ease-out infinite;}
+@keyframes mepulse{0%{transform:scale(1); opacity:.55;} 70%{transform:scale(3.4); opacity:0;} 100%{transform:scale(3.4); opacity:0;}}
+.togglerow{display:flex; gap:18px; flex-wrap:wrap; align-items:center;}
+#roundsToggle[hidden]{display:none!important;}
+.rbadge-icon{background:transparent!important; border:0!important;}
+.rbadge{width:28px; height:28px; border-radius:50%; color:#fff; font-family:var(--font-display); font-weight:800; font-size:13px; line-height:23px; text-align:center; border:2.5px solid #fff; box-shadow:0 1px 6px rgba(0,0,0,.45); box-sizing:border-box; cursor:pointer; transition:transform .15s;}
+.rbadge.focus{transform:scale(1.25); box-shadow:0 0 0 3px rgba(255,255,255,.95), 0 2px 10px rgba(0,0,0,.55);}
+.badge.rnd{background:#fff; border:2px solid currentColor; padding:2px 9px;}
+.compass{position:absolute; left:12px; bottom:calc(env(safe-area-inset-bottom,0) + 40px); z-index:1100; width:48px; height:48px; border-radius:50%; border:1px solid var(--line); background:#fff; color:var(--electi); box-shadow:var(--shadow); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0;}
+.compass[hidden]{display:none!important;}
+.compass svg{display:block; transform-origin:50% 50%;}
+.compass:active{background:var(--electi-tint);}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="topbar">
+<div class="brandbar">
+<div class="brand">
+<img class="logo" src="https://electi1.github.io/dorkart/electi_logo_white.png" alt="Electi Business Partner">
+<div class="vr"></div>
+<div class="brandtext">
+<div class="title">Joakim</div>
+<div class="date">08.12.26</div>
+</div>
+</div>
+<div class="remaining"><b id="remN">0</b> igjen<span id="remRound"></span></div>
+</div>
+<div class="controls">
+<div class="areatabs" id="areatabs"></div>
+<div class="chips" id="chips"></div>
+<div class="searchwrap">
+<input id="searchInput" type="text" inputmode="search" autocomplete="off" placeholder="Søk adresse…">
+<button class="search-clear" id="searchClear" hidden aria-label="Tøm søk">×</button>
+<div class="searchresults" id="searchResults" hidden></div>
+</div>
+<div class="togglerow"><label class="showdone"><input type="checkbox" id="showdone"> Vis fullførte dører</label><label class="showdone" id="roundsToggle" hidden><input type="checkbox" id="showrounds" checked> Vis runder</label></div>
+<div class="apptline" id="apptline" hidden></div>
+</div>
+</div>
+<button class="locate" id="locate" title="Min posisjon" aria-label="Min posisjon">
+<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
+</button>
+<button class="compass" id="compass" hidden title="Nord opp" aria-label="Nord opp"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="10.3" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".28"/><path d="M12 2.4 L15.4 12 L8.6 12 Z" fill="#e0352b"/><path d="M12 21.6 L8.6 12 L15.4 12 Z" fill="currentColor" opacity=".55"/></svg></button>
+<div class="toast" id="toast"></div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet">
+<div class="grab"></div>
+<button class="close" id="sheetClose">×</button>
+<div class="addr" id="sAddr"></div>
+<div class="sub" id="sSub"></div>
+<div class="badges" id="sBadges"></div>
+<div class="meta" id="sMeta"></div>
+<div class="stackbox" id="sStack" hidden></div>
+<div class="apptbox" id="sAppt"></div>
+<div class="actions">
+<a class="btn-nav" id="sNav" target="_blank" rel="noopener">Naviger</a>
+<button class="btn-done" id="sDone"></button>
+</div>
+</div>
+<div class="sheet apptsheet" id="apptSheet">
+<div class="grab"></div>
+<button class="close" id="apptClose">×</button>
+<div class="apptsheet-title">📅 Avtaler</div>
+<div class="apptsheet-hint">Sortert etter tid — trykk en avtale for å gå til døra</div>
+<div class="appt-list" id="apptListBody"></div>
+</div>
+<script>
+var DATA = [{"navn": "Måltrostveien 1", "grp": "HP", "lat": 59.561026, "lon": 10.579396, "adr": "Måltrostveien 1, 3482 Tofte", "area": "Tofte", "bnr": "V-10949558", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EhNfMAK", "r": 1}, {"navn": "Bokfinkveien 16", "grp": "HP", "lat": 59.561483, "lon": 10.576515, "adr": "Bokfinkveien 16, 3482 Tofte", "area": "Tofte", "bnr": "V-10961430", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EkXyMAK", "r": 1}, {"navn": "Gråspurvveien 4", "grp": "HC Vula", "lat": 59.562082, "lon": 10.579693, "adr": "Gråspurvveien 4, 3482 Tofte", "area": "Tofte", "bnr": "V-10937814", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Edw1MAC", "r": 1}, {"navn": "Ekornveien 34", "grp": "HC Vula", "lat": 59.554212, "lon": 10.577644, "adr": "Ekornveien 34, 3482 Tofte", "area": "Tofte", "bnr": "V-10944302", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EfsnMAC", "r": 4}, {"navn": "Måltrostveien 21", "grp": "HC Vula", "lat": 59.560129, "lon": 10.580009, "adr": "Måltrostveien 21, 3482 Tofte", "area": "Tofte", "bnr": "V-10948354", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Eh4EMAS", "r": 2}, {"navn": "Bokfinkveien 3", "grp": "HC Vula", "lat": 59.561751, "lon": 10.578085, "adr": "Bokfinkveien 3, 3482 Tofte", "area": "Tofte", "bnr": "V-10949742", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EhQdMAK", "r": 1}, {"navn": "Gråspurvveien 24", "grp": "HC Vula", "lat": 59.56128, "lon": 10.577674, "adr": "Gråspurvveien 24, 3482 Tofte", "area": "Tofte", "bnr": "V-10951421", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EhtJMAS", "r": 1}, {"navn": "Fuglebakk 7", "grp": "HC Vula", "lat": 59.562934, "lon": 10.579769, "adr": "Fuglebakk 7, 3482 Tofte", "area": "Tofte", "bnr": "V-10951642", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EhwsMAC", "r": 1}, {"navn": "Måltrostveien 18", "grp": "HC Vula", "lat": 59.560128, "lon": 10.579354, "adr": "Måltrostveien 18, 3482 Tofte", "area": "Tofte", "bnr": "V-10952935", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EiKxMAK", "r": 2}, {"navn": "Gråspurvveien 16", "grp": "HC Vula", "lat": 59.561417, "lon": 10.578972, "adr": "Gråspurvveien 16, 3482 Tofte", "area": "Tofte", "bnr": "V-10958331", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EjjzMAC", "r": 1}, {"navn": "Elgfaret 14", "grp": "HC", "lat": 59.555719, "lon": 10.578564, "adr": "Elgfaret 14, 3482 Tofte", "area": "Tofte", "bnr": "V-10955445", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000ETh5MAG", "r": 3}, {"navn": "Grevlingveien 10", "grp": "HC", "lat": 59.559712, "lon": 10.576662, "adr": "Grevlingveien 10, 3482 Tofte", "area": "Tofte", "bnr": "V-10937880", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Edx5MAC", "r": 2}, {"navn": "Fuglebakk 22", "grp": "HC", "lat": 59.56243, "lon": 10.580595, "adr": "Fuglebakk 22, 3482 Tofte", "area": "Tofte", "bnr": "V-10938122", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Ee0zMAC", "r": 1}, {"navn": "Elgfaret 7", "grp": "HC", "lat": 59.554549, "lon": 10.581022, "adr": "Elgfaret 7, 3482 Tofte", "area": "Tofte", "bnr": "V-10938211", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Ee2QMAS", "r": 4}, {"navn": "Fuglebakk 24", "grp": "HC", "lat": 59.562235, "lon": 10.580391, "adr": "Fuglebakk 24, 3482 Tofte", "area": "Tofte", "bnr": "V-10938396", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Ee5PMAS", "r": 1}, {"navn": "Gråspurvveien 6", "grp": "HC", "lat": 59.56224, "lon": 10.579276, "adr": "Gråspurvveien 6, 3482 Tofte", "area": "Tofte", "bnr": "V-10938985", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EeEuMAK", "r": 1}, {"navn": "Revefaret 8", "grp": "HC", "lat": 59.556861, "lon": 10.579909, "adr": "Revefaret 8, 3482 Tofte", "area": "Tofte", "bnr": "V-10939070", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EeGHMA0", "r": 3}, {"navn": "Fuglebakk 1", "grp": "HC", "lat": 59.56346, "lon": 10.577935, "adr": "Fuglebakk 1, 3482 Tofte", "area": "Tofte", "bnr": "V-10939459", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EeMYMA0", "r": 1}, {"navn": "Orestupet 2", "grp": "HC", "lat": 59.552087, "lon": 10.576607, "adr": "Orestupet 2, 3482 Tofte", "area": "Tofte", "bnr": "V-10939726", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EeVhMAK", "r": 4}, {"navn": "Bispeveien 8", "grp": "HC", "lat": 59.552141, "lon": 10.575088, "adr": "Bispeveien 8, 3482 Tofte", "area": "Tofte", "bnr": "V-10939884", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EeYFMA0", "r": 5}, {"navn": "Ekornveien 4", "grp": "HC", "lat": 59.556856, "lon": 10.575166, "adr": "Ekornveien 4, 3482 Tofte", "area": "Tofte", "bnr": "V-10939900", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EeYVMA0", "r": 3}, {"navn": "Elgfaret 24", "grp": "HC", "lat": 59.554303, "lon": 10.580515, "adr": "Elgfaret 24, 3482 Tofte", "area": "Tofte", "bnr": "V-10940258", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EeeHMAS", "r": 4}, {"navn": "Elgfaret 18", "grp": "HC", "lat": 59.55519, "lon": 10.579211, "adr": "Elgfaret 18, 3482 Tofte", "area": "Tofte", "bnr": "V-10940875", "bol": "H0202", "st": "Ikke besøkt", "sfid": "a4CSg000000EemdMAC", "r": 3}, {"navn": "Spireaveien 7", "grp": "HC", "lat": 59.553677, "lon": 10.573585, "adr": "Spireaveien 7, 3482 Tofte", "area": "Tofte", "bnr": "V-10941616", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Ef3PMAS", "r": 5}, {"navn": "Spireaveien 5", "grp": "HC", "lat": 59.553441, "lon": 10.573839, "adr": "Spireaveien 5, 3482 Tofte", "area": "Tofte", "bnr": "V-10942223", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EfDCMA0", "r": 5}, {"navn": "Måltrostveien 2", "grp": "HC", "lat": 59.561078, "lon": 10.578815, "adr": "Måltrostveien 2, 3482 Tofte", "area": "Tofte", "bnr": "V-10942503", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EfMYMA0", "r": 1}, {"navn": "Elgfaret 13", "grp": "HC", "lat": 59.553213, "lon": 10.5808, "adr": "Elgfaret 13, 3482 Tofte", "area": "Tofte", "bnr": "V-10942582", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EfNpMAK", "r": 4}, {"navn": "Grevlingveien 5 A", "grp": "HC", "lat": 59.558476, "lon": 10.576357, "adr": "Grevlingveien 5 A, 3482 Tofte", "area": "Tofte", "bnr": "V-10944269", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EfsGMAS", "r": 2}, {"navn": "Gaupefaret 16", "grp": "HC", "lat": 59.558007, "lon": 10.581697, "adr": "Gaupefaret 16, 3482 Tofte", "area": "Tofte", "bnr": "V-10945519", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EgCQMA0", "r": 2}, {"navn": "Bispeveien 9", "grp": "HC", "lat": 59.551418, "lon": 10.576204, "adr": "Bispeveien 9, 3482 Tofte", "area": "Tofte", "bnr": "V-10945676", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EgExMAK", "r": 5}, {"navn": "Ekornveien 1", "grp": "HC", "lat": 59.557024, "lon": 10.576094, "adr": "Ekornveien 1, 3482 Tofte", "area": "Tofte", "bnr": "V-10945781", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EgGeMAK", "r": 3}, {"navn": "Aspelundveien 1", "grp": "HC", "lat": 59.549749, "lon": 10.575312, "adr": "Aspelundveien 1, 3482 Tofte", "area": "Tofte", "bnr": "V-10945898", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EgIXMA0", "r": 5}, {"navn": "Gråspurvveien 11", "grp": "HC", "lat": 59.559993, "lon": 10.577879, "adr": "Gråspurvveien 11, 3482 Tofte", "area": "Tofte", "bnr": "V-10945982", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EgJtMAK", "r": 2}, {"navn": "Bokfinkveien 13", "grp": "HC", "lat": 59.560862, "lon": 10.57661, "adr": "Bokfinkveien 13, 3482 Tofte", "area": "Tofte", "bnr": "V-10946770", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EgZqMAK", "r": 1}, {"navn": "Rulletoveien 36", "grp": "HC", "lat": 59.552312, "lon": 10.578776, "adr": "Rulletoveien 36, 3482 Tofte", "area": "Tofte", "bnr": "V-10947489", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EgqHMAS", "r": 4}, {"navn": "Elgfaret 17", "grp": "HC", "lat": 59.553662, "lon": 10.580025, "adr": "Elgfaret 17, 3482 Tofte", "area": "Tofte", "bnr": "V-10947490", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EgqIMAS", "r": 4}, {"navn": "Måltrostveien 23", "grp": "HC", "lat": 59.560057, "lon": 10.580076, "adr": "Måltrostveien 23, 3482 Tofte", "area": "Tofte", "bnr": "V-10947516", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EgqiMAC", "r": 2}, {"navn": "Bokfinkveien 6", "grp": "HC", "lat": 59.562139, "lon": 10.577926, "adr": "Bokfinkveien 6, 3482 Tofte", "area": "Tofte", "bnr": "V-10948334", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Eh3uMAC", "r": 1}, {"navn": "Bokfinkveien 17", "grp": "HC", "lat": 59.560324, "lon": 10.576532, "adr": "Bokfinkveien 17, 3482 Tofte", "area": "Tofte", "bnr": "V-10948711", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Eh9zMAC", "r": 1}, {"navn": "Grevlingveien 7", "grp": "HC", "lat": 59.558934, "lon": 10.576361, "adr": "Grevlingveien 7, 3482 Tofte", "area": "Tofte", "bnr": "V-10948931", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EhDXMA0", "r": 2}, {"navn": "Ramsvikveien 12", "grp": "HC", "lat": 59.554385, "lon": 10.575989, "adr": "Ramsvikveien 12, 3482 Tofte", "area": "Tofte", "bnr": "V-10948996", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EhEaMAK", "r": 4}, {"navn": "Bjørnefaret 19", "grp": "HC", "lat": 59.558617, "lon": 10.580327, "adr": "Bjørnefaret 19, 3482 Tofte", "area": "Tofte", "bnr": "V-10949277", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EhJ7MAK", "r": 2}, {"navn": "Ekornveien 26", "grp": "HC", "lat": 59.554955, "lon": 10.576348, "adr": "Ekornveien 26, 3482 Tofte", "area": "Tofte", "bnr": "V-10949738", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EhQZMA0", "r": 3}, {"navn": "Gaupefaret 20", "grp": "HC", "lat": 59.558716, "lon": 10.581783, "adr": "Gaupefaret 20, 3482 Tofte", "area": "Tofte", "bnr": "V-10949768", "bol": "H0102", "st": "Ikke besøkt", "sfid": "a4CSg000000EhR3MAK", "r": 2}, {"navn": "Ekornveien 9 B", "grp": "HC", "lat": 59.555043, "lon": 10.577293, "adr": "Ekornveien 9 B, 3482 Tofte", "area": "Tofte", "bnr": "V-10949952", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EhU1MAK", "r": 3}, {"navn": "Syrinveien 9", "grp": "HC", "lat": 59.554184, "lon": 10.574794, "adr": "Syrinveien 9, 3482 Tofte", "area": "Tofte", "bnr": "V-10949987", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EhUaMAK", "r": 5}, {"navn": "Gråspurvveien 2", "grp": "HC", "lat": 59.561888, "lon": 10.580145, "adr": "Gråspurvveien 2, 3482 Tofte", "area": "Tofte", "bnr": "V-10950538", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Ehf4MAC", "r": 1}, {"navn": "Bispeveien 17", "grp": "HC", "lat": 59.55101, "lon": 10.575017, "adr": "Bispeveien 17, 3482 Tofte", "area": "Tofte", "bnr": "V-10950798", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EhjGMAS", "r": 5}, {"navn": "Bjørnefaret 11", "grp": "HC", "lat": 59.557974, "lon": 10.578528, "adr": "Bjørnefaret 11, 3482 Tofte", "area": "Tofte", "bnr": "V-10950827", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EhjjMAC", "r": 2}, {"navn": "Ekornveien 13", "grp": "HC", "lat": 59.554541, "lon": 10.577907, "adr": "Ekornveien 13, 3482 Tofte", "area": "Tofte", "bnr": "V-10950958", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EhlqMAC", "r": 4}, {"navn": "Meiseveien 4", "grp": "HC", "lat": 59.560819, "lon": 10.580148, "adr": "Meiseveien 4, 3482 Tofte", "area": "Tofte", "bnr": "V-10951030", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Ehn0MAC", "r": 1}, {"navn": "Syrinveien 6", "grp": "HC", "lat": 59.554065, "lon": 10.575708, "adr": "Syrinveien 6, 3482 Tofte", "area": "Tofte", "bnr": "V-10951283", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Ehr5MAC", "r": 5}, {"navn": "Østre Strandvei 87", "grp": "HC", "lat": 59.559112, "lon": 10.575006, "adr": "Østre Strandvei 87, 3482 Tofte", "area": "Tofte", "bnr": "V-10951757", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EhyjMAC", "r": 2}, {"navn": "Gaupefaret 5", "grp": "HC", "lat": 59.556259, "lon": 10.579934, "adr": "Gaupefaret 5, 3482 Tofte", "area": "Tofte", "bnr": "V-10952217", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Ei7lMAC", "r": 3}, {"navn": "Gaupefaret 13", "grp": "HC", "lat": 59.557699, "lon": 10.581152, "adr": "Gaupefaret 13, 3482 Tofte", "area": "Tofte", "bnr": "V-10952361", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EiA5MAK", "r": 2}, {"navn": "Ekornveien 2", "grp": "HC", "lat": 59.557023, "lon": 10.575422, "adr": "Ekornveien 2, 3482 Tofte", "area": "Tofte", "bnr": "V-10952559", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EiEtMAK", "r": 3}, {"navn": "Bjørnefaret 17", "grp": "HC", "lat": 59.558388, "lon": 10.579892, "adr": "Bjørnefaret 17, 3482 Tofte", "area": "Tofte", "bnr": "V-10952758", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EiI6MAK", "r": 2}, {"navn": "Ramsvikveien 3", "grp": "HC", "lat": 59.552831, "lon": 10.580446, "adr": "Ramsvikveien 3, 3482 Tofte", "area": "Tofte", "bnr": "V-10952797", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EiIjMAK", "r": 4}, {"navn": "Gaupefaret 4", "grp": "HC", "lat": 59.55632, "lon": 10.580839, "adr": "Gaupefaret 4, 3482 Tofte", "area": "Tofte", "bnr": "V-10952889", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EiKDMA0", "r": 3}, {"navn": "Fuglebakk 2", "grp": "HC", "lat": 59.563015, "lon": 10.577525, "adr": "Fuglebakk 2, 3482 Tofte", "area": "Tofte", "bnr": "V-10953002", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EiM2MAK", "r": 1}, {"navn": "Tiurveien 1", "grp": "HC", "lat": 59.558388, "lon": 10.578406, "adr": "Tiurveien 1, 3482 Tofte", "area": "Tofte", "bnr": "V-10953560", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EiV2MAK", "r": 2}, {"navn": "Rådyrveien 1", "grp": "HC", "lat": 59.555517, "lon": 10.5782, "adr": "Rådyrveien 1, 3482 Tofte", "area": "Tofte", "bnr": "V-10953642", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EiWMMA0", "r": 3}, {"navn": "Gaupefaret 6", "grp": "HC", "lat": 59.556675, "lon": 10.581227, "adr": "Gaupefaret 6, 3482 Tofte", "area": "Tofte", "bnr": "V-10953674", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EiWsMAK", "r": 3}, {"navn": "Rulletoveien 12", "grp": "HC", "lat": 59.551788, "lon": 10.579017, "adr": "Rulletoveien 12, 3482 Tofte", "area": "Tofte", "bnr": "V-10954049", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EicvMAC", "r": 4}, {"navn": "Bispeveien 13", "grp": "HC", "lat": 59.551274, "lon": 10.57549, "adr": "Bispeveien 13, 3482 Tofte", "area": "Tofte", "bnr": "V-10954323", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EihLMAS", "r": 5}, {"navn": "Bjørnefaret 4", "grp": "HC", "lat": 59.557568, "lon": 10.579376, "adr": "Bjørnefaret 4, 3482 Tofte", "area": "Tofte", "bnr": "V-10954378", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EiiEMAS", "r": 2}, {"navn": "Syrinveien 3", "grp": "HC", "lat": 59.55361, "lon": 10.575439, "adr": "Syrinveien 3, 3482 Tofte", "area": "Tofte", "bnr": "V-10954616", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Eim4MAC", "r": 5}, {"navn": "Spireaveien 12", "grp": "HC", "lat": 59.55416, "lon": 10.573802, "adr": "Spireaveien 12, 3482 Tofte", "area": "Tofte", "bnr": "V-10954751", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EioFMAS", "r": 5}, {"navn": "Bispeveien 5", "grp": "HC", "lat": 59.551545, "lon": 10.575343, "adr": "Bispeveien 5, 3482 Tofte", "area": "Tofte", "bnr": "V-10954895", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EiqZMAS", "r": 5}, {"navn": "Rådyrveien 15", "grp": "HC", "lat": 59.55314, "lon": 10.579416, "adr": "Rådyrveien 15, 3482 Tofte", "area": "Tofte", "bnr": "V-10955876", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Ej4oMAC", "r": 4}, {"navn": "Bjerkeleina 4", "grp": "HC", "lat": 59.550337, "lon": 10.574968, "adr": "Bjerkeleina 4, 3482 Tofte", "area": "Tofte", "bnr": "V-10956262", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EjB2MAK", "r": 5}, {"navn": "Gaupefaret 1", "grp": "HC", "lat": 59.555818, "lon": 10.579294, "adr": "Gaupefaret 1, 3482 Tofte", "area": "Tofte", "bnr": "V-10956316", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EjBuMAK", "r": 3}, {"navn": "Elgfaret 32", "grp": "HC", "lat": 59.553927, "lon": 10.580391, "adr": "Elgfaret 32, 3482 Tofte", "area": "Tofte", "bnr": "V-10956459", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EjFnMAK", "r": 4}, {"navn": "Ekornveien 9 C", "grp": "HC", "lat": 59.555175, "lon": 10.577459, "adr": "Ekornveien 9 C, 3482 Tofte", "area": "Tofte", "bnr": "V-10956610", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EjIEMA0", "r": 3}, {"navn": "Tiurveien 2", "grp": "HC", "lat": 59.558556, "lon": 10.579422, "adr": "Tiurveien 2, 3482 Tofte", "area": "Tofte", "bnr": "V-10956651", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EjItMAK", "r": 2}, {"navn": "Elgfaret 11", "grp": "HC", "lat": 59.552936, "lon": 10.581459, "adr": "Elgfaret 11, 3482 Tofte", "area": "Tofte", "bnr": "V-10956935", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EjNTMA0", "r": 4}, {"navn": "Fuglebakk 9", "grp": "HC", "lat": 59.562822, "lon": 10.580171, "adr": "Fuglebakk 9, 3482 Tofte", "area": "Tofte", "bnr": "V-10957227", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EjSBMA0", "r": 1}, {"navn": "Syrinveien 7", "grp": "HC", "lat": 59.553983, "lon": 10.574997, "adr": "Syrinveien 7, 3482 Tofte", "area": "Tofte", "bnr": "V-10957295", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EjTHMA0", "r": 5}, {"navn": "Ekornveien 11 A", "grp": "HC", "lat": 59.555133, "lon": 10.578005, "adr": "Ekornveien 11 A, 3482 Tofte", "area": "Tofte", "bnr": "V-10957830", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EjbuMAC", "r": 3}, {"navn": "Rulletoveien 3", "grp": "HC", "lat": 59.552736, "lon": 10.576442, "adr": "Rulletoveien 3, 3482 Tofte", "area": "Tofte", "bnr": "V-10958312", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EjjgMAC", "r": 4}, {"navn": "Fuglebakk 16", "grp": "HC", "lat": 59.562554, "lon": 10.579308, "adr": "Fuglebakk 16, 3482 Tofte", "area": "Tofte", "bnr": "V-10958548", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EjnUMAS", "r": 1}, {"navn": "Østre Strandvei 68", "grp": "HC", "lat": 59.558789, "lon": 10.575734, "adr": "Østre Strandvei 68, 3482 Tofte", "area": "Tofte", "bnr": "V-10958782", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EjrGMAS", "r": 2}, {"navn": "Syrinveien 13", "grp": "HC", "lat": 59.554539, "lon": 10.574386, "adr": "Syrinveien 13, 3482 Tofte", "area": "Tofte", "bnr": "V-10959088", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EjwCMAS", "r": 5}, {"navn": "Bjørnefaret 13", "grp": "HC", "lat": 59.557989, "lon": 10.578705, "adr": "Bjørnefaret 13, 3482 Tofte", "area": "Tofte", "bnr": "V-10959279", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EjzHMAS", "r": 2}, {"navn": "Elgfaret 1", "grp": "HC", "lat": 59.555327, "lon": 10.579802, "adr": "Elgfaret 1, 3482 Tofte", "area": "Tofte", "bnr": "V-10959487", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000Ek2dMAC", "r": 3}, {"navn": "Elgfaret 16", "grp": "HC", "lat": 59.555427, "lon": 10.578939, "adr": "Elgfaret 16, 3482 Tofte", "area": "Tofte", "bnr": "V-10960184", "bol": "H0201", "st": "Ikke besøkt", "sfid": "a4CSg000000EkDsMAK", "r": 3}, {"navn": "Syrinveien 8", "grp": "HC", "lat": 59.554328, "lon": 10.575438, "adr": "Syrinveien 8, 3482 Tofte", "area": "Tofte", "bnr": "V-10960316", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EkG0MAK", "r": 5}, {"navn": "Gaupefaret 17", "grp": "HC", "lat": 59.558229, "lon": 10.581194, "adr": "Gaupefaret 17, 3482 Tofte", "area": "Tofte", "bnr": "V-10960335", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EkGJMA0", "r": 2}, {"navn": "Meiseveien 3", "grp": "HC", "lat": 59.561093, "lon": 10.580514, "adr": "Meiseveien 3, 3482 Tofte", "area": "Tofte", "bnr": "V-10960616", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EkKqMAK", "r": 1}, {"navn": "Bjørnefaret 7", "grp": "HC", "lat": 59.55787, "lon": 10.577426, "adr": "Bjørnefaret 7, 3482 Tofte", "area": "Tofte", "bnr": "V-10960749", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EkMzMAK", "r": 2}, {"navn": "Ekornveien 5", "grp": "HC", "lat": 59.555715, "lon": 10.57667, "adr": "Ekornveien 5, 3482 Tofte", "area": "Tofte", "bnr": "V-10961054", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EkRuMAK", "r": 3}, {"navn": "Ekornveien 8", "grp": "HC", "lat": 59.556687, "lon": 10.57576, "adr": "Ekornveien 8, 3482 Tofte", "area": "Tofte", "bnr": "V-10961115", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EkStMAK", "r": 3}, {"navn": "Bispeveien 1", "grp": "HC", "lat": 59.551948, "lon": 10.575503, "adr": "Bispeveien 1, 3482 Tofte", "area": "Tofte", "bnr": "V-10961137", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EkTFMA0", "r": 5}, {"navn": "Elgfaret 15", "grp": "HC", "lat": 59.553469, "lon": 10.580422, "adr": "Elgfaret 15, 3482 Tofte", "area": "Tofte", "bnr": "V-10961157", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EkTZMA0", "r": 4}, {"navn": "Fuglebakk 5", "grp": "HC", "lat": 59.56315, "lon": 10.579018, "adr": "Fuglebakk 5, 3482 Tofte", "area": "Tofte", "bnr": "V-10962457", "bol": "H0101", "st": "Ikke besøkt", "sfid": "a4CSg000000EkoXMAS", "r": 1}];
+var AREAS = ["Tofte"];
+var STORE_KEY = "dorkart_Joakim_08.12.26";
+var SF_BASE = "https://cview.lightning.force.com";
+var SF_OBJECT = "Visit__c";
+var APPT_KEY = "dorkart_appt_Joakim";
+var ICS_ENDPOINT = "https://electi-ics.daniel-kolstad.workers.dev/";
+var GROUPS = {
+"HP": {raw:"#2f9e57", label:"HP"},
+"HC": {raw:"#2f6fe0", label:"HC"},
+"HC Vula": {raw:"#e07d2f", label:"HC Vula"},
+"Kun mobil":{raw:"#6b7683", label:"Kun mobil"}
+};
+function loadDone(){ try{ return new Set(JSON.parse(localStorage.getItem(STORE_KEY)||"[]")); }catch(e){ return new Set(); } }
+function saveDone(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(Array.from(done))); }catch(e){} }
+var done = loadDone();
+function loadAppts(){ try{ return JSON.parse(localStorage.getItem(APPT_KEY)||"{}") || {}; }catch(e){ return {}; } }
+function saveAppts(){ try{ localStorage.setItem(APPT_KEY, JSON.stringify(appts)); }catch(e){} }
+var appts = loadAppts();
+var activeGroups = new Set(Object.keys(GROUPS));
+var area = "alle";
+var showDone = false;
+// Rotasjon (leaflet-rotate): to-finger-rotasjon med dødsone, så en vanlig pinch-zoom ikke vrir kartet ved et uhell.
+var ROT_DEADZONE = 12, ROT_MINDIST = 50, ROT_SNAP = 4;
+function rotNorm(d){ d = d % 360; if(d > 180) d -= 360; if(d <= -180) d += 360; return d; }
+if(L.Map.TouchGestures){
+var __tg = L.Map.TouchGestures.prototype, __tgStart = __tg._onTouchStart, __tgMove = __tg._onTouchMove, __tgEnd = __tg._onTouchEnd;
+L.Map.TouchGestures.include({
+_onTouchStart: function(e){
+this._rotEngaged = false;
+__tgStart.call(this, e);
+if(this._rotating && e.touches && e.touches.length === 2){
+var p1 = this._map.mouseEventToContainerPoint(e.touches[0]), p2 = this._map.mouseEventToContainerPoint(e.touches[1]);
+this._rotStartFlip = (p1.y - p2.y) < 0 ? 180 : 0;
+}
+},
+_onTouchMove: function(e){
+if(this._rotating && !this._rotEngaged && e.touches && e.touches.length === 2){
+var map = this._map, p1 = map.mouseEventToContainerPoint(e.touches[0]), p2 = map.mouseEventToContainerPoint(e.touches[1]), v = p1.subtract(p2);
+var theta = Math.atan(v.x / v.y), d = (theta - this._startTheta) * L.DomUtil.RAD_TO_DEG;
+if(v.y < 0) d += 180;
+d = rotNorm(d - this._rotStartFlip);
+if(Math.abs(d) < ROT_DEADZONE || p1.distanceTo(p2) < ROT_MINDIST){
+this._rotating = false;
+try{ __tgMove.call(this, e); } finally{ this._rotating = true; }
+return;
+}
+// dreiningen starter her, uten hopp: bare vridningen ut over dødsonen følger fingrene
+this._rotEngaged = true;
+this._startTheta = theta - (d - Math.sign(d) * ROT_DEADZONE) * L.DomUtil.DEG_TO_RAD;
+this._startBearing = map.getBearing() + (v.y < 0 ? 180 : 0);
+}
+__tgMove.call(this, e);
+},
+_onTouchEnd: function(e){
+var moved = this._moved, active = this._zooming || this._rotating, map = this._map;
+this._rotEngaged = false;
+if(!moved || !active){
+this._zooming = false; this._rotating = false;
+L.DomEvent.off(document, "touchmove", this._onTouchMove, this).off(document, "touchend touchcancel", this._onTouchEnd, this);
+return;
+}
+__tgEnd.call(this, e);
+if(map._rotate){ var b = rotNorm(map.getBearing()); if(b && Math.abs(b) <= ROT_SNAP) animateBearing(0, 180); }
+}
+});
+}
+var map = L.map("map", {zoomControl:true, tap:true, rotate:true, bearing:0, touchRotate:true, rotateControl:false});
+var compassBtn = document.getElementById("compass"), rotAnim = null, rotGuard = null;
+function animateBearing(target, ms){
+if(!map._rotate) return;
+var b0 = map.getBearing(), d = rotNorm(target - b0), t0 = null;
+if(rotAnim){ cancelAnimationFrame(rotAnim); rotAnim = null; }
+if(rotGuard){ clearTimeout(rotGuard); rotGuard = null; }
+if(!d){ map.setBearing(target); return; }
+function step(ts){
+if(t0 === null) t0 = ts;
+var k = Math.min(1, (ts - t0) / ms), ease = 1 - Math.pow(1 - k, 3);
+map.setBearing(k < 1 ? b0 + d * ease : target);
+rotAnim = k < 1 ? requestAnimationFrame(step) : null;
+}
+rotAnim = requestAnimationFrame(step);
+// vakt: fullfør uansett (requestAnimationFrame står stille i en skjult fane)
+rotGuard = setTimeout(function(){ rotGuard = null; if(rotAnim){ cancelAnimationFrame(rotAnim); rotAnim = null; map.setBearing(target); } }, ms + 250);
+}
+function updateCompass(){
+if(!compassBtn) return;
+var b = map._rotate ? map.getBearing() : 0;
+compassBtn.hidden = Math.abs(rotNorm(b)) <= 0.5;
+var svg = compassBtn.querySelector("svg"); if(svg) svg.style.transform = "rotate(" + b + "deg)";
+}
+if(map._rotate){
+// egne paneler (f.eks. runde-omrissene) skal rotere med kartet
+var __createPane = map.createPane;
+map.createPane = function(name, container){ return __createPane.call(this, name, container || this._rotatePane); };
+// fitBounds-padding (topp-feltet) skal gjelde i skjermretning også når kartet er dreid
+map._getBoundsCenterZoom = function(bounds, options){
+options = options || {};
+bounds = bounds.getBounds ? bounds.getBounds() : L.latLngBounds(bounds);
+var paddingTL = L.point(options.paddingTopLeft || options.padding || [0, 0]), paddingBR = L.point(options.paddingBottomRight || options.padding || [0, 0]);
+var zoom = this.getBoundsZoom(bounds, false, paddingTL.add(paddingBR));
+zoom = (typeof options.maxZoom === "number") ? Math.min(options.maxZoom, zoom) : zoom;
+if(zoom === Infinity) return {center: bounds.getCenter(), zoom: zoom};
+var paddingOffset = paddingBR.subtract(paddingTL).divideBy(2);
+if(this._bearing) paddingOffset = paddingOffset.rotate(-this._bearing);
+var swPoint = this.project(bounds.getSouthWest(), zoom), nePoint = this.project(bounds.getNorthEast(), zoom);
+return {center: this.unproject(swPoint.add(nePoint).divideBy(2).add(paddingOffset), zoom), zoom: zoom};
+};
+map.on("rotate", updateCompass);
+if(compassBtn) compassBtn.addEventListener("click", function(){ animateBearing(0, 260); });
+updateCompass();
+if(L.Browser.touch) setTimeout(function(){
+var seen = false; try{ seen = localStorage.getItem("dorkart_rotatetips") === "1"; localStorage.setItem("dorkart_rotatetips", "1"); }catch(e){}
+if(!seen && typeof toast === "function") toast("Nytt: drei kartet med to fingre. Trykk kompasset nede til venstre for å få nord opp igjen.");
+}, 6500);
+}
+var KV = "https://cache.kartverket.no/v1/wmts/1.0.0/";
+var kvFarge = L.tileLayer(KV+"topo/default/webmercator/{z}/{y}/{x}.png", {maxNativeZoom:18, maxZoom:19, attribution:"© Kartverket"});
+var kvGraa = L.tileLayer(KV+"topograatone/default/webmercator/{z}/{y}/{x}.png", {maxNativeZoom:18, maxZoom:19, attribution:"© Kartverket"});
+kvFarge.addTo(map);
+L.control.layers({"Kartverket farge":kvFarge, "Kartverket gråtone":kvGraa}, null, {position:"topright", collapsed:true}).addTo(map);
+// Grupper dører som deler (nesten) samme koordinat = flere boenheter på samme punkt.
+var __stacks = {};
+DATA.forEach(function(d){
+var key = d.lat.toFixed(5)+","+d.lon.toFixed(5);
+(__stacks[key] = __stacks[key] || []).push(d);
+});
+DATA.forEach(function(d){
+var s = __stacks[d.lat.toFixed(5)+","+d.lon.toFixed(5)];
+d._stack = s; d._stackN = s.length;
+if(s.length > 1){
+var i = s.indexOf(d), ang = (2*Math.PI*i/s.length) - Math.PI/2;
+d._ox = Math.cos(ang); d._oy = Math.sin(ang);
+} else { d._ox = 0; d._oy = 0; }
+});
+var group = L.layerGroup().addTo(map);
+DATA.forEach(function(d){
+var g = GROUPS[d.grp] || GROUPS["Kun mobil"];
+var m = L.circleMarker([d.lat, d.lon], {radius:8, color:"#ffffff", weight:2, fillColor:g.raw, fillOpacity:1});
+m.on("click", function(){ openSheet(d); });
+d._m = m;
+});
+// Vifte ut overlappende markører i pikselrom, så hver boenhet blir en egen prikk på alle zoom-nivåer.
+var STACK_PX = 15;
+function layoutStacks(){
+if(!map._loaded) return;
+DATA.forEach(function(d){
+if(d._stackN > 1){
+try{
+var base = map.latLngToLayerPoint([d.lat, d.lon]);
+d._m.setLatLng(map.layerPointToLatLng(L.point(base.x + d._ox*STACK_PX, base.y + d._oy*STACK_PX)));
+}catch(e){}
+}
+});
+}
+map.on("zoomend", layoutStacks);
+function fitB(b){ var tb=document.querySelector(".topbar"); var th=tb?tb.getBoundingClientRect().height:0; map.fitBounds(b, {paddingTopLeft:[40, th+30+((typeof showRounds!=="undefined" && showRounds && typeof ROUNDS!=="undefined" && ROUNDS.length) ? 36 : 0)], paddingBottomRight:[40,40], maxZoom:16}); }
+function bounds(pred){
+var pts = DATA.filter(pred).map(function(d){ return [d.lat, d.lon]; });
+return pts.length ? L.latLngBounds(pts) : null;
+}
+function visible(d){
+if(!activeGroups.has(d.grp)) return false;
+if(area !== "alle" && d.area !== area) return false;
+if(done.has(d.bnr) && !showDone && !appts[d.bnr]) return false;
+return true;
+}
+function refresh(){
+DATA.forEach(function(d){
+var m = d._m, on = visible(d);
+if(on){
+if(!group.hasLayer(m)) group.addLayer(m);
+if(appts[d.bnr]){ m.setStyle({color:"#e8a90c", weight:3, fillOpacity:1}); m.bringToFront(); }
+else { m.setStyle({color:"#ffffff", fillOpacity: done.has(d.bnr) ? 0.30 : 1, weight: done.has(d.bnr) ? 1 : 2}); }
+} else { if(group.hasLayer(m)) group.removeLayer(m); }
+});
+updateCounts();
+}
+function updateCounts(){
+var rem = 0;
+Object.keys(GROUPS).forEach(function(k){
+var n = DATA.filter(function(d){ return d.grp===k && !done.has(d.bnr) && (area==="alle" || d.area===area); }).length;
+var el = document.getElementById("cnt-"+cssKey(k));
+if(el) el.textContent = n;
+if(activeGroups.has(k)) rem += n;
+});
+document.getElementById("remN").textContent = rem;
+var na = DATA.filter(function(d){ return appts[d.bnr]; }).length;
+var al = document.getElementById("apptline");
+if(na>0){
+al.hidden=false;
+al.innerHTML='<button id="apptZoom">📅 '+na+' avtale'+(na>1?'r':'')+'</button>';
+document.getElementById("apptZoom").onclick=openApptList;
+} else { al.hidden=true; al.innerHTML=""; }
+}
+function cssKey(k){ return k.replace(/[^a-zA-Z]/g,""); }
+// Omraadefaner (bare hvis mer enn ett omraade)
+var tabs = document.getElementById("areatabs");
+function setArea(a, btn){
+area = a;
+tabs.querySelectorAll("button").forEach(function(x){ x.classList.remove("on"); });
+if(btn) btn.classList.add("on");
+var bb = bounds(function(d){ return area==="alle" || d.area===area; });
+if(bb) fitB(bb);
+refresh();
+}
+if(AREAS.length > 1){
+var mk = function(label, val){
+var b=document.createElement("button"); b.textContent=label;
+b.addEventListener("click", function(){ setArea(val, b); });
+tabs.appendChild(b); return b;
+};
+var allBtn = mk("Alle","alle"); allBtn.classList.add("on");
+AREAS.forEach(function(a){ mk(a, a); });
+} else {
+tabs.style.display = "none";
+}
+var chips = document.getElementById("chips");
+Object.keys(GROUPS).forEach(function(k){
+var g = GROUPS[k];
+var c = document.createElement("div"); c.className = "chip";
+c.innerHTML = '<span class="dot" style="background:'+g.raw+'"></span>'+g.label+' <span class="n" id="cnt-'+cssKey(k)+'">0</span>';
+c.addEventListener("click", function(){
+if(activeGroups.has(k)){ activeGroups.delete(k); c.classList.add("off"); }
+else { activeGroups.add(k); c.classList.remove("off"); }
+refresh();
+});
+chips.appendChild(c);
+});
+document.getElementById("showdone").addEventListener("change", function(e){ showDone = e.target.checked; refresh(); });
+var sheet = document.getElementById("sheet"), scrim = document.getElementById("scrim");
+function pad2(n){ return (n<10?"0":"")+n; }
+function fmtWhen(a){ var p=a.date.split("-"); return p[2]+"."+p[1]+"."+p[0].slice(2)+" kl "+a.time; }
+function escH(s){ return (""+s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];}); }
+function apptSorted(){
+var arr=DATA.filter(function(d){ return appts[d.bnr]; }).map(function(d){ return {d:d, a:appts[d.bnr]}; });
+arr.sort(function(x,y){ var kx=x.a.date+"T"+x.a.time, ky=y.a.date+"T"+y.a.time; return kx<ky?-1:(kx>ky?1:0); });
+return arr;
+}
+function openApptList(){
+closeSheet();
+var arr=apptSorted(), body=document.getElementById("apptListBody"), now=Date.now();
+if(!arr.length){ body.innerHTML='<div class="appt-empty">Ingen avtaler ennå.</div>'; }
+else {
+body.innerHTML=arr.map(function(it,i){
+var g=GROUPS[it.d.grp]||GROUPS["Kun mobil"];
+var t=new Date(it.a.date+"T"+it.a.time).getTime();
+var past=(!isNaN(t) && t<now) ? " past" : "";
+return '<button class="appt-item" data-i="'+i+'">'+
+'<span class="appt-dot" style="background:'+g.raw+'"></span>'+
+'<span class="appt-item-main"><span class="appt-item-addr">'+escH(it.d.navn)+'</span>'+
+'<span class="appt-item-sub">'+escH(it.d.adr)+'</span></span>'+
+'<span class="appt-item-when'+past+'">'+fmtWhen(it.a)+'</span></button>';
+}).join("");
+Array.prototype.forEach.call(body.querySelectorAll(".appt-item"), function(btn){
+btn.addEventListener("click", function(){ var it=arr[+btn.getAttribute("data-i")]; goToAppt(it.d); });
+});
+}
+document.getElementById("apptSheet").classList.add("open");
+scrim.classList.add("open");
+}
+function closeApptList(){ document.getElementById("apptSheet").classList.remove("open"); scrim.classList.remove("open"); }
+function goToAppt(d){ closeApptList(); map.setView([d.lat,d.lon], 18, {animate:true}); openSheet(d); }
+// Adressesøk
+function renderSearch(q){
+var box=document.getElementById("searchResults");
+q=(q||"").trim().toLowerCase();
+if(q.length<2){ box.hidden=true; box.innerHTML=""; return; }
+var hits=DATA.filter(function(d){ return (d.navn+" "+d.adr).toLowerCase().indexOf(q)>=0; });
+hits.sort(function(a,b){
+var ai=a.navn.toLowerCase().indexOf(q)===0?0:1, bi=b.navn.toLowerCase().indexOf(q)===0?0:1;
+if(ai!==bi) return ai-bi;
+return a.navn.localeCompare(b.navn,"no");
+});
+hits=hits.slice(0,8);
+if(!hits.length){ box.hidden=false; box.innerHTML='<div class="search-empty">Ingen treff</div>'; return; }
+box.hidden=false;
+box.innerHTML=hits.map(function(d){
+var g=GROUPS[d.grp]||GROUPS["Kun mobil"];
+var ssub = escH(d.adr) + (d._stackN>1 ? ' · Bolig '+escH(d.bol) : '');
+return '<button class="search-item" data-bnr="'+escH(d.bnr)+'"><span class="appt-dot" style="background:'+g.raw+'"></span><span class="search-main"><span class="search-addr">'+escH(d.navn)+'</span><span class="search-sub">'+ssub+'</span></span></button>';
+}).join("");
+Array.prototype.forEach.call(box.querySelectorAll(".search-item"), function(btn){
+btn.addEventListener("click", function(){
+var bnr=btn.getAttribute("data-bnr"), d=null;
+for(var i=0;i<DATA.length;i++){ if(String(DATA[i].bnr)===String(bnr)){ d=DATA[i]; break; } }
+if(d) goToSearchDoor(d);
+});
+});
+}
+function hideSearch(){ var box=document.getElementById("searchResults"); if(box) box.hidden=true; }
+function goToSearchDoor(d){
+hideSearch();
+if(d._m && !group.hasLayer(d._m)) group.addLayer(d._m);
+map.setView([d.lat, d.lon], 18, {animate:true});
+openSheet(d);
+}
+(function(){
+var si=document.getElementById("searchInput"); if(!si) return;
+var sc=document.getElementById("searchClear"), wrap=si.parentNode;
+si.addEventListener("input", function(){ sc.hidden = !si.value; renderSearch(si.value); });
+si.addEventListener("focus", function(){ if(si.value.trim().length>=2) renderSearch(si.value); });
+sc.addEventListener("click", function(){ si.value=""; sc.hidden=true; hideSearch(); si.focus(); });
+document.addEventListener("click", function(e){ if(!wrap.contains(e.target)) hideSearch(); });
+})();
+// Hold Leaflet-kontrollen (lag-velger) under topbaren uansett topbar-høyde
+function fitTopbar(){
+var tb=document.querySelector(".topbar"); if(!tb) return;
+var el=document.querySelector(".leaflet-top.leaflet-right");
+if(el) el.style.marginTop=(tb.getBoundingClientRect().height + 10)+"px";
+}
+window.addEventListener("resize", fitTopbar);
+function icsUri(d,a){
+var dt=a.date.replace(/-/g,""), tm=a.time.replace(":","")+"00", start=dt+"T"+tm;
+var sfurl = d.sfid ? (SF_BASE+"/lightning/r/"+d.sfid+"/view") : "";
+var sum="Besøk: "+d.navn;
+var desc="Electi dørsalg. Besøksnr "+d.bnr+(sfurl?" — "+sfurl:"");
+if(ICS_ENDPOINT){
+return ICS_ENDPOINT+(ICS_ENDPOINT.indexOf("?")>=0?"&":"?")+"start="+start+"&dur=30&uid="+encodeURIComponent(d.bnr+"-"+start)+"&sum="+encodeURIComponent(sum)+"&loc="+encodeURIComponent(d.adr)+"&desc="+encodeURIComponent(desc);
+}
+var hh=parseInt(a.time.slice(0,2),10), mm=parseInt(a.time.slice(3,5),10);
+var em=mm+30, eh=hh+Math.floor(em/60); em=em%60; eh=eh%24;
+var end=dt+"T"+pad2(eh)+pad2(em)+"00";
+var n=new Date(), stamp=n.getUTCFullYear()+pad2(n.getUTCMonth()+1)+pad2(n.getUTCDate())+"T"+pad2(n.getUTCHours())+pad2(n.getUTCMinutes())+pad2(n.getUTCSeconds())+"Z";
+function esc(s){ return (""+s).replace(/([,;\\])/g,"\\$1").replace(/\n/g,"\\n"); }
+var L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Electi//Dorkart//NO","METHOD:PUBLISH","CALSCALE:GREGORIAN","BEGIN:VEVENT",
+"UID:"+d.bnr+"-"+start+"@electi-dorkart","DTSTAMP:"+stamp,"DTSTART:"+start,"DTEND:"+end,
+"SUMMARY:"+esc(sum),"LOCATION:"+esc(d.adr),"DESCRIPTION:"+esc(desc),
+"BEGIN:VALARM","TRIGGER:-PT15M","ACTION:DISPLAY","DESCRIPTION:"+esc("Besøk om 15 min: "+d.navn),"END:VALARM",
+"END:VEVENT","END:VCALENDAR"];
+var ics=L.join("\r\n");
+try{ if(window.__apptBlob) URL.revokeObjectURL(window.__apptBlob); }catch(e){}
+try{ window.__apptBlob = URL.createObjectURL(new Blob([ics], {type:"text/calendar;charset=utf-8"})); return window.__apptBlob; }
+catch(e){ return "data:text/calendar;charset=utf-8,"+encodeURIComponent(ics); }
+}
+function renderAppt(d){
+var box=document.getElementById("sAppt"), a=appts[d.bnr];
+if(a){
+box.className="apptbox has";
+box.innerHTML='<div class="appt-row"><div class="appt-title">📅 Avtale <span class="appt-when">'+fmtWhen(a)+'</span></div></div>'+
+'<div class="appt-actions"><a class="appt-cal" id="aCal" target="_blank" rel="noopener">Legg i kalender</a><button class="appt-open" id="aEdit">Endre</button><button class="appt-del" id="aDel">Fjern avtale</button></div>';
+document.getElementById("aCal").href=icsUri(d,a);
+document.getElementById("aEdit").onclick=function(){ showApptForm(d,a); };
+document.getElementById("aDel").onclick=function(){ delete appts[d.bnr]; saveAppts(); renderAppt(d); refresh(); };
+} else {
+box.className="apptbox";
+box.innerHTML='<div class="appt-row"><div class="appt-title">📅 Avtale</div><button class="appt-open" id="aAdd" style="margin-left:auto">+ Sett tid</button></div>';
+document.getElementById("aAdd").onclick=function(){ showApptForm(d,null); };
+}
+}
+function showApptForm(d,a){
+var box=document.getElementById("sAppt");
+var today=new Date(); var todayStr=today.getFullYear()+"-"+pad2(today.getMonth()+1)+"-"+pad2(today.getDate());
+var dv=a?a.date:todayStr, tv=a?a.time:"17:00";
+box.className="apptbox";
+box.innerHTML='<div class="appt-title">📅 Sett avtale</div>'+
+'<div class="appt-form"><input type="date" id="aDate" value="'+dv+'"><input type="time" id="aTime" value="'+tv+'"></div>'+
+'<div class="appt-actions"><button class="appt-save" id="aSave">Lagre avtale</button><button class="appt-open" id="aCancel">Avbryt</button></div>';
+document.getElementById("aSave").onclick=function(){
+var dd=document.getElementById("aDate").value, tt=document.getElementById("aTime").value;
+if(!dd||!tt) return;
+appts[d.bnr]={date:dd,time:tt}; saveAppts(); renderAppt(d); refresh();
+};
+document.getElementById("aCancel").onclick=function(){ renderAppt(d); };
+}
+var cur = null;
+function openSheet(d){
+cur = d;
+document.getElementById("sAddr").textContent = d.navn;
+document.getElementById("sSub").textContent = d.adr;
+var g = GROUPS[d.grp] || GROUPS["Kun mobil"];
+var badges = '<span class="badge" style="background:'+g.raw+'">'+g.label+'</span>' + '<span class="badge status">'+d.st+'</span>';
+var rr0 = (d.r && typeof roundOf==="function") ? roundOf(d.r) : null;
+if(rr0) badges += '<span class="badge rnd" style="color:'+rr0.c+'">Runde '+d.r+'</span>';
+if(done.has(d.bnr)) badges += '<span class="badge done-badge">Fullført</span>';
+document.getElementById("sBadges").innerHTML = badges;
+if(d.sfid){
+document.getElementById("sMeta").innerHTML = '<a class="sflink" href="' + SF_BASE + '/lightning/r/' + d.sfid + '/view" target="_blank" rel="noopener">Besøksnr ' + d.bnr + ' ↗</a> · Bolig ' + d.bol;
+} else {
+document.getElementById("sMeta").textContent = "Besøksnr " + d.bnr + " · Bolig " + d.bol;
+}
+var stackBox = document.getElementById("sStack");
+if(d._stackN > 1){
+stackBox.hidden = false;
+var sameNavn = d._stack.every(function(s){ return s.navn === d.navn; });
+var sibs = d._stack.slice().sort(function(a,b){ return (""+a.bol).localeCompare(""+b.bol,"no"); });
+stackBox.innerHTML = '<div class="stack-head">🏠 '+d._stackN+' boenheter her</div>' + sibs.map(function(sd){
+var g2 = GROUPS[sd.grp] || GROUPS["Kun mobil"];
+var isCur = String(sd.bnr) === String(d.bnr);
+var chk = done.has(sd.bnr) ? ' <span class="stack-check">✓</span>' : '';
+var primary = (sameNavn ? "" : escH(sd.navn)+" · ") + "Bolig " + escH(sd.bol) + (isCur ? " (denne)" : "") + chk;
+var link = sd.sfid ? '<a class="mini" href="'+SF_BASE+'/lightning/r/'+sd.sfid+'/view" target="_blank" rel="noopener">Besøk ↗</a>' : '';
+return '<button class="stack-item'+(isCur?' cur':'')+'" data-bnr="'+escH(sd.bnr)+'">'+
+'<span class="appt-dot" style="background:'+g2.raw+'"></span>'+
+'<span class="stack-main"><span class="stack-bol">'+primary+'</span>'+
+'<span class="stack-sub">'+escH(sd.grp)+' · '+escH(sd.st)+'</span></span>'+link+'</button>';
+}).join("");
+Array.prototype.forEach.call(stackBox.querySelectorAll(".stack-item"), function(btn){
+btn.addEventListener("click", function(ev){
+if(ev.target.closest("a")) return;
+var bnr = btn.getAttribute("data-bnr"), nd = null;
+for(var i=0;i<DATA.length;i++){ if(String(DATA[i].bnr)===String(bnr)){ nd = DATA[i]; break; } }
+if(nd && !(cur && String(nd.bnr)===String(cur.bnr))) openSheet(nd);
+});
+});
+} else { stackBox.hidden = true; stackBox.innerHTML = ""; }
+renderAppt(d);
+document.getElementById("sNav").href = "https://www.google.com/maps/dir/?api=1&destination=" + d.lat + "," + d.lon;
+var db = document.getElementById("sDone");
+if(done.has(d.bnr)){ db.textContent = "Angre"; db.className = "btn-undo"; }
+else { db.textContent = "Ferdig – fjern"; db.className = "btn-done"; }
+sheet.classList.add("open"); scrim.classList.add("open");
+}
+function closeSheet(){ sheet.classList.remove("open"); scrim.classList.remove("open"); cur = null; }
+document.getElementById("sheetClose").addEventListener("click", closeSheet);
+document.getElementById("apptClose").addEventListener("click", closeApptList);
+scrim.addEventListener("click", function(){ closeSheet(); closeApptList(); });
+document.getElementById("sDone").addEventListener("click", function(){
+if(!cur) return;
+if(done.has(cur.bnr)) done.delete(cur.bnr); else done.add(cur.bnr);
+saveDone(); refresh(); closeSheet();
+});
+// Min posisjon (GPS)
+var meDot=null, meCirc=null, locBtn=document.getElementById("locate");
+var toastEl=document.getElementById("toast"), toastT=null;
+function toast(msg){ toastEl.textContent=msg; toastEl.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(function(){ toastEl.classList.remove("show"); }, 4500); }
+locBtn.addEventListener("click", function(){
+if(!navigator.geolocation){ toast("Nettleseren støtter ikke posisjon."); return; }
+if(meDot){ map.setView(meDot.getLatLng(), Math.max(map.getZoom(), 17)); return; }
+toast("Henter posisjon …");
+navigator.geolocation.watchPosition(function(pos){
+var ll=[pos.coords.latitude, pos.coords.longitude], acc=pos.coords.accuracy || 30;
+if(!meDot){
+meCirc = L.circle(ll, {radius:acc, color:"#ff2d78", weight:1, fillColor:"#ff2d78", fillOpacity:0.12, interactive:false}).addTo(map);
+meDot = L.marker(ll, {icon:L.divIcon({className:"me-icon", html:'<div class="me-pulse"></div><div class="me-core"></div>', iconSize:[20,20], iconAnchor:[10,10]}), interactive:false, keyboard:false, zIndexOffset:1000}).addTo(map);
+map.setView(ll, 17); locBtn.classList.add("on"); toastEl.classList.remove("show");
+} else { meDot.setLatLng(ll); meCirc.setLatLng(ll).setRadius(acc); }
+}, function(err){
+if(err && err.code===1) toast("Posisjon avslått – tillat posisjon for denne siden i nettleseren.");
+else toast("Fikk ikke posisjon. Krever https-lenke og at GPS er på.");
+}, {enableHighAccuracy:true, maximumAge:4000, timeout:20000});
+});
+// Runder: én runde per salgsdag (balansert på HP/HC/HC Vula, kun mobil i tillegg). Tapp et nummer = dagens runde.
+var ROUNDS = [{"n":1,"c":"#000089","s":22,"m":0,"h":[[[59.560135,10.577184],[59.560053,10.576532],[59.560073,10.576328],[59.560132,10.576156],[59.56022,10.576041],[59.560324,10.576],[59.561483,10.575983],[59.563119,10.577034],[59.563652,10.577559],[59.563711,10.577731],[59.563731,10.577935],[59.563711,10.578139],[59.563073,10.580375],[59.563014,10.580547],[59.562926,10.580662],[59.562534,10.581086],[59.56243,10.581127],[59.561093,10.581046],[59.560989,10.581005],[59.560901,10.58089],[59.560627,10.580524],[59.560568,10.580352],[59.56049,10.57978],[59.560577,10.579408],[59.560582,10.578942],[59.560511,10.578458],[59.560637,10.577797],[59.560555,10.57758]]],"b":[[59.563731,10.577935]],"g":["Fuglebakk","Bokfinkveien","Gråspurvveien"]},{"n":2,"c":"#7b2cbf","s":21,"m":0,"h":[[[59.560244,10.577675],[59.560399,10.579354],[59.5604,10.580009],[59.56038,10.580213],[59.560321,10.580385],[59.55882,10.582274],[59.558716,10.582315],[59.557903,10.582188],[59.557507,10.581528],[59.557448,10.581356],[59.557428,10.581152],[59.557297,10.579376],[59.557619,10.577222],[59.557678,10.57705],[59.55892,10.57463],[59.559008,10.574515],[59.559112,10.574474],[59.559216,10.574515],[59.559304,10.57463],[59.559963,10.576458],[59.560025,10.576729],[59.560046,10.5771],[59.560129,10.577178]]],"b":[[59.5604,10.580009]],"g":["Bjørnefaret","Gaupefaret","Måltrostveien"]},{"n":3,"c":"#0b7285","s":19,"m":0,"h":[[[59.557132,10.579909],[59.556926,10.581431],[59.556867,10.581603],[59.556779,10.581718],[59.556675,10.581759],[59.556571,10.581718],[59.555135,10.580178],[59.554939,10.579415],[59.554919,10.579211],[59.55483,10.578127],[59.554845,10.577766],[59.554784,10.577576],[59.554684,10.576348],[59.554704,10.576144],[59.554763,10.575972],[59.554851,10.575857],[59.556856,10.574634],[59.55696,10.574675],[59.557215,10.575046],[59.557274,10.575218],[59.557294,10.575422],[59.557295,10.576094],[59.557246,10.577251],[59.55696,10.577949],[59.55689,10.577993],[59.557156,10.579347]]],"b":[[59.557295,10.576094]],"g":["Ekornveien","Elgfaret","Gaupefaret"]},{"n":4,"c":"#a61e4d","s":16,"m":0,"h":[[[59.554818,10.580118],[59.5548,10.581226],[59.554741,10.581398],[59.554653,10.581513],[59.552936,10.581991],[59.552832,10.58195],[59.552744,10.581835],[59.551537,10.579221],[59.551517,10.579017],[59.551537,10.578813],[59.551836,10.576403],[59.551895,10.576231],[59.551983,10.576116],[59.552087,10.576075],[59.55313,10.575795],[59.553486,10.576986],[59.553646,10.576819],[59.554027,10.576708],[59.554246,10.575758],[59.554581,10.575625],[59.554636,10.575785],[59.554671,10.576163],[59.554547,10.576916],[59.55459,10.576967],[59.554786,10.57758],[59.554814,10.578495],[59.554806,10.578673],[59.554508,10.579242]]],"b":[[59.554818,10.580118]],"g":["Elgfaret","Rulletoveien","Ekornveien"]},{"n":5,"c":"#343a40","s":17,"m":0,"h":[[[59.551418,10.576736],[59.549645,10.575803],[59.549557,10.575688],[59.549498,10.575516],[59.549478,10.575312],[59.549498,10.575108],[59.549557,10.574936],[59.549645,10.574821],[59.550233,10.574477],[59.553677,10.573053],[59.554264,10.573311],[59.554731,10.57401],[59.55479,10.574182],[59.55481,10.574386],[59.55479,10.57459],[59.554582,10.575624],[59.554246,10.575758],[59.554142,10.57621],[59.553306,10.576382],[59.552892,10.574999],[59.552369,10.575886],[59.55179,10.576165],[59.551709,10.576681]]],"b":[[59.55481,10.574386]],"g":["Syrinveien","Bispeveien","Spireaveien"]}];
+var RUNDER_KEY = APPT_KEY.replace("dorkart_appt_", "dorkart_runder_");
+var roundLayer = L.layerGroup(), roundPolys = {}, roundBadges = {};
+var showRounds = true, focusRound = 0, tipTimer = null;
+try{ if(localStorage.getItem(RUNDER_KEY)==="0") showRounds = false; focusRound = parseInt(localStorage.getItem(RUNDER_KEY+"_fokus")||"0",10) || 0; }catch(e){}
+function roundOf(n){ for(var i=0;i<ROUNDS.length;i++){ if(ROUNDS[i].n===n) return ROUNDS[i]; } return null; }
+if(!roundOf(focusRound)) focusRound = 0;
+function roundBounds(n){ return bounds(function(d){ return d.r===n; }); }
+function applyRounds(){
+if(ROUNDS.length && showRounds){ if(!map.hasLayer(roundLayer)) roundLayer.addTo(map); }
+else if(map.hasLayer(roundLayer)) map.removeLayer(roundLayer);
+}
+function applyFocus(){
+var f = (ROUNDS.length && showRounds && focusRound) ? focusRound : 0;
+DATA.forEach(function(d){ if(!d._m) return; if(f && d.r!==f) d._m.setStyle({fillOpacity:0.2, opacity:0.35}); else d._m.setStyle({opacity:1}); });
+Object.keys(roundPolys).forEach(function(k){ var on = !f || +k===f; roundPolys[k].forEach(function(p){ p.setStyle({opacity: on ? 0.9 : 0.25, fillOpacity: on ? (f ? 0.13 : 0.08) : 0.02}); }); });
+Object.keys(roundBadges).forEach(function(k){ roundBadges[k].forEach(function(b){ var el = b.getElement ? b.getElement() : null, inner = el ? el.querySelector(".rbadge") : null; if(inner){ inner.classList.toggle("focus", +k===f); inner.style.opacity = (!f || +k===f) ? "1" : "0.55"; } }); });
+var rs = document.getElementById("remRound");
+if(f){ document.getElementById("remN").textContent = DATA.filter(function(d){ return d.r===f && activeGroups.has(d.grp) && !done.has(d.bnr); }).length; if(rs) rs.textContent = " i runde "+f; }
+else if(rs) rs.textContent = "";
+}
+var refresh0 = refresh;
+refresh = function(){ refresh0(); applyFocus(); };
+function setFocus(n){
+focusRound = n; if(tipTimer){ clearTimeout(tipTimer); tipTimer = null; } try{ localStorage.setItem(RUNDER_KEY+"_fokus", String(n)); }catch(e){}
+refresh();
+if(n){ var r = roundOf(n), bb = roundBounds(n); if(bb) fitB(bb); toast("Runde "+n+" valgt: "+r.s+" HP/HC/Vula"+(r.m ? " + "+r.m+" kun mobil" : "")+". Trykk nummeret igjen for å se alle runder."); }
+else { var ab = bounds(function(d){ return !!d.r; }); if(ab) fitB(ab); toast("Alle runder vises."); }
+}
+if(ROUNDS.length){
+map.createPane("rounds"); map.getPane("rounds").style.zIndex = 350;
+ROUNDS.forEach(function(r){
+r.h.forEach(function(poly){ var p = L.polygon(poly, {pane:"rounds", color:r.c, weight:3, opacity:0.9, fillColor:r.c, fillOpacity:0.08, interactive:false}).addTo(roundLayer); (roundPolys[r.n] = roundPolys[r.n] || []).push(p); });
+r.b.forEach(function(pt){
+var bm = L.marker(pt, {icon:L.divIcon({className:"rbadge-icon", html:'<div class="rbadge" style="background:'+r.c+'">'+r.n+'</div>', iconSize:[28,28], iconAnchor:[14,31]}), keyboard:false, zIndexOffset:500, title:"Runde "+r.n});
+bm.on("click", function(){ setFocus(focusRound===r.n ? 0 : r.n); });
+bm.addTo(roundLayer); (roundBadges[r.n] = roundBadges[r.n] || []).push(bm);
+});
+});
+document.getElementById("roundsToggle").hidden = false;
+var rcb = document.getElementById("showrounds"); rcb.checked = showRounds;
+rcb.addEventListener("change", function(e){ showRounds = e.target.checked; try{ localStorage.setItem(RUNDER_KEY, showRounds ? "1" : "0"); }catch(err){} applyRounds(); refresh(); });
+}
+applyRounds();
+if(ROUNDS.length && showRounds){
+var seen = false; try{ seen = localStorage.getItem(RUNDER_KEY+"_tips")==="1"; localStorage.setItem(RUNDER_KEY+"_tips","1"); }catch(e){}
+if(!seen) tipTimer = setTimeout(function(){ tipTimer = null; toast("Én runde per salgsdag. Trykk et rundenummer for å velge dagens runde."); }, 1500);
+}
+var all = (ROUNDS.length && showRounds && focusRound ? roundBounds(focusRound) : null) || (ROUNDS.length ? bounds(function(d){ return !!d.r; }) : null) || bounds(function(){ return true; });
+if(all) fitB(all);
+refresh();
+layoutStacks(); setTimeout(layoutStacks, 300);
+fitTopbar(); window.addEventListener("load", fitTopbar); setTimeout(fitTopbar, 400);
+</script>
+</body>
+</html>
